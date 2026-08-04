@@ -1,0 +1,25 @@
+[package]
+name = "fideslayer-auth-service"
+version = "0.1.0"
+edition = "2021"
+description = "Standalone FidesLayer identity verification service"
+license = "MIT"
+publish = false
+
+[lints.rust]
+missing_docs = "deny"
+warnings = "deny"
+
+[lints.rustdoc]
+all = "deny"
+missing_crate_level_docs = "deny"
+
+[dependencies]
+axum = "0.8"
+chrono = "0.4"
+jsonwebtoken = "9"
+reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+thiserror = "2"
+tokio = { version = "1", features = ["macros", "rt-multi-thread", "signal"] }
