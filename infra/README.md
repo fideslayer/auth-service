@@ -12,4 +12,4 @@ This repository intentionally does not invent Auth0 tenant resources or state. T
 
 ## Future Auth0 IaC adoption
 
-When the tenant is ready to be managed declaratively, add an OpenTofu module here after inventorying and importing the existing SPA, API/resource server, Passwordless Email connection, connection-client assignment, and client grant. Do not create duplicate tenant objects from an empty state.
+The OpenTofu module lives in `infra/auth0/`. It is intentionally conservative: Passwordless Email management is opt-in, and existing tenant objects must be inventoried and imported before any apply. See `infra/auth0/README.md` for bootstrap, environment variables, and import commands.

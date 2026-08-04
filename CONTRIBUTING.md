@@ -1,0 +1,117 @@
+# Contributing to FidesLayer Auth Service
+
+This document covers local development, validation, container work, and deployment-facing conventions. For the service's product boundary and verification API, see [README.md](README.md).
+
+## Prerequisites
+
+- Rust stable toolchain with `rustfmt` and `clippy` components
+- Cargo
+- Docker and Docker Compose, when testing the containerized service
+
+The crate uses Rust 2021 and keeps its dependency lockfile committed. Use locked Cargo commands for reproducible validation.
+
+## Local setup
+
+Create a local environment file from the committed example:
+
+```sh
+cp .env.example .env
+```
+
+Set at least `AUTH_SERVICE_API_KEY` and `AUTH0_AUDIENCE`. The complete runtime contract is defined in `.env.example`:
+
+- `AUTH_SERVICE_BIND_ADDR`
+- `AUTH_SERVICE_API_KEY`
+- `AUTH0_ISSUER`
+- `AUTH0_AUDIENCE`
+- `AUTH0_JWKS_URL`
+- `AUTH0_JWT_ALGORITHM`
+
+`AUTH0_JWKS_JSON` is a test-only inline-JWKS override. Never use it in production. Keep `.env`, provider credentials, client secrets, and production service keys untracked.
+
+## Development commands
+
+Run the service locally:
+
+```sh
+cargo run
+```
+
+The default local address is `http://127.0.0.1:8788` when `AUTH_SERVICE_BIND_ADDR` is set accordingly.
+
+Run the required checks individually:
+
+```sh
+cargo fmt --all -- --check
+cargo test --locked
+cargo clippy --all-targets --all-features -- -D warnings
+```
+
+The test suite uses the inline JWKS override where needed, so tests do not require live Auth0 credentials.
+
+## Pre-push validation
+
+Enable the repository hook once per checkout:
+
+```sh
+git config core.hooksPath .githooks
+```
+
+The pre-push hook runs formatting, locked tests, and Clippy with warnings denied. CI runs the same Rust checks on pull requests and pushes to `main`.
+
+## Compose and container validation
+
+To run the service through Docker Compose:
+
+```sh
+cp .env.example .env
+docker compose up --build
+curl http://127.0.0.1:8788/health
+```
+
+The container exposes port `8788` and includes a health check for `/health`. Stop the stack with:
+
+```sh
+docker compose down
+```
+
+To validate the image build directly:
+
+```sh
+docker build --tag fideslayer-auth-service:local .
+```
+
+## API smoke checks
+
+`GET /health` is public. The verification endpoint is an internal service-to-service API and requires both headers:
+
+```sh
+curl http://127.0.0.1:8788/health
+curl --request POST http://127.0.0.1:8788/v1/verify \
+  --header 'Authorization: Bearer <Auth0 access token>' \
+  --header 'X-Auth-Service-Key: <internal service key>'
+```
+
+Use a real access token only in a controlled local environment. Do not put tokens or service keys in committed files, shell history shared with others, logs, or issue comments.
+
+## Auth0 and integration boundaries
+
+The Auth0 tenant must expose an API/resource server whose audience matches `AUTH0_AUDIENCE` and the FidesLayer browser audience. Production validation uses `RS256` and remote JWKS.
+
+Passwordless Email is configured in the Auth0 tenant/application, not through committed repository secrets. The browser application owns Universal Login, the PKCE callback, token caching, and bearer-token attachment. The FidesLayer product API owns product authorization, including workspace access, ABAC, roles, and resource actions.
+
+For Auth0 infrastructure work, see [infra/README.md](infra/README.md) and [infra/auth0/README.md](infra/auth0/README.md). Existing tenant resources must be inventoried and imported before they are managed with OpenTofu.
+
+## Deployment expectations
+
+- Run the service on a private network reachable by the FidesLayer product API.
+- Do not expose `/v1/verify` directly to browsers or the public internet.
+- Inject `AUTH_SERVICE_API_KEY` into both the product API and auth service through the deployment secret manager.
+- Use a long random service key and coordinate key rotation across both services.
+- Keep production Auth0 validation on `RS256` with remote JWKS.
+
+The CI workflow validates formatting, tests, Clippy, and the container build. Version tags publish the container image to `ghcr.io/fideslayer/auth-service`.
+
+## Change guidelines
+
+Keep authentication and product authorization separate. Changes in this repository should remain focused on issuer/audience/JWKS/token validation, trusted-principal projection, and the internal verification boundary. Add or update tests for validation behavior and run the full check set before opening a pull request.

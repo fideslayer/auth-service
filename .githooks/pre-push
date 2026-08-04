@@ -1,0 +1,20 @@
+#!/bin/sh
+set -eu
+
+repo_root=$(git rev-parse --show-toplevel)
+cd "$repo_root"
+
+printf '%s\n' 'Running pre-push validation...'
+printf '%s\n' '→ cargo fmt --all -- --check'
+cargo fmt --all -- --check
+
+printf '%s\n' '→ linecheck --strict src'
+linecheck --strict src
+
+printf '%s\n' '→ cargo test --locked'
+cargo test --locked
+
+printf '%s\n' '→ cargo clippy --all-targets --all-features -- -D warnings'
+cargo clippy --all-targets --all-features -- -D warnings
+
+printf '%s\n' 'Pre-push validation passed.'

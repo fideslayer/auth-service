@@ -1,0 +1,24 @@
+# Copy to local.tfvars and replace only non-secret values.
+# Do not put Auth0 Management API credentials in this file.
+
+api_identifier = "https://api.example.local"
+
+callbacks = [
+  "http://localhost:5173/callback",
+]
+
+allowed_logout_urls = [
+  "http://localhost:5173",
+]
+
+allowed_origins = [
+  "http://localhost:5173",
+]
+
+web_origins = [
+  "http://localhost:5173",
+]
+
+# Keep disabled until existing tenant resources have been inventoried and imported.
+manage_tenant             = false
+manage_passwordless_email = false

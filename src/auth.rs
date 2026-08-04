@@ -1,12 +1,13 @@
 use axum::http::{header, HeaderMap};
-use jsonwebtoken::{
-    decode, decode_header,
-    jwk::{Jwk, JwkSet},
-    DecodingKey, Validation,
-};
+use jsonwebtoken::{decode, decode_header, DecodingKey, Validation};
 use serde::{Deserialize, Serialize};
 
 use crate::{error::ServiceError, settings::Settings};
+
+#[path = "auth_jwks.rs"]
+mod auth_jwks;
+
+use auth_jwks::{jwk_by_key_id, load_jwks};
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct AuthenticatedPrincipal {
@@ -80,35 +81,6 @@ fn bearer_token(headers: &HeaderMap) -> Result<&str, ServiceError> {
         .map(str::trim)
         .filter(|token| !token.is_empty())
         .ok_or(ServiceError::Unauthorized)
-}
-
-async fn load_jwks(client: &reqwest::Client, settings: &Settings) -> Result<JwkSet, ServiceError> {
-    if let Some(jwks_json) = settings
-        .jwks_json
-        .as_ref()
-        .filter(|value| !value.trim().is_empty())
-    {
-        return serde_json::from_str(jwks_json).map_err(ServiceError::from);
-    }
-    if settings.jwks_url.trim().is_empty() {
-        return Err(ServiceError::Configuration(
-            "AUTH0_JWKS_URL is required".to_string(),
-        ));
-    }
-    client
-        .get(&settings.jwks_url)
-        .send()
-        .await?
-        .error_for_status()?
-        .json::<JwkSet>()
-        .await
-        .map_err(ServiceError::from)
-}
-
-fn jwk_by_key_id<'jwks>(jwks: &'jwks JwkSet, kid: &str) -> Option<&'jwks Jwk> {
-    jwks.keys
-        .iter()
-        .find(|jwk| jwk.common.key_id.as_deref() == Some(kid))
 }
 
 #[cfg(test)]
