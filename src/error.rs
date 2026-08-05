@@ -5,6 +5,7 @@ use axum::{
 };
 use serde::Serialize;
 use thiserror::Error;
+use tracing::error;
 
 #[derive(Debug, Error)]
 pub enum ServiceError {
@@ -25,16 +26,19 @@ struct ErrorResponse {
 
 impl IntoResponse for ServiceError {
     fn into_response(self) -> Response {
-        let status = match self {
-            Self::Unauthorized => StatusCode::UNAUTHORIZED,
-            Self::Configuration(_) | Self::Json(_) | Self::Http(_) => {
-                StatusCode::INTERNAL_SERVER_ERROR
-            }
+        let unauthorized = matches!(&self, Self::Unauthorized);
+        if !unauthorized {
+            error!(error = %self, "auth service request failed");
+        }
+        let (status, message) = if unauthorized {
+            (StatusCode::UNAUTHORIZED, "unauthorized")
+        } else {
+            (StatusCode::INTERNAL_SERVER_ERROR, "internal server error")
         };
         (
             status,
             Json(ErrorResponse {
-                error: self.to_string(),
+                error: message.to_string(),
             }),
         )
             .into_response()

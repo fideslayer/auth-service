@@ -1,6 +1,7 @@
 use chrono::{Duration, Utc};
 use jsonwebtoken::{encode, Algorithm, EncodingKey, Header};
 use serde_json::json;
+use std::time::Duration as StdDuration;
 
 use super::*;
 
@@ -20,6 +21,8 @@ fn settings() -> Settings {
         ),
         algorithm: "HS256".to_string(),
         service_api_key: "service-test-key".to_string(),
+        jwks_cache_ttl: StdDuration::from_secs(300),
+        jwks_request_timeout: StdDuration::from_secs(5),
     }
 }
 
@@ -49,9 +52,14 @@ async fn verified_token_projects_principal() {
         "authorization",
         format!("Bearer {}", jwt(AUDIENCE, 300)).parse().unwrap(),
     );
-    let principal = verify_bearer(&headers, &reqwest::Client::new(), &settings())
-        .await
-        .expect("verified token");
+    let principal = verify_bearer(
+        &headers,
+        &reqwest::Client::new(),
+        &settings(),
+        &JwksCache::default(),
+    )
+    .await
+    .expect("verified token");
     assert_eq!(principal.user_id, "auth0|ofek");
     assert_eq!(principal.email.as_deref(), Some("ofek@example.com"));
     assert_eq!(principal.workspace_ids, vec!["workspace-main"]);
@@ -65,7 +73,13 @@ async fn invalid_token_is_rejected() {
         format!("Bearer {}", jwt("wrong-api", 300)).parse().unwrap(),
     );
     assert!(matches!(
-        verify_bearer(&headers, &reqwest::Client::new(), &settings()).await,
+        verify_bearer(
+            &headers,
+            &reqwest::Client::new(),
+            &settings(),
+            &JwksCache::default(),
+        )
+        .await,
         Err(ServiceError::Unauthorized)
     ));
 }

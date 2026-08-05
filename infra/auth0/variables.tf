@@ -18,7 +18,7 @@ variable "api_identifier" {
 variable "spa_name" {
   description = "Auth0 SPA display name."
   type        = string
-  default     = "FidesLayer Web"
+  default     = "Default App"
 }
 
 variable "callbacks" {

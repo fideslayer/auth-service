@@ -1,3 +1,5 @@
+use std::time::Duration;
+
 use jsonwebtoken::Algorithm;
 
 use crate::error::ServiceError;
@@ -11,6 +13,8 @@ pub struct Settings {
     pub jwks_json: Option<String>,
     pub algorithm: String,
     pub service_api_key: String,
+    pub jwks_cache_ttl: Duration,
+    pub jwks_request_timeout: Duration,
 }
 
 impl Settings {
@@ -23,6 +27,8 @@ impl Settings {
             jwks_json: env_first(&["AUTH0_JWKS_JSON"]),
             algorithm: env_or("AUTH0_JWT_ALGORITHM", "RS256"),
             service_api_key: require_env("AUTH_SERVICE_API_KEY")?,
+            jwks_cache_ttl: duration_from_env("AUTH0_JWKS_CACHE_TTL_SECONDS", 300)?,
+            jwks_request_timeout: duration_from_env("AUTH0_JWKS_REQUEST_TIMEOUT_SECONDS", 5)?,
         };
         settings.validate_for_startup()?;
         Ok(settings)
@@ -38,11 +44,11 @@ impl Settings {
             .is_none_or(|value| value.trim().is_empty())
         {
             require_setting("AUTH0_JWKS_URL", &self.jwks_url)?;
-            if self.algorithm != "RS256" {
-                return Err(ServiceError::Configuration(
-                    "AUTH0_JWT_ALGORITHM must be RS256 outside inline JWKS tests".to_string(),
-                ));
-            }
+        }
+        if self.algorithm != "RS256" {
+            return Err(ServiceError::Configuration(
+                "AUTH0_JWT_ALGORITHM must be RS256".to_string(),
+            ));
         }
         self.algorithm()?;
         Ok(())
@@ -84,3 +90,20 @@ fn env_first(keys: &[&str]) -> Option<String> {
             .filter(|value| !value.trim().is_empty())
     })
 }
+
+fn duration_from_env(key: &str, fallback_seconds: u64) -> Result<Duration, ServiceError> {
+    let value = env_or(key, &fallback_seconds.to_string());
+    let seconds = value
+        .parse::<u64>()
+        .map_err(|_| ServiceError::Configuration(format!("{key} must be a positive integer")))?;
+    if seconds == 0 {
+        return Err(ServiceError::Configuration(format!(
+            "{key} must be greater than zero"
+        )));
+    }
+    Ok(Duration::from_secs(seconds))
+}
+
+#[cfg(test)]
+#[path = "config_tests.rs"]
+mod tests;
