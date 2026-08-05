@@ -21,6 +21,7 @@ resource "auth0_client" "fideslayer_spa" {
 
   grant_types = [
     "authorization_code",
+    "implicit",
     "refresh_token",
   ]
 
