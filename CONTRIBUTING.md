@@ -26,6 +26,8 @@ Set at least `AUTH_SERVICE_API_KEY` and `AUTH0_AUDIENCE`. The complete runtime c
 - `AUTH0_AUDIENCE`
 - `AUTH0_JWKS_URL`
 - `AUTH0_JWT_ALGORITHM`
+- `AUTH0_JWKS_CACHE_TTL_SECONDS`
+- `AUTH0_JWKS_REQUEST_TIMEOUT_SECONDS`
 
 `AUTH0_JWKS_JSON` is a test-only inline-JWKS override. Never use it in production. Keep `.env`, provider credentials, client secrets, and production service keys untracked.
 

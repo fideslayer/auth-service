@@ -1,15 +1,16 @@
+mod jwks;
+
 use axum::http::{header, HeaderMap};
 use jsonwebtoken::{decode, decode_header, DecodingKey, Validation};
 use serde::{Deserialize, Serialize};
+use subtle::ConstantTimeEq;
+use utoipa::ToSchema;
 
-use crate::{error::ServiceError, settings::Settings};
+use crate::{config::Settings, error::ServiceError};
+pub(crate) use jwks::JwksCache;
+use jwks::{jwk_by_key_id, load_jwks};
 
-#[path = "auth_jwks.rs"]
-mod auth_jwks;
-
-use auth_jwks::{jwk_by_key_id, load_jwks};
-
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, ToSchema)]
 pub struct AuthenticatedPrincipal {
     pub user_id: String,
     pub auth0_sub: String,
@@ -33,7 +34,11 @@ pub fn require_service_key(headers: &HeaderMap, settings: &Settings) -> Result<(
         .get("x-auth-service-key")
         .and_then(|value| value.to_str().ok())
         .ok_or(ServiceError::Unauthorized)?;
-    if provided != settings.service_api_key {
+    if !bool::from(
+        provided
+            .as_bytes()
+            .ct_eq(settings.service_api_key.as_bytes()),
+    ) {
         return Err(ServiceError::Unauthorized);
     }
     Ok(())
@@ -43,6 +48,7 @@ pub async fn verify_bearer(
     headers: &HeaderMap,
     client: &reqwest::Client,
     settings: &Settings,
+    cache: &JwksCache,
 ) -> Result<AuthenticatedPrincipal, ServiceError> {
     let token = bearer_token(headers)?;
     let algorithm = settings.algorithm()?;
@@ -51,9 +57,18 @@ pub async fn verify_bearer(
         return Err(ServiceError::Unauthorized);
     }
     let kid = token_header.kid.ok_or(ServiceError::Unauthorized)?;
-    let jwks = load_jwks(client, settings).await?;
-    let jwk = jwk_by_key_id(&jwks, &kid).ok_or(ServiceError::Unauthorized)?;
-    let key = DecodingKey::from_jwk(jwk).map_err(|_| ServiceError::Unauthorized)?;
+    let jwks = load_jwks(client, settings, cache, false).await?;
+    let jwk = match jwk_by_key_id(&jwks, &kid) {
+        Some(jwk) => jwk.clone(),
+        None if settings.jwks_json.is_none() => {
+            let refreshed = load_jwks(client, settings, cache, true).await?;
+            jwk_by_key_id(&refreshed, &kid)
+                .ok_or(ServiceError::Unauthorized)?
+                .clone()
+        }
+        None => return Err(ServiceError::Unauthorized),
+    };
+    let key = DecodingKey::from_jwk(&jwk).map_err(|_| ServiceError::Unauthorized)?;
     let mut validation = Validation::new(algorithm);
     validation.set_required_spec_claims(&["exp", "iss", "aud", "sub"]);
     validation.validate_nbf = true;
@@ -84,5 +99,4 @@ fn bearer_token(headers: &HeaderMap) -> Result<&str, ServiceError> {
 }
 
 #[cfg(test)]
-#[path = "auth_tests.rs"]
-mod auth_tests;
+mod tests;
