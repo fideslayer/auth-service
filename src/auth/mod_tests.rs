@@ -4,6 +4,8 @@ use serde_json::json;
 use std::time::Duration as StdDuration;
 
 use super::*;
+use crate::{config::Settings, error::ServiceError};
+use axum::http::HeaderMap;
 
 const ISSUER: &str = "https://fideslayer-test.auth0.com/";
 const AUDIENCE: &str = "fideslayer-api";
