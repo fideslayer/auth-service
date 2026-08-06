@@ -23,6 +23,9 @@ fn settings() -> Settings {
         ),
         algorithm: "HS256".to_string(),
         service_api_key: "service-test-key".to_string(),
+        management_client_id: None,
+        management_client_secret: None,
+        management_audience: None,
         jwks_cache_ttl: StdDuration::from_secs(300),
         jwks_request_timeout: StdDuration::from_secs(5),
     }
