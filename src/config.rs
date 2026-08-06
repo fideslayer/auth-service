@@ -13,6 +13,9 @@ pub struct Settings {
     pub jwks_json: Option<String>,
     pub algorithm: String,
     pub service_api_key: String,
+    pub management_client_id: Option<String>,
+    pub management_client_secret: Option<String>,
+    pub management_audience: Option<String>,
     pub jwks_cache_ttl: Duration,
     pub jwks_request_timeout: Duration,
 }
@@ -27,6 +30,9 @@ impl Settings {
             jwks_json: env_first(&["AUTH0_JWKS_JSON"]),
             algorithm: env_or("AUTH0_JWT_ALGORITHM", "RS256"),
             service_api_key: require_env("AUTH_SERVICE_API_KEY")?,
+            management_client_id: env_first(&["AUTH0_MANAGEMENT_CLIENT_ID"]),
+            management_client_secret: env_first(&["AUTH0_MANAGEMENT_CLIENT_SECRET"]),
+            management_audience: env_first(&["AUTH0_MANAGEMENT_AUDIENCE"]),
             jwks_cache_ttl: duration_from_env("AUTH0_JWKS_CACHE_TTL_SECONDS", 300)?,
             jwks_request_timeout: duration_from_env("AUTH0_JWKS_REQUEST_TIMEOUT_SECONDS", 5)?,
         };

@@ -4,12 +4,12 @@ use utoipa::{
 };
 use utoipa_swagger_ui::SwaggerUi;
 
-use super::{authorize, health, verify};
+use super::{account, authorize, health, verify};
 use crate::{auth, authorization};
 
 #[derive(OpenApi)]
 #[openapi(
-    paths(health::health, verify::verify, authorize::authorize),
+    paths(health::health, verify::verify, authorize::authorize, account::delete_account),
     components(schemas(
         health::HealthResponse,
         auth::AuthenticatedPrincipal,

@@ -11,6 +11,9 @@ fn settings() -> Settings {
         jwks_json: Some("{\"keys\":[]}".to_string()),
         algorithm: "HS256".to_string(),
         service_api_key: "service-key".to_string(),
+        management_client_id: None,
+        management_client_secret: None,
+        management_audience: None,
         jwks_cache_ttl: Duration::from_secs(300),
         jwks_request_timeout: Duration::from_secs(5),
     }
