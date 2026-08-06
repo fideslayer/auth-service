@@ -17,9 +17,11 @@ flowchart LR
 
 - `src/main.rs` — process startup and dependency wiring only.
 - `src/api/mod.rs` — HTTP routes, application state, OpenAPI metadata, and server startup.
-- `src/api/tests.rs` — API route behavior tests.
+- `src/api/mod_tests.rs` — API route behavior tests.
 - `src/auth/mod.rs` — bearer-token validation, service-key validation, and trusted subject projection.
+- `src/auth/mod_tests.rs` — authentication behavior tests colocated with the authentication module.
 - `src/authorization/mod.rs` — ABAC evaluator and public authorization module exports.
+- `src/authorization/mod_tests.rs` — authorization evaluator behavior tests.
 - `src/authorization/request.rs` — `AuthorizationRequest` input type.
 - `src/authorization/resource.rs` — `ResourceAttributes` input type.
 - `src/authorization/context.rs` — request context attributes.
