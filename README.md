@@ -53,6 +53,18 @@ A successful verification response is the trusted principal projection:
 
 Invalid service keys, malformed tokens, bad signatures, wrong issuer/audience, expired tokens, unsupported algorithms, and missing required claims are rejected.
 
+## Integration tests
+
+The API integration suite exercises the real Axum `Router` and HTTP contract for all endpoints. It uses deterministic, locally signed HS256 JWT fixtures and an inline JWKS fixture only in tests; production remains restricted to RS256 and remote JWKS validation.
+
+The suite covers public health behavior, HTTP methods, service-key and bearer-token boundaries, JWT signature/issuer/audience/expiration/algorithm/required-claim failures, principal projection, malformed request validation, ABAC allow decisions, and baseline ABAC deny reasons.
+
+Run it with:
+
+```bash
+cargo test --locked
+```
+
 
 Production validation is restricted to `RS256`. Remote JWKS responses are cached
 for `AUTH0_JWKS_CACHE_TTL_SECONDS` (default 300 seconds), refreshed when an
