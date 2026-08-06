@@ -119,4 +119,5 @@ fn bearer_token(headers: &HeaderMap) -> Result<&str, ServiceError> {
 }
 
 #[cfg(test)]
+#[path = "mod_tests.rs"]
 mod tests;
