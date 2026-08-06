@@ -17,6 +17,11 @@ pub struct AuthenticatedPrincipal {
     pub email: Option<String>,
     pub email_verified: bool,
     pub workspace_ids: Vec<String>,
+    pub department: Option<String>,
+    pub plan: Option<String>,
+    pub clearance: Option<String>,
+    pub account_status: Option<String>,
+    pub mfa_verified: bool,
 }
 
 #[derive(Debug, Deserialize)]
@@ -27,6 +32,16 @@ struct JwtClaims {
     email_verified: bool,
     #[serde(default, rename = "https://fideslayer.com/workspace_ids")]
     workspace_ids: Vec<String>,
+    #[serde(default, rename = "https://fideslayer.com/department")]
+    department: Option<String>,
+    #[serde(default, rename = "https://fideslayer.com/plan")]
+    plan: Option<String>,
+    #[serde(default, rename = "https://fideslayer.com/clearance")]
+    clearance: Option<String>,
+    #[serde(default, rename = "https://fideslayer.com/account_status")]
+    account_status: Option<String>,
+    #[serde(default, rename = "https://fideslayer.com/mfa_verified")]
+    mfa_verified: bool,
 }
 
 pub fn require_service_key(headers: &HeaderMap, settings: &Settings) -> Result<(), ServiceError> {
@@ -82,6 +97,11 @@ pub async fn verify_bearer(
         email: data.claims.email,
         email_verified: data.claims.email_verified,
         workspace_ids: data.claims.workspace_ids,
+        department: data.claims.department,
+        plan: data.claims.plan,
+        clearance: data.claims.clearance,
+        account_status: data.claims.account_status,
+        mfa_verified: data.claims.mfa_verified,
     })
 }
 

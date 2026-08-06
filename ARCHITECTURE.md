@@ -5,8 +5,10 @@ FidesLayer Auth Service is a small standalone boundary between the FidesLayer pr
 ```mermaid
 flowchart LR
     ProductAPI["FidesLayer product API"] -->|private HTTP<br/>service key + bearer token| API["api.rs<br/>HTTP routes and OpenAPI"]
-    API --> Auth["auth/<br/>JWT verification and principal projection"]
+    API --> Auth["auth/<br/>JWT verification and trusted subject projection"]
+    API --> Policy["authorization.rs<br/>ABAC Policy Engine"]
     Auth -->|remote JWKS| Auth0["Auth0 tenant"]
+    Policy -->|subject + action + resource + context| Decision["allow / deny decision"]
     API --> Config["config.rs<br/>environment contract"]
     API --> Errors["error.rs<br/>HTTP error mapping"]
 ```
@@ -15,7 +17,8 @@ flowchart LR
 
 - `src/main.rs` — process startup and dependency wiring only.
 - `src/api.rs` — HTTP routes, application state, OpenAPI metadata, and server startup.
-- `src/auth/mod.rs` — bearer-token validation, service-key validation, and trusted principal projection.
+- `src/auth/mod.rs` — bearer-token validation, service-key validation, and trusted subject projection.
+- `src/authorization.rs` — attribute-based policy input types and deterministic policy decision evaluation.
 - `src/auth/jwks.rs` — inline-test or remote JWKS loading and key lookup.
 - `src/auth/tests.rs` — authentication behavior tests colocated with the authentication module.
 - `src/config.rs` — environment-backed startup settings and validation.
@@ -24,6 +27,8 @@ flowchart LR
 
 ## Ownership boundary
 
-This service authenticates requests and projects verified identity claims. The FidesLayer product API remains responsible for workspace access, roles, ABAC, and resource authorization. The browser application remains responsible for Universal Login, PKCE, token caching, and bearer-token attachment.
+This service is the authentication and authorization trust boundary. It validates Auth0 identity, projects verified subject attributes, and owns or invokes the ABAC Policy Engine. The Policy Engine evaluates `subject`, `action`, `resource`, and `context` attributes and returns a structured decision.
 
-The service exposes a public `GET /health` endpoint and a private `POST /v1/verify` endpoint. `/v1/verify` must remain reachable only by trusted internal callers and requires both the bearer token and `X-Auth-Service-Key`.
+The FidesLayer product API is the policy enforcement point. It supplies trusted resource and request-context attributes and enforces the decision; it must not maintain a second, divergent copy of the ABAC rules. Product resources such as Systems, Flows, Runs, Evidence, ownership, classification, and environment remain in the product data store. The browser application remains responsible for Universal Login, PKCE, token caching, and bearer-token attachment.
+
+The service exposes a public `GET /health`, a private `POST /v1/verify`, and a private `POST /v1/authorize`. Both private endpoints require the bearer token and `X-Auth-Service-Key`. `/v1/authorize` returns an allow/deny decision without exposing policy internals.

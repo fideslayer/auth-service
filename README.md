@@ -8,9 +8,10 @@ This repository owns:
 
 - Auth0 issuer, audience, JWKS, algorithm, and registered-claim validation
 - Trusted principal projection from verified JWTs
-- The internal service-to-service verification API
+- Subject attributes used by the ABAC Policy Engine
+- The internal service-to-service verification and authorization APIs
 
-FidesLayer continues to own product authorization: System membership, roles, ABAC, workspace access, and resource actions. The web app continues to own the browser Auth0 Universal Login redirect, PKCE callback, token cache, and bearer-token attachment.
+The Auth Service is the authentication and authorization trust boundary. It owns or invokes the ABAC Policy Engine. The Product API supplies trusted resource and request-context attributes and enforces the returned decision; it must not keep a second copy of the ABAC rules. The browser application continues to own Universal Login, PKCE, token caching, and bearer-token attachment.
 
 ## API
 
@@ -19,17 +20,21 @@ Interactive API documentation is available from the running service:
 - Swagger UI: `http://127.0.0.1:8788/swagger-ui/`
 - OpenAPI JSON: `http://127.0.0.1:8788/api-doc/openapi.json`
 
-The documented `POST /v1/verify` operation reflects the internal service key
-and bearer-token headers required by the verification boundary.
+The documented `POST /v1/verify` and `POST /v1/authorize` operations reflect the internal service key and bearer-token headers required by the verification boundary.
 
-`GET /health` is public and returns the service health status.
+`GET /health` is public. `POST /v1/verify` returns the trusted principal projection. `POST /v1/authorize` verifies the same bearer token, evaluates the ABAC request, and returns a decision without exposing policy internals to the caller:
 
-`POST /v1/verify` requires:
+```json
+{
+  "allow": false,
+  "policy_id": "fideslayer.abac.v1",
+  "reason_code": "workspace_membership_required"
+}
+```
 
-- `Authorization: Bearer <Auth0 access token>`
-- `X-Auth-Service-Key: <internal service key>`
+The authorization request contains `subject` attributes derived from the verified token, plus trusted `action`, `resource`, and `context` attributes supplied by the Product API. The resource and context are never accepted from a browser-facing caller.
 
-A successful response is the trusted principal projection:
+A successful verification response is the trusted principal projection:
 
 ```json
 {
@@ -37,11 +42,17 @@ A successful response is the trusted principal projection:
   "auth0_sub": "auth0|subject",
   "email": "person@example.com",
   "email_verified": true,
-  "workspace_ids": ["workspace-id"]
+  "workspace_ids": ["workspace-id"],
+  "department": "security",
+  "plan": "enterprise",
+  "clearance": "internal",
+  "account_status": "active",
+  "mfa_verified": true
 }
 ```
 
 Invalid service keys, malformed tokens, bad signatures, wrong issuer/audience, expired tokens, unsupported algorithms, and missing required claims are rejected.
+
 
 Production validation is restricted to `RS256`. Remote JWKS responses are cached
 for `AUTH0_JWKS_CACHE_TTL_SECONDS` (default 300 seconds), refreshed when an

@@ -2,6 +2,7 @@
 
 mod api;
 mod auth;
+mod authorization;
 mod config;
 mod error;
 
