@@ -1,41 +1,21 @@
-use serde::{Deserialize, Serialize};
-use utoipa::ToSchema;
+use crate::{
+    auth::AuthenticatedPrincipal,
+    authorization::authorization_decision::{allow, deny},
+};
 
-use crate::auth::AuthenticatedPrincipal;
+#[path = "authorization_decision.rs"]
+pub mod authorization_decision;
+#[path = "authorization_request.rs"]
+pub mod authorization_request;
+#[path = "request_context.rs"]
+pub mod request_context;
+#[path = "resource_attributes.rs"]
+pub mod resource_attributes;
 
-const POLICY_ID: &str = "fideslayer.abac.v1";
-
-#[derive(Debug, Clone, Deserialize, ToSchema)]
-pub struct AuthorizationRequest {
-    pub action: String,
-    pub resource: ResourceAttributes,
-    #[serde(default)]
-    pub context: RequestContext,
-}
-
-#[derive(Debug, Clone, Deserialize, ToSchema)]
-pub struct ResourceAttributes {
-    pub resource_type: String,
-    pub resource_id: String,
-    pub workspace_id: String,
-    #[serde(default)]
-    pub classification: Option<String>,
-    #[serde(default)]
-    pub environment: Option<String>,
-}
-
-#[derive(Debug, Clone, Default, Deserialize, ToSchema)]
-pub struct RequestContext {
-    #[serde(default)]
-    pub mfa_required: bool,
-}
-
-#[derive(Debug, Clone, Serialize, ToSchema)]
-pub struct AuthorizationDecision {
-    pub allow: bool,
-    pub policy_id: &'static str,
-    pub reason_code: &'static str,
-}
+pub use authorization_decision::AuthorizationDecision;
+pub use authorization_request::AuthorizationRequest;
+pub use request_context::RequestContext;
+pub use resource_attributes::ResourceAttributes;
 
 pub fn evaluate(
     subject: &AuthenticatedPrincipal,
@@ -48,11 +28,9 @@ pub fn evaluate(
     {
         return deny("invalid_authorization_input");
     }
-
     if subject.account_status.as_deref().unwrap_or("active") != "active" {
         return deny("subject_inactive");
     }
-
     if !subject
         .workspace_ids
         .iter()
@@ -60,17 +38,14 @@ pub fn evaluate(
     {
         return deny("workspace_membership_required");
     }
-
     if request.context.mfa_required && !subject.mfa_verified {
         return deny("mfa_required");
     }
-
     if request.resource.environment.as_deref() == Some("production")
         && (subject.clearance.as_deref() != Some("restricted") || !subject.mfa_verified)
     {
         return deny("production_change_requires_restricted_mfa");
     }
-
     if let Some(classification) = request.resource.classification.as_deref() {
         let subject_clearance = subject.clearance.as_deref().unwrap_or("public");
         if clearance_rank(subject_clearance) < clearance_rank(classification) {
@@ -79,22 +54,6 @@ pub fn evaluate(
     }
 
     allow()
-}
-
-fn allow() -> AuthorizationDecision {
-    AuthorizationDecision {
-        allow: true,
-        policy_id: POLICY_ID,
-        reason_code: "policy_allowed",
-    }
-}
-
-fn deny(reason_code: &'static str) -> AuthorizationDecision {
-    AuthorizationDecision {
-        allow: false,
-        policy_id: POLICY_ID,
-        reason_code,
-    }
 }
 
 fn clearance_rank(value: &str) -> u8 {
