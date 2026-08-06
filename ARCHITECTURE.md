@@ -16,7 +16,13 @@ flowchart LR
 ## Source layout
 
 - `src/main.rs` — process startup and dependency wiring only.
-- `src/api/mod.rs` — HTTP routes, application state, OpenAPI metadata, and server startup.
+- `src/api/mod.rs` — API module facade and route composition only.
+- `src/api/state.rs` — shared application state for handlers.
+- `src/api/openapi.rs` — OpenAPI and Swagger UI configuration.
+- `src/api/health.rs` — public health handler.
+- `src/api/verify.rs` — authenticated principal verification handler.
+- `src/api/authorize.rs` — ABAC authorization decision handler.
+- `src/api/server.rs` — listener startup and graceful shutdown.
 - `src/api/mod_tests.rs` — API route behavior tests.
 - `src/auth/mod.rs` — authentication module facade and public exports.
 - `src/auth/principal.rs` — trusted `AuthenticatedPrincipal` projection type.
