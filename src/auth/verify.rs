@@ -71,8 +71,10 @@ pub async fn verify_bearer(
     validation.validate_nbf = true;
     validation.set_audience(&[settings.audience.as_str()]);
     validation.set_issuer(&[settings.issuer.as_str()]);
-    let data =
-        decode::<JwtClaims>(token, &key, &validation).map_err(|_| ServiceError::Unauthorized)?;
+    let data = decode::<JwtClaims>(token, &key, &validation).map_err(|error| {
+        tracing::warn!(error = %error, "jwt verification failed");
+        ServiceError::Unauthorized
+    })?;
     Ok(AuthenticatedPrincipal {
         user_id: data.claims.sub.clone(),
         auth0_sub: data.claims.sub,
