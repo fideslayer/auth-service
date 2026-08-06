@@ -13,7 +13,7 @@ use utoipa::{
 };
 use utoipa_swagger_ui::SwaggerUi;
 
-use crate::{auth, config::Settings, error::ServiceError};
+use crate::{auth, authorization, config::Settings, error::ServiceError};
 
 #[derive(Clone)]
 pub(crate) struct AppState {
@@ -30,8 +30,15 @@ struct HealthResponse {
 
 #[derive(OpenApi)]
 #[openapi(
-    paths(health, verify),
-    components(schemas(HealthResponse, auth::AuthenticatedPrincipal)),
+    paths(health, verify, authorize),
+    components(schemas(
+        HealthResponse,
+        auth::AuthenticatedPrincipal,
+        authorization::AuthorizationRequest,
+        authorization::ResourceAttributes,
+        authorization::RequestContext,
+        authorization::AuthorizationDecision,
+    )),
     tags((name = "auth", description = "FidesLayer identity verification API"))
 )]
 struct ApiDoc;
@@ -59,6 +66,7 @@ pub(crate) fn router(settings: Arc<Settings>, client: reqwest::Client) -> Router
     Router::new()
         .route("/health", get(health))
         .route("/v1/verify", post(verify))
+        .route("/v1/authorize", post(authorize))
         .merge(SwaggerUi::new("/swagger-ui").url("/api-doc/openapi.json", ApiDoc::document()))
         .with_state(AppState {
             settings,
@@ -138,6 +146,32 @@ async fn verify(
     Ok(Json(
         auth::verify_bearer(&headers, &state.client, &state.settings, &state.cache).await?,
     ))
+}
+
+#[utoipa::path(
+    post,
+    path = "/v1/authorize",
+    tag = "auth",
+    request_body = authorization::AuthorizationRequest,
+    security(
+        ("service_key" = []),
+        ("bearer_auth" = [])
+    ),
+    responses(
+        (status = 200, description = "ABAC authorization decision", body = authorization::AuthorizationDecision),
+        (status = 401, description = "Missing or invalid credentials"),
+        (status = 500, description = "Verification service failure")
+    )
+)]
+async fn authorize(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Json(request): Json<authorization::AuthorizationRequest>,
+) -> Result<Json<authorization::AuthorizationDecision>, ServiceError> {
+    auth::require_service_key(&headers, &state.settings)?;
+    let subject =
+        auth::verify_bearer(&headers, &state.client, &state.settings, &state.cache).await?;
+    Ok(Json(authorization::evaluate(&subject, &request)))
 }
 
 #[cfg(test)]

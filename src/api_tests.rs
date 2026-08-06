@@ -33,6 +33,23 @@ async fn health_route_is_public() {
 }
 
 #[tokio::test]
+async fn authorize_route_requires_service_key() {
+    let response = router(Arc::new(settings()), reqwest::Client::new())
+        .oneshot(
+            Request::post("/v1/authorize")
+                .header("content-type", "application/json")
+                .body(Body::from(
+                    r#"{"action":"run","resource":{"resource_type":"flow","resource_id":"flow_1","workspace_id":"workspace_1"}}"#,
+                ))
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+
+    assert_eq!(response.status(), StatusCode::UNAUTHORIZED);
+}
+
+#[tokio::test]
 async fn verify_route_requires_service_key() {
     let response = router(Arc::new(settings()), reqwest::Client::new())
         .oneshot(Request::post("/v1/verify").body(Body::empty()).unwrap())

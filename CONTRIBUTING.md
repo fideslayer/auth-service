@@ -100,7 +100,7 @@ Use a real access token only in a controlled local environment. Do not put token
 
 The Auth0 tenant must expose an API/resource server whose audience matches `AUTH0_AUDIENCE` and the FidesLayer browser audience. Production validation uses `RS256` and remote JWKS.
 
-Passwordless Email is configured in the Auth0 tenant/application, not through committed repository secrets. The browser application owns Universal Login, the PKCE callback, token caching, and bearer-token attachment. The FidesLayer product API owns product authorization, including workspace access, ABAC, roles, and resource actions.
+Passwordless Email is configured in the Auth0 tenant/application, not through committed repository secrets. The browser application owns Universal Login, the PKCE callback, token caching, and bearer-token attachment. This Auth Service owns or invokes the ABAC Policy Engine; the FidesLayer product API supplies trusted resource/context attributes and enforces the returned decision.
 
 For Auth0 infrastructure work, see [infra/README.md](infra/README.md) and [infra/auth0/README.md](infra/auth0/README.md). Existing tenant resources must be inventoried and imported before they are managed with OpenTofu.
 
