@@ -16,9 +16,14 @@ flowchart LR
 ## Source layout
 
 - `src/main.rs` — process startup and dependency wiring only.
-- `src/api.rs` — HTTP routes, application state, OpenAPI metadata, and server startup.
+- `src/api/mod.rs` — HTTP routes, application state, OpenAPI metadata, and server startup.
+- `src/api/tests.rs` — API route behavior tests.
 - `src/auth/mod.rs` — bearer-token validation, service-key validation, and trusted subject projection.
-- `src/authorization.rs` — attribute-based policy input types and deterministic policy decision evaluation.
+- `src/authorization/mod.rs` — ABAC evaluator and public authorization module exports.
+- `src/authorization/request.rs` — `AuthorizationRequest` input type.
+- `src/authorization/resource.rs` — `ResourceAttributes` input type.
+- `src/authorization/context.rs` — request context attributes.
+- `src/authorization/decision.rs` — authorization decision and reason codes.
 - `src/auth/jwks.rs` — inline-test or remote JWKS loading and key lookup.
 - `src/auth/tests.rs` — authentication behavior tests colocated with the authentication module.
 - `src/config.rs` — environment-backed startup settings and validation.

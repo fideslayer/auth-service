@@ -175,5 +175,5 @@ async fn authorize(
 }
 
 #[cfg(test)]
-#[path = "api_tests.rs"]
+#[path = "tests.rs"]
 mod tests;

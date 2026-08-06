@@ -1,21 +1,17 @@
 use crate::{
     auth::AuthenticatedPrincipal,
-    authorization::authorization_decision::{allow, deny},
+    authorization::decision::{allow, deny},
 };
 
-#[path = "authorization_decision.rs"]
-pub mod authorization_decision;
-#[path = "authorization_request.rs"]
-pub mod authorization_request;
-#[path = "request_context.rs"]
-pub mod request_context;
-#[path = "resource_attributes.rs"]
-pub mod resource_attributes;
+pub mod context;
+pub mod decision;
+pub mod request;
+pub mod resource;
 
-pub use authorization_decision::AuthorizationDecision;
-pub use authorization_request::AuthorizationRequest;
-pub use request_context::RequestContext;
-pub use resource_attributes::ResourceAttributes;
+pub use context::RequestContext;
+pub use decision::AuthorizationDecision;
+pub use request::AuthorizationRequest;
+pub use resource::ResourceAttributes;
 
 pub fn evaluate(
     subject: &AuthenticatedPrincipal,
