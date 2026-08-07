@@ -5,18 +5,25 @@ mod auth;
 mod authorization;
 mod config;
 mod error;
+mod telemetry;
 
 use std::{net::SocketAddr, sync::Arc};
 
 use config::Settings;
+use telemetry::init as init_telemetry;
+use tower_http::trace::TraceLayer;
 
 #[tokio::main]
 async fn main() -> Result<(), Box<dyn std::error::Error>> {
-    tracing_subscriber::fmt::init();
+    let _telemetry = init_telemetry("fideslayer-auth-service")?;
     let settings = Arc::new(Settings::from_env()?);
     let bind_addr: SocketAddr = settings.bind_addr.parse()?;
     let client = reqwest::Client::builder()
         .timeout(settings.jwks_request_timeout)
         .build()?;
-    api::serve(api::router(settings, client), bind_addr).await
+    api::serve(
+        api::router(settings, client).layer(TraceLayer::new_for_http()),
+        bind_addr,
+    )
+    .await
 }
