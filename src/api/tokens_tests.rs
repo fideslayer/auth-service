@@ -2,7 +2,7 @@ use chrono::{Duration as ChronoDuration, Utc};
 use jsonwebtoken::{encode, Algorithm, EncodingKey, Header};
 use serde_json::{json, Value};
 
-use super::support::{AUDIENCE, ISSUER, KID, SECRET};
+use super::support_tests::{AUDIENCE, ISSUER, KID, SECRET};
 
 pub(super) fn token(mut claims: Value) -> String {
     let object = claims.as_object_mut().expect("claims object");

@@ -7,8 +7,8 @@ use serde_json::json;
 use tower::ServiceExt;
 
 use super::{
-    support::{app, response_body, valid_claims, SERVICE_KEY},
-    tokens::{token, token_with_algorithm, token_with_secret, token_without_sub},
+    support_tests::{app, response_body, valid_claims, SERVICE_KEY},
+    tokens_tests::{token, token_with_algorithm, token_with_secret, token_without_sub},
 };
 
 #[tokio::test]

@@ -6,11 +6,11 @@ use serde_json::json;
 use tower::ServiceExt;
 
 use super::{
-    support::{
+    support_tests::{
         app, authorize_body, merge_object, request_with_service_key, response_body, valid_claims,
         SERVICE_KEY,
     },
-    tokens::token,
+    tokens_tests::token,
 };
 
 #[tokio::test]

@@ -5,7 +5,7 @@ use axum::{
 use serde_json::json;
 use tower::ServiceExt;
 
-use super::support::{app, response_body};
+use super::support_tests::{app, response_body};
 
 #[tokio::test]
 async fn health_endpoint_returns_public_contract() {
