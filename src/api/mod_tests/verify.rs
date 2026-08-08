@@ -1,0 +1,102 @@
+use axum::{
+    body::Body,
+    http::{Request, StatusCode},
+};
+use jsonwebtoken::Algorithm;
+use serde_json::json;
+use tower::ServiceExt;
+
+use super::{
+    support::{app, response_body, valid_claims, SERVICE_KEY},
+    tokens::{token, token_with_algorithm, token_with_secret, token_without_sub},
+};
+
+#[tokio::test]
+async fn verify_endpoint_rejects_missing_and_invalid_service_key() {
+    for service_key in [None, Some("wrong-key")] {
+        let mut request = Request::post("/v1/verify").body(Body::empty()).unwrap();
+        if let Some(key) = service_key {
+            request
+                .headers_mut()
+                .insert("x-auth-service-key", key.parse().unwrap());
+        }
+        let response = app().oneshot(request).await.unwrap();
+        assert_eq!(response.status(), StatusCode::UNAUTHORIZED);
+    }
+}
+
+#[tokio::test]
+async fn verify_endpoint_rejects_missing_and_malformed_bearer_tokens() {
+    for authorization in [None, Some("Basic not-a-bearer"), Some("Bearer ")] {
+        let mut request = Request::post("/v1/verify")
+            .header("x-auth-service-key", SERVICE_KEY)
+            .body(Body::empty())
+            .unwrap();
+        if let Some(value) = authorization {
+            request
+                .headers_mut()
+                .insert("authorization", value.parse().unwrap());
+        }
+        let response = app().oneshot(request).await.unwrap();
+        assert_eq!(response.status(), StatusCode::UNAUTHORIZED);
+    }
+}
+
+#[tokio::test]
+async fn verify_endpoint_projects_verified_principal() {
+    let token_value = token(valid_claims());
+    let request = Request::post("/v1/verify")
+        .header("x-auth-service-key", SERVICE_KEY)
+        .header("authorization", format!("Bearer {token_value}"))
+        .body(Body::empty())
+        .unwrap();
+    let response = app().oneshot(request).await.unwrap();
+
+    assert_eq!(response.status(), StatusCode::OK);
+    assert_eq!(
+        response_body(response).await,
+        json!({
+            "user_id": "auth0|integration",
+            "auth0_sub": "auth0|integration",
+            "email": "integration@example.com",
+            "email_verified": true,
+            "workspace_ids": ["workspace_1"],
+            "department": null,
+            "plan": null,
+            "clearance": "restricted",
+            "account_status": "active",
+            "mfa_verified": true
+        })
+    );
+}
+
+#[tokio::test]
+async fn verify_endpoint_rejects_invalid_signature_issuer_audience_expiration_and_algorithm() {
+    let cases = [
+        (
+            "signature",
+            token_with_secret(valid_claims(), b"wrong-secret"),
+        ),
+        ("issuer", token(json!({"iss": "https://wrong.example/"}))),
+        ("audience", token(json!({"aud": "wrong-audience"}))),
+        (
+            "expiration",
+            token(json!({"exp": (chrono::Utc::now() - chrono::Duration::minutes(5)).timestamp()})),
+        ),
+        (
+            "algorithm",
+            token_with_algorithm(valid_claims(), Algorithm::HS384),
+        ),
+        ("missing_sub", token_without_sub()),
+    ];
+
+    for (name, bearer) in cases {
+        let request = Request::post("/v1/verify")
+            .header("x-auth-service-key", SERVICE_KEY)
+            .header("authorization", format!("Bearer {bearer}"))
+            .body(Body::empty())
+            .unwrap();
+        let response = app().oneshot(request).await.unwrap();
+        assert_eq!(response.status(), StatusCode::UNAUTHORIZED, "case: {name}");
+    }
+}

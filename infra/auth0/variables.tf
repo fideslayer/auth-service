@@ -52,3 +52,23 @@ variable "manage_passwordless_email" {
   type        = bool
   default     = false
 }
+
+variable "manage_email_provider" {
+  description = "Whether this module manages the tenant-level Resend SMTP email provider. Import the existing provider before applying."
+  type        = bool
+  default     = false
+}
+
+variable "email_provider_from_address" {
+  description = "Verified Resend sender address used by Auth0 transactional email."
+  type        = string
+  default     = "auth@fideslayer.com"
+}
+
+variable "resend_smtp_api_key" {
+  description = "Resend API key used as the SMTP password. Supply it only as TF_VAR_resend_smtp_api_key."
+  type        = string
+  default     = null
+  nullable    = true
+  sensitive   = true
+}

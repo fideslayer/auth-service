@@ -47,6 +47,31 @@ resource "auth0_connection_clients" "passwordless_email" {
   enabled_clients = [auth0_client.fideslayer_spa.client_id]
 }
 
+resource "auth0_email_provider" "resend_smtp" {
+  count = var.manage_email_provider ? 1 : 0
+
+  name                 = "smtp"
+  enabled              = true
+  default_from_address = var.email_provider_from_address
+
+  credentials {
+    smtp_host = "smtp.resend.com"
+    smtp_port = 465
+    smtp_user = "resend"
+    smtp_pass = var.resend_smtp_api_key
+  }
+
+  lifecycle {
+    precondition {
+      condition = (
+        var.resend_smtp_api_key != null &&
+        length(trimspace(var.resend_smtp_api_key)) > 0
+      )
+      error_message = "Set TF_VAR_resend_smtp_api_key from the secret manager before enabling the Resend email provider."
+    }
+  }
+}
+
 resource "auth0_client_grant" "fideslayer_spa_api" {
   client_id = auth0_client.fideslayer_spa.client_id
   audience  = auth0_resource_server.fideslayer_api.identifier
