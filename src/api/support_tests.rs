@@ -6,7 +6,7 @@ use axum::{
 };
 use serde_json::{json, Value};
 
-use super::super::router;
+use super::router;
 use crate::config::Settings;
 
 pub(super) const ISSUER: &str = "https://issuer.example/";

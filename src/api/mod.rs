@@ -31,5 +31,21 @@ pub(crate) fn router(settings: Arc<Settings>, client: Client) -> Router {
 }
 
 #[cfg(test)]
-#[path = "mod_tests.rs"]
-mod tests;
+#[path = "authorize_tests.rs"]
+mod authorize_tests;
+
+#[cfg(test)]
+#[path = "health_tests.rs"]
+mod health_tests;
+
+#[cfg(test)]
+#[path = "support_tests.rs"]
+mod support_tests;
+
+#[cfg(test)]
+#[path = "tokens_tests.rs"]
+mod tokens_tests;
+
+#[cfg(test)]
+#[path = "verify_tests.rs"]
+mod verify_tests;
