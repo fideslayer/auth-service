@@ -18,7 +18,7 @@ The provider credentials must belong to a dedicated Auth0 Management API applica
 
 ## Existing tenant adoption
 
-The module does not enable Passwordless Email management by default. Inventory the real tenant first, set `manage_passwordless_email = true`, then import existing objects before planning changes:
+The module does not enable Passwordless Email or the tenant email provider by default. Inventory the real tenant first, enable the relevant management flags, then import existing objects before planning changes:
 
 ```sh
 tofu import 'auth0_resource_server.fideslayer_api' '<resource-server-id>'
@@ -26,9 +26,21 @@ tofu import 'auth0_client.fideslayer_spa' '<spa-client-id>'
 tofu import 'auth0_client_grant.fideslayer_spa_api' '<client-grant-id>'
 tofu import 'auth0_connection.passwordless_email[0]' '<passwordless-connection-id>'
 tofu import 'auth0_connection_clients.passwordless_email[0]' '<passwordless-connection-id>'
+tofu import 'auth0_email_provider.resend_smtp[0]' 'email'
 ```
 
 Do not apply an empty or unimported configuration to a tenant that already contains these objects: it can propose duplicates or destructive drift. Review the plan and reconcile it with the tenant inventory first.
+
+## Resend transactional email
+
+Auth0 sends Passwordless Email through its tenant-level email provider, not through the Auth Service. This module can configure Resend's SMTP endpoint when `manage_email_provider = true`.
+
+1. In Resend, add and verify `fideslayer.com` (or the sending subdomain) and publish the DNS records Resend supplies for DKIM and SPF.
+2. Set the matching verified sender in `email_provider_from_address` (default: `auth@fideslayer.com`).
+3. Store the Resend API key only in the secret manager as `TF_VAR_resend_smtp_api_key`; never add it to a `.tfvars` file or source control.
+4. Import the existing Auth0 email provider before enabling its management, then review the plan. The provider credentials are sensitive and will be held in encrypted remote state.
+
+After apply, send a fresh Passwordless Email and inspect the received headers. Require aligned `SPF=PASS`, `DKIM=PASS`, and `DMARC=PASS` before treating inbox placement as fixed.
 
 ## Runtime/browser environment mapping
 

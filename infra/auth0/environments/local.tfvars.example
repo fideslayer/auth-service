@@ -22,3 +22,9 @@ web_origins = [
 # Keep disabled until existing tenant resources have been inventoried and imported.
 manage_tenant             = false
 manage_passwordless_email = false
+manage_email_provider     = false
+
+# Before setting manage_email_provider = true, verify fideslayer.com in Resend
+# and publish its DKIM/SPF records. Keep the Resend key out of this file; provide
+# it as TF_VAR_resend_smtp_api_key from a secret manager instead.
+email_provider_from_address = "auth@fideslayer.com"
