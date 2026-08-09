@@ -26,5 +26,29 @@ pub(crate) async fn authorize(
     auth::require_service_key(&headers, &state.settings)?;
     let subject =
         auth::verify_bearer(&headers, &state.client, &state.settings, &state.cache).await?;
-    Ok(Json(authorization::evaluate(&subject, &request)))
+    let decision = authorization::evaluate(&subject, &request);
+    if !decision.allow {
+        return Ok(Json(decision));
+    }
+    let (Some(api_url), Some(store_id), Some(model_id)) = (
+        state.settings.openfga_api_url.as_deref(),
+        state.settings.openfga_store_id.as_deref(),
+        state.settings.openfga_authorization_model_id.as_deref(),
+    ) else {
+        return Ok(Json(decision));
+    };
+    let allowed = authorization::openfga::check_allowed(
+        &state.client,
+        api_url,
+        store_id,
+        model_id,
+        &subject.user_id,
+        &request,
+    )
+    .await?;
+    Ok(Json(if allowed {
+        decision
+    } else {
+        authorization::decision::deny("relationship_denied")
+    }))
 }
