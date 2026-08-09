@@ -40,6 +40,9 @@ pub(super) fn settings() -> Settings {
         management_audience: None,
         jwks_cache_ttl: Duration::from_secs(300),
         jwks_request_timeout: Duration::from_secs(5),
+        openfga_api_url: None,
+        openfga_store_id: None,
+        openfga_authorization_model_id: None,
     }
 }
 

@@ -18,6 +18,9 @@ pub struct Settings {
     pub management_audience: Option<String>,
     pub jwks_cache_ttl: Duration,
     pub jwks_request_timeout: Duration,
+    pub openfga_api_url: Option<String>,
+    pub openfga_store_id: Option<String>,
+    pub openfga_authorization_model_id: Option<String>,
 }
 
 impl Settings {
@@ -35,6 +38,9 @@ impl Settings {
             management_audience: env_first(&["AUTH0_MANAGEMENT_AUDIENCE"]),
             jwks_cache_ttl: duration_from_env("AUTH0_JWKS_CACHE_TTL_SECONDS", 300)?,
             jwks_request_timeout: duration_from_env("AUTH0_JWKS_REQUEST_TIMEOUT_SECONDS", 5)?,
+            openfga_api_url: env_first(&["OPENFGA_API_URL"]),
+            openfga_store_id: env_first(&["OPENFGA_STORE_ID"]),
+            openfga_authorization_model_id: env_first(&["OPENFGA_AUTHORIZATION_MODEL_ID"]),
         };
         settings.validate_for_startup()?;
         Ok(settings)
@@ -57,6 +63,19 @@ impl Settings {
             ));
         }
         self.algorithm()?;
+        let configured_openfga_fields = [
+            self.openfga_api_url.as_ref(),
+            self.openfga_store_id.as_ref(),
+            self.openfga_authorization_model_id.as_ref(),
+        ]
+        .into_iter()
+        .flatten()
+        .count();
+        if configured_openfga_fields != 0 && configured_openfga_fields != 3 {
+            return Err(ServiceError::Configuration(
+                "OPENFGA_API_URL, OPENFGA_STORE_ID, and OPENFGA_AUTHORIZATION_MODEL_ID must be configured together".to_string(),
+            ));
+        }
         Ok(())
     }
 
