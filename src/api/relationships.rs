@@ -3,12 +3,17 @@ use serde::{Deserialize, Serialize};
 use utoipa::ToSchema;
 
 use super::state::AppState;
-use crate::{auth, authorization::openfga, error::ServiceError};
+use crate::{
+    auth,
+    authorization::{self, openfga, AuthorizationRequest, RequestContext, ResourceAttributes},
+    error::ServiceError,
+};
 
 #[derive(Debug, Deserialize, ToSchema)]
 pub(crate) struct CreateOwnerRelationshipRequest {
     pub(crate) resource_type: String,
     pub(crate) resource_id: String,
+    pub(crate) workspace_id: String,
 }
 
 #[derive(Debug, Serialize, ToSchema)]
@@ -32,6 +37,23 @@ pub(crate) async fn create_owner_relationship(
     auth::require_service_key(&headers, &state.settings)?;
     let principal =
         auth::verify_bearer(&headers, &state.client, &state.settings, &state.cache).await?;
+    let decision = authorization::evaluate(
+        &principal,
+        &AuthorizationRequest {
+            action: "manage_access".to_string(),
+            resource: ResourceAttributes {
+                resource_type: request.resource_type.clone(),
+                resource_id: request.resource_id.clone(),
+                workspace_id: request.workspace_id.clone(),
+                classification: None,
+                environment: None,
+            },
+            context: RequestContext::default(),
+        },
+    );
+    if !decision.allow {
+        return Err(ServiceError::Unauthorized);
+    }
     let (Some(api_url), Some(store_id), Some(model_id)) = (
         state.settings.openfga_api_url.as_deref(),
         state.settings.openfga_store_id.as_deref(),
