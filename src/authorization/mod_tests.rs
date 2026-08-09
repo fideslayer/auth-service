@@ -68,6 +68,17 @@ fn denies_when_mfa_is_required() {
 }
 
 #[test]
+fn rejects_actions_outside_the_openfga_relation_allowlist() {
+    let mut request = request();
+    request.action = "arbitrary_relation".to_string();
+
+    let decision = evaluate(&subject(), &request);
+
+    assert!(!decision.allow);
+    assert_eq!(decision.reason_code, "unsupported_relationship_action");
+}
+
+#[test]
 fn denies_production_without_restricted_clearance_and_mfa() {
     let mut request = request();
     request.resource.environment = Some("production".to_string());
