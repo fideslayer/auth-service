@@ -1,10 +1,28 @@
-use super::openfga::{canonical_resource, relation_for_action};
+use serde_json::json;
+
+use super::openfga::{canonical_resource, check_request, relation_for_action};
 
 #[test]
 fn canonical_resource_encodes_type_and_id_without_openfga_delimiters() {
     assert_eq!(
         canonical_resource("system", "google:production#1"),
         "resource:73797374656d-676f6f676c653a70726f64756374696f6e2331"
+    );
+}
+
+#[test]
+fn check_request_pins_the_model_and_uses_the_canonical_subject_and_resource() {
+    assert_eq!(
+        check_request("model-1", "user_123", "system", "google", "view"),
+        Some(json!({
+            "authorization_model_id": "model-1",
+            "consistency": "HIGHER_CONSISTENCY",
+            "tuple_key": {
+                "user": "user:757365725f313233",
+                "relation": "viewer",
+                "object": "resource:73797374656d-676f6f676c65"
+            }
+        }))
     );
 }
 
