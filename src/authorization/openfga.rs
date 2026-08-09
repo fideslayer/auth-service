@@ -64,6 +64,35 @@ struct OpenFgaCheckResponse {
     allowed: bool,
 }
 
+pub(crate) async fn write_owner(
+    client: &Client,
+    api_url: &str,
+    store_id: &str,
+    authorization_model_id: &str,
+    user_id: &str,
+    resource_type: &str,
+    resource_id: &str,
+) -> Result<(), ServiceError> {
+    let payload = json!({
+        "authorization_model_id": authorization_model_id,
+        "writes": {"on_duplicate": "ignore", "tuple_keys": [{
+            "user": canonical_user(user_id),
+            "relation": "owner",
+            "object": canonical_resource(resource_type, resource_id)
+        }]}
+    });
+    client
+        .post(format!(
+            "{}/stores/{store_id}/write",
+            api_url.trim_end_matches('/')
+        ))
+        .json(&payload)
+        .send()
+        .await?
+        .error_for_status()?;
+    Ok(())
+}
+
 fn canonical_user(user_id: &str) -> String {
     format!("user:{}", hex_encode(user_id.as_bytes()))
 }

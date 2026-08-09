@@ -4,12 +4,12 @@ use utoipa::{
 };
 use utoipa_swagger_ui::SwaggerUi;
 
-use super::{account, authorize, health, verify};
+use super::{account, authorize, health, relationships, verify};
 use crate::{auth, authorization};
 
 #[derive(OpenApi)]
 #[openapi(
-    paths(health::health, verify::verify, authorize::authorize, account::delete_account),
+    paths(health::health, verify::verify, authorize::authorize, relationships::create_owner_relationship, account::delete_account),
     components(schemas(
         health::HealthResponse,
         auth::AuthenticatedPrincipal,
@@ -17,6 +17,8 @@ use crate::{auth, authorization};
         authorization::ResourceAttributes,
         authorization::RequestContext,
         authorization::AuthorizationDecision,
+        relationships::CreateOwnerRelationshipRequest,
+        relationships::RelationshipWriteResponse,
     )),
     tags((name = "auth", description = "FidesLayer identity verification API"))
 )]
