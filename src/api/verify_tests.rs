@@ -61,6 +61,7 @@ async fn verify_endpoint_projects_verified_principal() {
             "email": "integration@example.com",
             "email_verified": true,
             "workspace_ids": ["workspace_1"],
+            "scopes": ["fideslayer:read"],
             "department": null,
             "plan": null,
             "clearance": "restricted",

@@ -8,6 +8,7 @@ pub struct AuthenticatedPrincipal {
     pub email: Option<String>,
     pub email_verified: bool,
     pub workspace_ids: Vec<String>,
+    pub scopes: Vec<String>,
     pub department: Option<String>,
     pub plan: Option<String>,
     pub clearance: Option<String>,

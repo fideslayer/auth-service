@@ -75,6 +75,7 @@ pub(super) fn valid_claims() -> Value {
     json!({
         "email": "integration@example.com",
         "email_verified": true,
+        "scope": "fideslayer:read",
         "https://fideslayer.com/workspace_ids": ["workspace_1"],
         "https://fideslayer.com/clearance": "restricted",
         "https://fideslayer.com/account_status": "active",

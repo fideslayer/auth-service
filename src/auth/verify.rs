@@ -12,6 +12,8 @@ struct JwtClaims {
     email: Option<String>,
     #[serde(default)]
     email_verified: bool,
+    #[serde(default)]
+    scope: String,
     #[serde(default, rename = "https://fideslayer.com/workspace_ids")]
     workspace_ids: Vec<String>,
     #[serde(default, rename = "https://fideslayer.com/department")]
@@ -81,6 +83,12 @@ pub async fn verify_bearer(
         email: data.claims.email,
         email_verified: data.claims.email_verified,
         workspace_ids: data.claims.workspace_ids,
+        scopes: data
+            .claims
+            .scope
+            .split_whitespace()
+            .map(str::to_owned)
+            .collect(),
         department: data.claims.department,
         plan: data.claims.plan,
         clearance: data.claims.clearance,
