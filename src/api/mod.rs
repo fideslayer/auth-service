@@ -44,6 +44,10 @@ mod authorize_tests;
 mod health_tests;
 
 #[cfg(test)]
+#[path = "relationships_tests.rs"]
+mod relationships_tests;
+
+#[cfg(test)]
 #[path = "support_tests.rs"]
 mod support_tests;
 
