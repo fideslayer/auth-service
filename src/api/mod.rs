@@ -2,6 +2,7 @@ mod account;
 mod authorize;
 mod health;
 mod openapi;
+mod relationships;
 mod server;
 mod state;
 mod verify;
@@ -21,6 +22,10 @@ pub(crate) fn router(settings: Arc<Settings>, client: Client) -> Router {
         .route("/health", get(health::health))
         .route("/v1/verify", post(verify::verify))
         .route("/v1/authorize", post(authorize::authorize))
+        .route(
+            "/v1/resources/owner",
+            post(relationships::create_owner_relationship),
+        )
         .route("/v1/account", delete(account::delete_account))
         .merge(openapi::ApiDoc::swagger())
         .with_state(AppState {
