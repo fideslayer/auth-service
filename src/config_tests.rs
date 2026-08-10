@@ -23,6 +23,25 @@ fn settings() -> Settings {
 }
 
 #[test]
+fn runtime_config_file_supplies_complete_pinned_openfga_identity() {
+    let path = std::env::temp_dir().join(format!(
+        "auth-service-openfga-runtime-config-{}.json",
+        std::process::id()
+    ));
+    std::fs::write(
+        &path,
+        r#"{"api_url":"http://openfga:8080","store_id":"store-123","authorization_model_id":"model-456"}"#,
+    )
+    .expect("runtime config");
+
+    let runtime = load_openfga_runtime_config(&path).expect("valid runtime config");
+    assert_eq!(runtime.api_url, "http://openfga:8080");
+    assert_eq!(runtime.store_id, "store-123");
+    assert_eq!(runtime.authorization_model_id, "model-456");
+    std::fs::remove_file(path).expect("cleanup runtime config");
+}
+
+#[test]
 fn startup_rejects_non_rs256_even_with_inline_jwks() {
     assert!(matches!(
         settings().validate_for_startup(),

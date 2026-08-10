@@ -1,8 +1,8 @@
-use std::time::Duration;
+use std::{path::Path, time::Duration};
 
 use jsonwebtoken::Algorithm;
 
-use crate::error::ServiceError;
+use crate::{error::ServiceError, openfga_runtime_config::load_openfga_runtime_config};
 
 #[path = "config/env.rs"]
 mod env;
@@ -30,6 +30,9 @@ pub struct Settings {
 
 impl Settings {
     pub fn from_env() -> Result<Self, ServiceError> {
+        let openfga_runtime = env_first(&["OPENFGA_RUNTIME_CONFIG_FILE"])
+            .map(|path| load_openfga_runtime_config(Path::new(&path)))
+            .transpose()?;
         let settings = Self {
             bind_addr: env_or("AUTH_SERVICE_BIND_ADDR", "0.0.0.0:8788"),
             issuer: require_env("AUTH0_ISSUER")?,
@@ -43,9 +46,18 @@ impl Settings {
             management_audience: env_first(&["AUTH0_MANAGEMENT_AUDIENCE"]),
             jwks_cache_ttl: duration_from_env("AUTH0_JWKS_CACHE_TTL_SECONDS", 300)?,
             jwks_request_timeout: duration_from_env("AUTH0_JWKS_REQUEST_TIMEOUT_SECONDS", 5)?,
-            openfga_api_url: env_first(&["OPENFGA_API_URL"]),
-            openfga_store_id: env_first(&["OPENFGA_STORE_ID"]),
-            openfga_authorization_model_id: env_first(&["OPENFGA_AUTHORIZATION_MODEL_ID"]),
+            openfga_api_url: openfga_runtime
+                .as_ref()
+                .map(|runtime| runtime.api_url.clone())
+                .or_else(|| env_first(&["OPENFGA_API_URL"])),
+            openfga_store_id: openfga_runtime
+                .as_ref()
+                .map(|runtime| runtime.store_id.clone())
+                .or_else(|| env_first(&["OPENFGA_STORE_ID"])),
+            openfga_authorization_model_id: openfga_runtime
+                .as_ref()
+                .map(|runtime| runtime.authorization_model_id.clone())
+                .or_else(|| env_first(&["OPENFGA_AUTHORIZATION_MODEL_ID"])),
         };
         settings.validate_for_startup()?;
         Ok(settings)

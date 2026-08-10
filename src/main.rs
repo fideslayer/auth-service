@@ -5,6 +5,7 @@ mod auth;
 mod authorization;
 mod config;
 mod error;
+mod openfga_runtime_config;
 mod telemetry;
 
 use std::{net::SocketAddr, sync::Arc};
