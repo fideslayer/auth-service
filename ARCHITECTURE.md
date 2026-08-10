@@ -22,8 +22,10 @@ flowchart LR
 - `src/api/health.rs` — public health handler.
 - `src/api/verify.rs` — authenticated principal verification handler.
 - `src/api/authorize.rs` — ABAC authorization decision handler.
+- `src/api/relationships.rs` — resource owner relationship write handler.
+- `src/api/account.rs` — account deletion handler.
 - `src/api/server.rs` — listener startup and graceful shutdown.
-- `src/api/mod_tests.rs` — API route behavior tests.
+- `src/api/*_tests.rs` — API route behavior tests colocated with their handlers.
 - `src/auth/mod.rs` — authentication module facade and public exports.
 - `src/auth/principal.rs` — trusted `AuthenticatedPrincipal` projection type.
 - `src/auth/verify.rs` — service-key validation, bearer extraction, JWT verification, and principal projection.
@@ -35,9 +37,9 @@ flowchart LR
 - `src/authorization/resource.rs` — `ResourceAttributes` input type.
 - `src/authorization/context.rs` — request context attributes.
 - `src/authorization/decision.rs` — authorization decision and reason codes.
-- `src/auth/jwks.rs` — inline-test or remote JWKS loading and key lookup.
-- `src/auth/tests.rs` — authentication behavior tests colocated with the authentication module.
+- `src/authorization/openfga.rs` — OpenFGA relationship check and write requests.
 - `src/config.rs` — environment-backed startup settings and validation.
+- `src/telemetry.rs` — vendor-neutral OpenTelemetry setup.
 - `src/error.rs` — service errors and their HTTP response mapping.
 - `infra/` — deployment and Auth0 infrastructure contracts, separate from application code.
 
@@ -47,4 +49,4 @@ This service is the authentication and authorization trust boundary. It validate
 
 The FidesLayer product API is the policy enforcement point. It supplies trusted resource and request-context attributes and enforces the decision; it must not maintain a second, divergent copy of the ABAC rules. Product resources such as Systems, Flows, Runs, Evidence, ownership, classification, and environment remain in the product data store. The browser application remains responsible for Universal Login, PKCE, token caching, and bearer-token attachment.
 
-The service exposes a public `GET /health`, a private `POST /v1/verify`, and a private `POST /v1/authorize`. Both private endpoints require the bearer token and `X-Auth-Service-Key`. `/v1/authorize` returns an allow/deny decision without exposing policy internals.
+The service exposes a public `GET /health` and private `POST /v1/verify`, `POST /v1/authorize`, `POST /v1/resources/owner`, and `DELETE /v1/account` endpoints. All private endpoints require the bearer token and `X-Auth-Service-Key`. `/v1/authorize` returns an allow/deny decision without exposing policy internals.
