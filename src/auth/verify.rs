@@ -71,7 +71,7 @@ pub async fn verify_bearer(
     let mut validation = Validation::new(algorithm);
     validation.set_required_spec_claims(&["exp", "iss", "aud", "sub"]);
     validation.validate_nbf = true;
-    validation.set_audience(&[settings.audience.as_str()]);
+    validation.set_audience(&settings.audiences);
     validation.set_issuer(&[settings.issuer.as_str()]);
     let data = decode::<JwtClaims>(token, &key, &validation).map_err(|error| {
         tracing::warn!(error = %error, "jwt verification failed");

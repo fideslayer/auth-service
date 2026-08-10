@@ -16,7 +16,7 @@ fn settings() -> Settings {
     Settings {
         bind_addr: "127.0.0.1:0".to_string(),
         issuer: ISSUER.to_string(),
-        audience: AUDIENCE.to_string(),
+        audiences: vec![AUDIENCE.to_string(), "fideslayer-mcp".to_string()],
         jwks_url: "https://fideslayer-test.auth0.com/.well-known/jwks.json".to_string(),
         jwks_json: Some(
             json!({"keys": [{"kty": "oct", "kid": KID, "alg": "HS256", "k": "ZmlkZXNsYXllci10ZXN0LXNlY3JldC13aXRoLWVub3VnaC1lbnRyb3B5"}]}).to_string(),
@@ -71,6 +71,25 @@ async fn verified_token_projects_principal() {
     assert_eq!(principal.user_id, "auth0|ofek");
     assert_eq!(principal.email.as_deref(), Some("ofek@example.com"));
     assert_eq!(principal.workspace_ids, vec!["workspace-main"]);
+}
+
+#[tokio::test]
+async fn configured_mcp_audience_is_accepted() {
+    let mut headers = HeaderMap::new();
+    headers.insert(
+        "authorization",
+        format!("Bearer {}", jwt("fideslayer-mcp", 300))
+            .parse()
+            .unwrap(),
+    );
+    assert!(verify_bearer(
+        &headers,
+        &reqwest::Client::new(),
+        &settings(),
+        &JwksCache::default(),
+    )
+    .await
+    .is_ok());
 }
 
 #[tokio::test]
