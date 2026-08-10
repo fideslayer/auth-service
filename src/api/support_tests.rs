@@ -20,7 +20,7 @@ pub(super) fn settings() -> Settings {
     Settings {
         bind_addr: "127.0.0.1:0".to_string(),
         issuer: ISSUER.to_string(),
-        audience: AUDIENCE.to_string(),
+        audiences: vec![AUDIENCE.to_string()],
         jwks_url: "https://issuer.example/.well-known/jwks.json".to_string(),
         jwks_json: Some(
             json!({

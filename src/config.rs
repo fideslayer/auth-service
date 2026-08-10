@@ -8,7 +8,7 @@ use crate::error::ServiceError;
 pub struct Settings {
     pub bind_addr: String,
     pub issuer: String,
-    pub audience: String,
+    pub audiences: Vec<String>,
     pub jwks_url: String,
     pub jwks_json: Option<String>,
     pub algorithm: String,
@@ -28,7 +28,7 @@ impl Settings {
         let settings = Self {
             bind_addr: env_or("AUTH_SERVICE_BIND_ADDR", "0.0.0.0:8788"),
             issuer: require_env("AUTH0_ISSUER")?,
-            audience: require_env("AUTH0_AUDIENCE")?,
+            audiences: audiences_from_env()?,
             jwks_url: env_or("AUTH0_JWKS_URL", ""),
             jwks_json: env_first(&["AUTH0_JWKS_JSON"]),
             algorithm: env_or("AUTH0_JWT_ALGORITHM", "RS256"),
@@ -48,7 +48,11 @@ impl Settings {
 
     pub fn validate_for_startup(&self) -> Result<(), ServiceError> {
         require_setting("AUTH0_ISSUER", &self.issuer)?;
-        require_setting("AUTH0_AUDIENCE", &self.audience)?;
+        if self.audiences.is_empty() {
+            return Err(ServiceError::Configuration(
+                "AUTH0_AUDIENCES must contain at least one audience".to_string(),
+            ));
+        }
         require_setting("AUTH_SERVICE_API_KEY", &self.service_api_key)?;
         if self
             .jwks_json
@@ -99,6 +103,25 @@ fn require_env(key: &str) -> Result<String, ServiceError> {
     let value = env_or(key, "");
     require_setting(key, &value)?;
     Ok(value)
+}
+
+fn audiences_from_env() -> Result<Vec<String>, ServiceError> {
+    let configured = match std::env::var("AUTH0_AUDIENCES") {
+        Ok(value) if !value.trim().is_empty() => value,
+        _ => require_env("AUTH0_AUDIENCE")?,
+    };
+    let audiences = configured
+        .split(',')
+        .map(str::trim)
+        .filter(|audience| !audience.is_empty())
+        .map(str::to_owned)
+        .collect::<Vec<_>>();
+    if audiences.is_empty() {
+        return Err(ServiceError::Configuration(
+            "AUTH0_AUDIENCES must contain at least one audience".to_string(),
+        ));
+    }
+    Ok(audiences)
 }
 
 fn require_setting(key: &str, value: &str) -> Result<(), ServiceError> {
