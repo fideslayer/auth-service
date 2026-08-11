@@ -6,22 +6,51 @@ mod relationships;
 mod server;
 mod state;
 mod verify;
+mod workspaces;
 
 use std::sync::Arc;
 
-use axum::{routing::delete, routing::get, routing::post, Router};
+use axum::{routing::delete, routing::get, routing::patch, routing::post, Router};
 use reqwest::Client;
 
-use crate::config::Settings;
+use crate::{config::Settings, workspaces::DynWorkspaceRepository};
 
 pub(crate) use server::serve;
 use state::AppState;
 
-pub(crate) fn router(settings: Arc<Settings>, client: Client) -> Router {
+pub(crate) fn router(
+    settings: Arc<Settings>,
+    client: Client,
+    workspace_repository: DynWorkspaceRepository,
+) -> Router {
     Router::new()
         .route("/health", get(health::health))
         .route("/v1/verify", post(verify::verify))
         .route("/v1/authorize", post(authorize::authorize))
+        .route(
+            "/v1/workspaces",
+            get(workspaces::list_workspaces).post(workspaces::create_workspace),
+        )
+        .route(
+            "/v1/workspaces/{workspace_id}",
+            get(workspaces::get_workspace).patch(workspaces::update_workspace),
+        )
+        .route(
+            "/v1/workspaces/default",
+            post(workspaces::provision_default_workspace),
+        )
+        .route(
+            "/v1/workspaces/{workspace_id}/archive",
+            post(workspaces::archive_workspace),
+        )
+        .route(
+            "/v1/workspaces/{workspace_id}/memberships",
+            get(workspaces::list_memberships).post(workspaces::create_membership),
+        )
+        .route(
+            "/v1/workspaces/{workspace_id}/memberships/{user_id}",
+            patch(workspaces::update_membership).delete(workspaces::delete_membership),
+        )
         .route(
             "/v1/resources/owner",
             post(relationships::create_owner_relationship),
@@ -32,6 +61,7 @@ pub(crate) fn router(settings: Arc<Settings>, client: Client) -> Router {
             settings,
             client,
             cache: crate::auth::JwksCache::default(),
+            workspace_repository,
         })
 }
 
@@ -58,3 +88,7 @@ mod tokens_tests;
 #[cfg(test)]
 #[path = "verify_tests.rs"]
 mod verify_tests;
+
+#[cfg(test)]
+#[path = "workspaces_tests.rs"]
+mod workspaces_tests;

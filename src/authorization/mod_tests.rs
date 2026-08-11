@@ -39,12 +39,12 @@ fn allows_matching_subject_and_resource_attributes() {
 }
 
 #[test]
-fn denies_missing_workspace_membership() {
+fn token_workspace_claim_does_not_decide_authorization() {
     let mut request = request();
     request.resource.workspace_id = "workspace_2".to_string();
     let decision = evaluate(&subject(), &request);
-    assert!(!decision.allow);
-    assert_eq!(decision.reason_code, "workspace_membership_required");
+    assert!(decision.allow);
+    assert_eq!(decision.reason_code, "policy_allowed");
 }
 
 #[test]

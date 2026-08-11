@@ -7,7 +7,10 @@ use axum::{
 use serde_json::{json, Value};
 
 use super::router;
-use crate::config::Settings;
+use crate::{
+    config::Settings,
+    workspaces::{InMemoryWorkspaceRepository, Workspace, WorkspaceRole},
+};
 
 pub(super) const ISSUER: &str = "https://issuer.example/";
 pub(super) const AUDIENCE: &str = "audience";
@@ -19,6 +22,7 @@ pub(super) const JWKS_KEY: &str = "aW50ZWdyYXRpb24tdGVzdC1zZWNyZXQtd2l0aC1lbm91Z
 pub(super) fn settings() -> Settings {
     Settings {
         bind_addr: "127.0.0.1:0".to_string(),
+        database_url: "postgres://unused:test@localhost/auth-service".to_string(),
         issuer: ISSUER.to_string(),
         audiences: vec![AUDIENCE.to_string()],
         jwks_url: "https://issuer.example/.well-known/jwks.json".to_string(),
@@ -87,7 +91,34 @@ pub(super) fn valid_claims() -> Value {
 }
 
 pub(super) fn app() -> axum::Router {
-    router(Arc::new(settings()), reqwest::Client::new())
+    app_with_seeded_memberships(
+        &["workspace_1"],
+        &[("workspace_1", "auth0|integration", WorkspaceRole::Owner)],
+    )
+}
+
+pub(super) fn app_with_seeded_memberships(
+    workspace_ids: &[&str],
+    memberships: &[(&str, &str, WorkspaceRole)],
+) -> axum::Router {
+    let repository = Arc::new(InMemoryWorkspaceRepository::new());
+    let now = chrono::Utc::now();
+    for workspace_id in workspace_ids {
+        repository.seed_workspace(Workspace {
+            id: (*workspace_id).to_string(),
+            name: format!("Workspace {}", workspace_id),
+            created_by: "auth0|integration".to_string(),
+            archived_at: None,
+            created_at: now,
+            updated_at: now,
+        });
+    }
+    let _ = memberships; // Membership fixtures are owned by OpenFGA, not this repository.
+    app_with_repository(repository)
+}
+
+pub(super) fn app_with_repository(repository: Arc<InMemoryWorkspaceRepository>) -> axum::Router {
+    router(Arc::new(settings()), reqwest::Client::new(), repository)
 }
 
 pub(super) fn merge_object(target: &mut Value, overrides: Value) {

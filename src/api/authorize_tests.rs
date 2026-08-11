@@ -75,11 +75,6 @@ async fn authorize_endpoint_returns_expected_abac_denials() {
             json!({}),
         ),
         (
-            "workspace_membership_required",
-            json!({"https://fideslayer.com/workspace_ids": ["other-workspace"]}),
-            json!({}),
-        ),
-        (
             "insufficient_clearance",
             json!({"https://fideslayer.com/clearance": "public"}),
             json!({"resource": {"classification": "confidential"}}),

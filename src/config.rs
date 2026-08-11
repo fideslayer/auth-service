@@ -12,6 +12,7 @@ use env::{audiences_from_env, duration_from_env, env_first, env_or, require_env,
 #[derive(Debug, Clone)]
 pub struct Settings {
     pub bind_addr: String,
+    pub database_url: String,
     pub issuer: String,
     pub audiences: Vec<String>,
     pub jwks_url: String,
@@ -35,6 +36,7 @@ impl Settings {
             .transpose()?;
         let settings = Self {
             bind_addr: env_or("AUTH_SERVICE_BIND_ADDR", "0.0.0.0:8788"),
+            database_url: require_env("AUTH_SERVICE_DATABASE_URL")?,
             issuer: require_env("AUTH0_ISSUER")?,
             audiences: audiences_from_env()?,
             jwks_url: env_or("AUTH0_JWKS_URL", ""),
@@ -65,6 +67,7 @@ impl Settings {
 
     pub fn validate_for_startup(&self) -> Result<(), ServiceError> {
         require_setting("AUTH0_ISSUER", &self.issuer)?;
+        require_setting("AUTH_SERVICE_DATABASE_URL", &self.database_url)?;
         if self.audiences.is_empty() {
             return Err(ServiceError::Configuration(
                 "AUTH0_AUDIENCES must contain at least one audience".to_string(),

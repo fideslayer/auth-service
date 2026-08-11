@@ -5,6 +5,7 @@ use super::*;
 fn settings() -> Settings {
     Settings {
         bind_addr: "127.0.0.1:0".to_string(),
+        database_url: "postgres://localhost/auth-service".to_string(),
         issuer: "https://issuer.example/".to_string(),
         audiences: vec!["audience".to_string()],
         jwks_url: "https://issuer.example/.well-known/jwks.json".to_string(),

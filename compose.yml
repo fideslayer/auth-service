@@ -4,6 +4,7 @@ services:
     environment:
       AUTH_SERVICE_BIND_ADDR: 0.0.0.0:8788
       AUTH_SERVICE_API_KEY: ${AUTH_SERVICE_API_KEY:?set AUTH_SERVICE_API_KEY}
+      AUTH_SERVICE_DATABASE_URL: ${AUTH_SERVICE_DATABASE_URL:?set AUTH_SERVICE_DATABASE_URL}
       AUTH0_ISSUER: ${AUTH0_ISSUER:-https://fideslayer.us.auth0.com/}
       AUTH0_AUDIENCE: ${AUTH0_AUDIENCE:?set AUTH0_AUDIENCE}
       AUTH0_JWKS_URL: ${AUTH0_JWKS_URL:-https://fideslayer.us.auth0.com/.well-known/jwks.json}

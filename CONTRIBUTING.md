@@ -22,6 +22,7 @@ Set at least `AUTH_SERVICE_API_KEY` and `AUTH0_AUDIENCE`. The complete runtime c
 
 - `AUTH_SERVICE_BIND_ADDR`
 - `AUTH_SERVICE_API_KEY`
+- `AUTH_SERVICE_DATABASE_URL` (required Postgres URL; migrations run at startup)
 - `AUTH0_ISSUER`
 - `AUTH0_AUDIENCE`
 - `AUTH0_JWKS_URL`
@@ -74,7 +75,7 @@ docker compose up --build
 curl http://127.0.0.1:8788/health
 ```
 
-The container exposes port `8788` and includes a health check for `/health`. Stop the stack with:
+The container exposes port `8788` and includes a health check for `/health`. Set `AUTH_SERVICE_DATABASE_URL` to the Postgres service URL supplied by the infrastructure stack before starting it. Stop the stack with:
 
 ```sh
 docker compose down
