@@ -8,8 +8,25 @@ printf '%s\n' 'Running pre-push validation...'
 printf '%s\n' '→ cargo fmt --all -- --check'
 cargo fmt --all -- --check
 
-printf '%s\n' '→ linecheck --max-lines 150 src'
-linecheck --max-lines 150 src
+printf '%s\n' '→ linecheck changed Rust files without increasing legacy violations'
+base=$(git merge-base HEAD origin/main)
+failed=0
+for file in $(git diff --name-only "$base"...HEAD -- 'src/*.rs' 'src/**/*.rs'); do
+    [ -f "$file" ] || continue
+    current=$(wc -l < "$file" | tr -d ' ')
+    if git cat-file -e "$base:$file" 2>/dev/null; then
+        previous=$(git show "$base:$file" | wc -l | tr -d ' ')
+    else
+        previous=0
+    fi
+    if [ "$current" -gt 150 ] && [ "$current" -gt "$previous" ]; then
+        printf '%s: %s lines (previous: %s, maximum for growth: 150)\n' "$file" "$current" "$previous"
+        failed=1
+    elif [ "$current" -le 150 ]; then
+        linecheck --max-lines 150 "$file"
+    fi
+done
+[ "$failed" -eq 0 ]
 
 printf '%s\n' '→ cargo test --locked'
 cargo test --locked

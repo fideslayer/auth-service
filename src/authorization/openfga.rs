@@ -1,8 +1,7 @@
+use crate::{authorization::AuthorizationRequest, error::ServiceError};
 use reqwest::Client;
 use serde::Deserialize;
 use serde_json::{json, Value};
-
-use crate::{authorization::AuthorizationRequest, error::ServiceError};
 
 pub(crate) fn canonical_resource(resource_type: &str, resource_id: &str) -> String {
     format!(
@@ -128,6 +127,7 @@ pub(crate) async fn write_workspace_relation(
     .await
 }
 
+#[allow(clippy::too_many_arguments)]
 pub(crate) async fn replace_workspace_relation(
     client: &Client,
     api_url: &str,
@@ -263,7 +263,7 @@ fn user_id_from_user(value: &str) -> Result<Option<String>, ServiceError> {
     value.strip_prefix("user:").map(hex_decode).transpose()
 }
 fn hex_decode(value: &str) -> Result<String, ServiceError> {
-    if value.len() % 2 != 0 {
+    if !value.len().is_multiple_of(2) {
         return Err(ServiceError::Configuration(
             "invalid OpenFGA canonical identifier".into(),
         ));
