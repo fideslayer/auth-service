@@ -22,9 +22,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let client = reqwest::Client::builder()
         .timeout(settings.jwks_request_timeout)
         .build()?;
-    api::serve(
-        api::router(settings, client).layer(TraceLayer::new_for_http()),
-        bind_addr,
-    )
-    .await
+    let app = api::router(settings, client)
+        .layer(TraceLayer::new_for_http().make_span_with(telemetry::request_span));
+    api::serve(app, bind_addr).await
 }
