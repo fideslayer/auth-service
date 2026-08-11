@@ -101,7 +101,11 @@ Use a real access token only in a controlled local environment. Do not put token
 
 ## Auth0 and integration boundaries
 
-The Auth0 tenant must expose an API/resource server whose audience matches `AUTH0_AUDIENCE` and the FidesLayer browser audience. Production validation uses `RS256` and remote JWKS.
+The Auth0 tenant must expose the FidesLayer Registry API resource server with
+audience `https://registry.fideslayer.com`. This exact identifier must match
+`AUTH0_AUDIENCE` and the browser `VITE_AUTH0_AUDIENCE`; it is an OAuth audience,
+not a public Auth Service or Registry network address. Production validation
+uses `RS256` and remote JWKS.
 
 Passwordless Email is configured in the Auth0 tenant/application, not through committed repository secrets. The browser application owns Universal Login, the PKCE callback, token caching, and bearer-token attachment. This Auth Service owns or invokes the ABAC Policy Engine; the FidesLayer product API supplies trusted resource/context attributes and enforces the returned decision.
 
