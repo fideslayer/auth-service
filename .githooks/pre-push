@@ -17,4 +17,16 @@ cargo test --locked
 printf '%s\n' '→ cargo clippy --all-targets --all-features -- -D warnings'
 cargo clippy --all-targets --all-features -- -D warnings
 
+printf '%s\n' '→ scripts/check-auth-service-client.sh'
+./scripts/check-auth-service-client.sh
+
+printf '%s\n' '→ cargo fmt --manifest-path client/Cargo.toml --all -- --check'
+cargo fmt --manifest-path client/Cargo.toml --all -- --check
+
+printf '%s\n' '→ cargo test --manifest-path client/Cargo.toml --locked'
+cargo test --manifest-path client/Cargo.toml --locked
+
+printf '%s\n' '→ cargo clippy --manifest-path client/Cargo.toml --all-targets --all-features -- -D warnings'
+cargo clippy --manifest-path client/Cargo.toml --all-targets --all-features -- -D warnings
+
 printf '%s\n' 'Pre-push validation passed.'

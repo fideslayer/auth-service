@@ -29,6 +29,26 @@ jobs:
       - name: Build documentation
         run: RUSTDOCFLAGS="-D warnings" cargo doc --no-deps --document-private-items
 
+  client:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+      - name: Install pinned client generator
+        run: cargo install openapi-to-rust --version 0.12.1 --locked
+      - name: Check generated client drift
+        run: ./scripts/check-auth-service-client.sh
+      - name: Check client formatting
+        run: cargo fmt --manifest-path client/Cargo.toml --all -- --check
+      - name: Run client tests
+        run: cargo test --manifest-path client/Cargo.toml --locked
+      - name: Run client clippy
+        run: cargo clippy --manifest-path client/Cargo.toml --all-targets --all-features -- -D warnings
+      - name: Build client documentation
+        run: RUSTDOCFLAGS="-D warnings" cargo doc --manifest-path client/Cargo.toml --no-deps --document-private-items
+
   container:
     runs-on: ubuntu-latest
     steps:

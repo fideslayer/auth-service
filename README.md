@@ -30,6 +30,20 @@ cargo run --locked --bin generate-openapi
 
 The documented `POST /v1/verify` and `POST /v1/authorize` operations reflect the internal service key and bearer-token headers required by the verification boundary.
 
+### Typed Rust client
+
+[`client/`](client/) is the checked-in, publishable `fideslayer-auth-service-client`
+crate generated from `openapi.json`. It provides typed request/response models and
+an HTTP client for all documented operations. Use its `authenticated_client` helper
+for private endpoints: it sends both `Authorization: Bearer <token>` and the required
+`X-Auth-Service-Key` header. Regenerate and verify client drift with:
+
+```bash
+cargo install openapi-to-rust --version 0.12.1 --locked
+./scripts/generate-auth-service-client.sh
+./scripts/check-auth-service-client.sh
+```
+
 ### Workspaces
 
 All workspace routes are private service-to-service endpoints: callers must send both
