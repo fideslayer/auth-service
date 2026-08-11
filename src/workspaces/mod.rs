@@ -1,4 +1,6 @@
+pub(crate) mod ensure_workspace_membership;
 mod models;
+pub(crate) mod openfga_configuration;
 mod postgres;
 mod repository;
 
