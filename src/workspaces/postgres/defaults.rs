@@ -1,0 +1,60 @@
+use crate::error::ServiceError;
+
+use super::{generated_workspace_id, queries::WorkspaceRow, PostgresWorkspaceRepository};
+use crate::workspaces::{CreateWorkspaceInput, ProvisionedWorkspace, Workspace};
+
+pub(super) async fn provision_default_workspace(
+    repository: &PostgresWorkspaceRepository,
+    input: CreateWorkspaceInput,
+) -> Result<ProvisionedWorkspace, ServiceError> {
+    let mut tx = repository.pool.begin().await?;
+    if let Some(row) = sqlx::query_as::<_, WorkspaceRow>(
+        "SELECT w.id, w.name, w.created_by, w.archived_at, w.created_at, w.updated_at FROM user_default_workspaces d JOIN workspaces w ON w.id = d.workspace_id WHERE d.user_id = $1 FOR UPDATE",
+    )
+    .bind(&input.created_by)
+    .fetch_optional(&mut *tx)
+    .await?
+    {
+        tx.commit().await?;
+        return Ok(ProvisionedWorkspace {
+            workspace: Workspace::from(row),
+            created: false,
+        });
+    }
+
+    let workspace_id = generated_workspace_id();
+    let row = sqlx::query_as::<_, WorkspaceRow>(
+        "INSERT INTO workspaces (id, name, created_by) VALUES ($1, $2, $3) RETURNING id, name, created_by, archived_at, created_at, updated_at",
+    )
+    .bind(&workspace_id)
+    .bind(&input.name)
+    .bind(&input.created_by)
+    .fetch_one(&mut *tx)
+    .await?;
+    let inserted = sqlx::query(
+        "INSERT INTO user_default_workspaces (user_id, workspace_id) VALUES ($1, $2) ON CONFLICT (user_id) DO NOTHING",
+    )
+    .bind(&input.created_by)
+    .bind(&workspace_id)
+    .execute(&mut *tx)
+    .await?;
+    if inserted.rows_affected() == 1 {
+        tx.commit().await?;
+        return Ok(ProvisionedWorkspace {
+            workspace: Workspace::from(row),
+            created: true,
+        });
+    }
+
+    let existing = sqlx::query_as::<_, WorkspaceRow>(
+        "SELECT w.id, w.name, w.created_by, w.archived_at, w.created_at, w.updated_at FROM user_default_workspaces d JOIN workspaces w ON w.id = d.workspace_id WHERE d.user_id = $1",
+    )
+    .bind(&input.created_by)
+    .fetch_one(&mut *tx)
+    .await?;
+    tx.commit().await?;
+    Ok(ProvisionedWorkspace {
+        workspace: Workspace::from(existing),
+        created: false,
+    })
+}
