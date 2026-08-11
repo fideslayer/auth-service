@@ -1,6 +1,6 @@
 use axum::{extract::State, http::HeaderMap, Json};
 
-use super::state::AppState;
+use super::{state::AppState, verify_service};
 use crate::{auth, error::ServiceError};
 
 #[utoipa::path(
@@ -21,14 +21,5 @@ pub(crate) async fn verify(
     State(state): State<AppState>,
     headers: HeaderMap,
 ) -> Result<Json<auth::AuthenticatedPrincipal>, ServiceError> {
-    auth::require_service_key(&headers, &state.settings)?;
-    let mut principal = state.authenticate(&headers).await?;
-    crate::workspaces::ensure_workspace_membership::ensure_workspace_membership(
-        &state.client,
-        &state.settings,
-        &state.workspace_repository,
-        &mut principal,
-    )
-    .await?;
-    Ok(Json(principal))
+    Ok(Json(verify_service::verify(&state, &headers).await?))
 }
