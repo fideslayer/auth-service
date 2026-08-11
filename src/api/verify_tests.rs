@@ -9,6 +9,9 @@ use tower::ServiceExt;
 use super::{
     support_tests::{app, response_body, valid_claims, SERVICE_KEY},
     tokens_tests::{token, token_with_algorithm, token_with_secret, token_without_sub},
+    verify_fga_test_support::{
+        app_with_empty_workspace_memberships, app_with_workspace_memberships,
+    },
 };
 
 #[tokio::test]
@@ -43,14 +46,43 @@ async fn verify_endpoint_rejects_missing_and_malformed_bearer_tokens() {
 }
 
 #[tokio::test]
+async fn verify_endpoint_provisions_and_assigns_a_default_workspace_when_the_user_has_none() {
+    let (app, calls) = app_with_empty_workspace_memberships().await;
+    let request = Request::post("/v1/verify")
+        .header("x-auth-service-key", SERVICE_KEY)
+        .header("authorization", format!("Bearer {}", token(valid_claims())))
+        .body(Body::empty())
+        .expect("request");
+
+    let response = app.oneshot(request).await.expect("response");
+    assert_eq!(response.status(), StatusCode::OK);
+    let body = response_body(response).await;
+    let workspace_ids = body["workspace_ids"].as_array().expect("workspace IDs");
+    assert_eq!(workspace_ids.len(), 1);
+    assert!(workspace_ids[0]
+        .as_str()
+        .expect("workspace ID")
+        .starts_with("ws_"));
+
+    let calls = calls.lock().expect("calls lock");
+    assert_eq!(calls.len(), 1);
+    assert_eq!(calls[0]["writes"]["tuple_keys"][0]["relation"], "owner");
+    assert_eq!(
+        calls[0]["writes"]["tuple_keys"][0]["user"],
+        "user:61757468307c696e746567726174696f6e"
+    );
+}
+
+#[tokio::test]
 async fn verify_endpoint_projects_verified_principal() {
+    let (app, calls) = app_with_workspace_memberships(&["workspace:776f726b73706163655f31"]).await;
     let token_value = token(valid_claims());
     let request = Request::post("/v1/verify")
         .header("x-auth-service-key", SERVICE_KEY)
         .header("authorization", format!("Bearer {token_value}"))
         .body(Body::empty())
         .unwrap();
-    let response = app().oneshot(request).await.unwrap();
+    let response = app.oneshot(request).await.unwrap();
 
     assert_eq!(response.status(), StatusCode::OK);
     assert_eq!(
@@ -69,6 +101,7 @@ async fn verify_endpoint_projects_verified_principal() {
             "mfa_verified": true
         })
     );
+    assert!(calls.lock().expect("calls lock").is_empty());
 }
 
 #[tokio::test]

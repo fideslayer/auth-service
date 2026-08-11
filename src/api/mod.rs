@@ -86,6 +86,10 @@ mod support_tests;
 mod tokens_tests;
 
 #[cfg(test)]
+#[path = "verify_fga_test_support.rs"]
+mod verify_fga_test_support;
+
+#[cfg(test)]
 #[path = "verify_tests.rs"]
 mod verify_tests;
 
