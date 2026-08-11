@@ -8,8 +8,12 @@ This repository intentionally does not invent Auth0 tenant resources or state. T
 - Allow the FidesLayer product API to reach port `8788`.
 - Do not expose `/v1/verify` directly to browsers or the public internet.
 - Provide `AUTH_SERVICE_API_KEY` to both services through the deployment secret manager.
-- Provide Auth0 issuer, audience, JWKS URL, and `RS256` algorithm to the auth service.
+- Provide Auth0 issuer, the canonical Registry audience (`https://registry.fideslayer.com`), JWKS URL, and `RS256` algorithm to the Auth Service.
 
-## Future Auth0 IaC adoption
+## Canonical Auth0 IaC
 
-The OpenTofu module lives in `infra/auth0/`. It is intentionally conservative: Passwordless Email management is opt-in, and existing tenant objects must be inventoried and imported before any apply. See `infra/auth0/README.md` for bootstrap, environment variables, and import commands.
+The canonical OpenTofu module for the shared FidesLayer Auth0 tenant lives in
+[`fideslayer/infrastructure`](https://github.com/fideslayer/infrastructure/tree/main/infra/auth0).
+It manages the Registry API resource server with audience
+`https://registry.fideslayer.com`. Inventory and import existing tenant objects
+before any apply; see that module's README for bootstrap and migration steps.
