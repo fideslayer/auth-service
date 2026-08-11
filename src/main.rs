@@ -7,12 +7,15 @@ mod config;
 mod error;
 mod openfga_runtime_config;
 mod telemetry;
+#[allow(dead_code)]
+mod workspaces;
 
 use std::{net::SocketAddr, sync::Arc};
 
 use config::Settings;
 use telemetry::init as init_telemetry;
 use tower_http::trace::TraceLayer;
+use workspaces::PostgresWorkspaceRepository;
 
 #[tokio::main]
 async fn main() -> Result<(), Box<dyn std::error::Error>> {
@@ -22,7 +25,8 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let client = reqwest::Client::builder()
         .timeout(settings.jwks_request_timeout)
         .build()?;
-    let app = api::router(settings, client)
+    let workspace_repository = Arc::new(PostgresWorkspaceRepository::connect(&settings).await?);
+    let app = api::router(settings, client, workspace_repository)
         .layer(TraceLayer::new_for_http().make_span_with(telemetry::request_span));
     api::serve(app, bind_addr).await
 }

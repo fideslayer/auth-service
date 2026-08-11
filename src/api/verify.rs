@@ -22,7 +22,5 @@ pub(crate) async fn verify(
     headers: HeaderMap,
 ) -> Result<Json<auth::AuthenticatedPrincipal>, ServiceError> {
     auth::require_service_key(&headers, &state.settings)?;
-    Ok(Json(
-        auth::verify_bearer(&headers, &state.client, &state.settings, &state.cache).await?,
-    ))
+    Ok(Json(state.authenticate(&headers).await?))
 }

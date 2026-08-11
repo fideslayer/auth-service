@@ -9,6 +9,7 @@ This repository owns:
 - Auth0 issuer, audience, JWKS, algorithm, and registered-claim validation
 - Trusted principal projection from verified JWTs
 - Subject attributes used by the ABAC Policy Engine
+- Canonical persisted Workspace identity, membership roles, and authorization
 - The internal service-to-service verification and authorization APIs
 
 The Auth Service is the authentication and authorization trust boundary. It owns or invokes the ABAC Policy Engine. The Product API supplies trusted resource and request-context attributes and enforces the returned decision; it must not keep a second copy of the ABAC rules. The browser application continues to own Universal Login, PKCE, token caching, and bearer-token attachment.
@@ -22,7 +23,22 @@ Interactive API documentation is available from the running service:
 
 The documented `POST /v1/verify` and `POST /v1/authorize` operations reflect the internal service key and bearer-token headers required by the verification boundary.
 
-`GET /health` is public. `POST /v1/verify` returns the trusted principal projection. `POST /v1/authorize` verifies the same bearer token, evaluates the ABAC request, and returns a decision without exposing policy internals to the caller:
+### Workspaces
+
+All workspace routes are private service-to-service endpoints: callers must send both
+`Authorization: Bearer <access token>` and `X-Auth-Service-Key`. Workspace identity and
+membership are stored in Postgres; the service runs the versioned migrations in
+`migrations/` on startup and requires `AUTH_SERVICE_DATABASE_URL`.
+
+- `GET` / `POST` `/v1/workspaces` list the authenticated user's persisted workspaces or create one. Creation makes the authenticated creator an `owner`.
+- `GET` / `PATCH` `/v1/workspaces/{workspace_id}` reads an accessible workspace or updates it as an owner.
+- `POST /v1/workspaces/{workspace_id}/archive` archives an owner-managed workspace; it is never destructively deleted.
+- `GET` / `POST` `/v1/workspaces/{workspace_id}/memberships` lists memberships for a member or adds one as an owner.
+- `PATCH` / `DELETE` `/v1/workspaces/{workspace_id}/memberships/{user_id}` updates or removes a membership as an owner. The service rejects removal or demotion of the last owner.
+
+An Auth0 `https://fideslayer.com/workspace_ids` claim may remain in a token for compatibility, but it is not an authorization source. Every local workspace membership check, including `/v1/authorize` and resource-owner relationship writes, is derived from persisted memberships. Archived workspaces are excluded from authorization and cannot be mutated.
+
+`GET /health` is public. `POST /v1/verify` returns the trusted principal projection, including the current persisted workspace membership IDs. `POST /v1/authorize` verifies the same bearer token, loads its persisted memberships, evaluates the ABAC request, and returns a decision without exposing policy internals to the caller:
 
 ```json
 {

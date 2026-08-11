@@ -35,13 +35,6 @@ pub fn evaluate(
     if subject.account_status.as_deref().unwrap_or("active") != "active" {
         return deny("subject_inactive");
     }
-    if !subject
-        .workspace_ids
-        .iter()
-        .any(|workspace| workspace == &request.resource.workspace_id)
-    {
-        return deny("workspace_membership_required");
-    }
     if request.context.mfa_required && !subject.mfa_verified {
         return deny("mfa_required");
     }

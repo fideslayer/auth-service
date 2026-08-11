@@ -35,8 +35,7 @@ pub(crate) async fn create_owner_relationship(
     Json(request): Json<CreateOwnerRelationshipRequest>,
 ) -> Result<Json<RelationshipWriteResponse>, ServiceError> {
     auth::require_service_key(&headers, &state.settings)?;
-    let principal =
-        auth::verify_bearer(&headers, &state.client, &state.settings, &state.cache).await?;
+    let principal = state.authenticate(&headers).await?;
     let decision = authorization::evaluate(
         &principal,
         &AuthorizationRequest {
@@ -52,8 +51,9 @@ pub(crate) async fn create_owner_relationship(
         },
     );
     if !decision.allow {
-        return Err(ServiceError::Unauthorized);
+        return Err(ServiceError::Forbidden);
     }
+
     let (Some(api_url), Some(store_id), Some(model_id)) = (
         state.settings.openfga_api_url.as_deref(),
         state.settings.openfga_store_id.as_deref(),

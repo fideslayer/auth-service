@@ -15,6 +15,7 @@ const SECRET: &[u8] = b"fideslayer-test-secret-with-enough-entropy";
 fn settings() -> Settings {
     Settings {
         bind_addr: "127.0.0.1:0".to_string(),
+        database_url: "postgres://localhost/auth-service".to_string(),
         issuer: ISSUER.to_string(),
         audiences: vec![AUDIENCE.to_string(), "fideslayer-mcp".to_string()],
         jwks_url: "https://fideslayer-test.auth0.com/.well-known/jwks.json".to_string(),

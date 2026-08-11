@@ -24,8 +24,7 @@ pub(crate) async fn authorize(
     Json(request): Json<authorization::AuthorizationRequest>,
 ) -> Result<Json<authorization::AuthorizationDecision>, ServiceError> {
     auth::require_service_key(&headers, &state.settings)?;
-    let subject =
-        auth::verify_bearer(&headers, &state.client, &state.settings, &state.cache).await?;
+    let subject = state.authenticate(&headers).await?;
     let decision = authorization::evaluate(&subject, &request);
     if !decision.allow {
         return Ok(Json(decision));

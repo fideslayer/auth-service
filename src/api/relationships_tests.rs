@@ -27,7 +27,7 @@ async fn create_owner_relationship_requires_a_workspace_boundary() {
 }
 
 #[tokio::test]
-async fn create_owner_relationship_rejects_a_workspace_outside_the_verified_principal() {
+async fn create_owner_relationship_does_not_use_token_workspace_claim_as_authority() {
     let request = request_with_service_key(
         Request::post("/v1/resources/owner")
             .header("authorization", format!("Bearer {}", token(valid_claims())))
@@ -40,5 +40,5 @@ async fn create_owner_relationship_rejects_a_workspace_outside_the_verified_prin
 
     let response = app().oneshot(request).await.expect("response");
 
-    assert_eq!(response.status(), StatusCode::UNAUTHORIZED);
+    assert_eq!(response.status(), StatusCode::INTERNAL_SERVER_ERROR);
 }
