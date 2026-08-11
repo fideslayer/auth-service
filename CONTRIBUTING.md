@@ -65,23 +65,11 @@ git config core.hooksPath .githooks
 
 The pre-push hook runs formatting, locked tests, and Clippy with warnings denied. CI runs the same Rust checks on pull requests and pushes to `main`.
 
-## Compose and container validation
+## Container validation
 
-To run the service through Docker Compose:
+The sole local Compose stack is maintained in the infrastructure repository at `deploy/compose/compose.yaml`. From that repository, use its `./dev setup`, `./dev doctor`, and `./dev up` workflow to run Auth Service with the rest of FidesLayer.
 
-```sh
-cp .env.example .env
-docker compose up --build
-curl http://127.0.0.1:8788/health
-```
-
-The container exposes port `8788` and includes a health check for `/health`. Set `AUTH_SERVICE_DATABASE_URL` to the Postgres service URL supplied by the infrastructure stack before starting it. Stop the stack with:
-
-```sh
-docker compose down
-```
-
-To validate the image build directly:
+To validate this service's image build directly:
 
 ```sh
 docker build --tag fideslayer-auth-service:local .

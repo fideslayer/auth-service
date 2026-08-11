@@ -8,5 +8,13 @@ pub(crate) async fn verify(
     headers: &HeaderMap,
 ) -> Result<auth::AuthenticatedPrincipal, ServiceError> {
     auth::require_service_key(headers, &state.settings)?;
-    state.authenticate(headers).await
+    let mut principal = state.authenticate(headers).await?;
+    crate::workspaces::ensure_workspace_membership::ensure_workspace_membership(
+        &state.client,
+        &state.settings,
+        &state.workspace_repository,
+        &mut principal,
+    )
+    .await?;
+    Ok(principal)
 }
