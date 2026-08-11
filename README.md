@@ -21,6 +21,13 @@ Interactive API documentation is available from the running service:
 - Swagger UI: `http://127.0.0.1:8788/swagger-ui/`
 - OpenAPI JSON: `http://127.0.0.1:8788/api-doc/openapi.json`
 
+The checked-in [`openapi.json`](openapi.json) is generated from the same route
+annotations used by the running service. Refresh it after API changes with:
+
+```bash
+cargo run --locked --bin generate-openapi
+```
+
 The documented `POST /v1/verify` and `POST /v1/authorize` operations reflect the internal service key and bearer-token headers required by the verification boundary.
 
 ### Workspaces

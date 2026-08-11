@@ -1,7 +1,7 @@
 mod account;
 mod authorize;
 mod health;
-mod openapi;
+pub(crate) mod openapi;
 mod relationships;
 mod server;
 mod state;
@@ -72,6 +72,10 @@ mod authorize_tests;
 #[cfg(test)]
 #[path = "health_tests.rs"]
 mod health_tests;
+
+#[cfg(test)]
+#[path = "openapi_tests.rs"]
+mod openapi_tests;
 
 #[cfg(test)]
 #[path = "relationships_tests.rs"]
