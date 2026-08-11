@@ -1,4 +1,4 @@
-use super::{account, authorize, health, relationships, verify, workspaces};
+use super::{account, authorize, health, relationships, verify_controller, workspaces};
 use crate::{
     auth, authorization,
     workspaces::{Workspace, WorkspaceMembership, WorkspaceRole},
@@ -10,7 +10,7 @@ use utoipa::{
 use utoipa_swagger_ui::SwaggerUi;
 
 #[derive(OpenApi)]
-#[openapi(paths(health::health,verify::verify,authorize::authorize,relationships::create_owner_relationship,workspaces::list_workspaces,workspaces::get_workspace,workspaces::create_workspace,workspaces::update_workspace,workspaces::archive_workspace,workspaces::provision_default_workspace,workspaces::list_memberships,workspaces::create_membership,workspaces::update_membership,workspaces::delete_membership,account::delete_account),components(schemas(health::HealthResponse,auth::AuthenticatedPrincipal,authorization::AuthorizationRequest,authorization::ResourceAttributes,authorization::RequestContext,authorization::AuthorizationDecision,relationships::CreateOwnerRelationshipRequest,relationships::RelationshipWriteResponse,Workspace,WorkspaceMembership,WorkspaceRole,workspaces::CreateWorkspaceRequest,workspaces::UpdateWorkspaceRequest,workspaces::UpsertMembershipRequest,workspaces::DefaultWorkspaceResponse)),tags((name="auth",description="FidesLayer identity verification API"),(name="workspaces",description="Persisted workspace metadata with OpenFGA-authoritative memberships")))]
+#[openapi(paths(health::health,verify_controller::verify,authorize::authorize,relationships::create_owner_relationship,workspaces::list_workspaces,workspaces::get_workspace,workspaces::create_workspace,workspaces::update_workspace,workspaces::archive_workspace,workspaces::provision_default_workspace,workspaces::list_memberships,workspaces::create_membership,workspaces::update_membership,workspaces::delete_membership,account::delete_account),components(schemas(health::HealthResponse,auth::AuthenticatedPrincipal,authorization::AuthorizationRequest,authorization::ResourceAttributes,authorization::RequestContext,authorization::AuthorizationDecision,relationships::CreateOwnerRelationshipRequest,relationships::RelationshipWriteResponse,Workspace,WorkspaceMembership,WorkspaceRole,workspaces::CreateWorkspaceRequest,workspaces::UpdateWorkspaceRequest,workspaces::UpsertMembershipRequest,workspaces::DefaultWorkspaceResponse)),tags((name="auth",description="FidesLayer identity verification API"),(name="workspaces",description="Persisted workspace metadata with OpenFGA-authoritative memberships")))]
 pub(crate) struct ApiDoc;
 impl ApiDoc {
     pub(crate) fn document() -> utoipa::openapi::OpenApi {

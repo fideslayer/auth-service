@@ -5,7 +5,10 @@ mod openapi;
 mod relationships;
 mod server;
 mod state;
-mod verify;
+#[path = "verify.controller.rs"]
+mod verify_controller;
+#[path = "verify.service.rs"]
+mod verify_service;
 mod workspaces;
 
 use std::sync::Arc;
@@ -25,7 +28,7 @@ pub(crate) fn router(
 ) -> Router {
     Router::new()
         .route("/health", get(health::health))
-        .route("/v1/verify", post(verify::verify))
+        .route("/v1/verify", post(verify_controller::verify))
         .route("/v1/authorize", post(authorize::authorize))
         .route(
             "/v1/workspaces",
