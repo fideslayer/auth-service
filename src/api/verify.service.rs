@@ -20,6 +20,15 @@ pub(crate) async fn verify(
         .user_capability_repository
         .get_profile(&principal.user_id)
         .await?;
+    principal.requested_capabilities = profile
+        .requested_capabilities
+        .iter()
+        .map(|capability| capability.as_str().to_string())
+        .collect();
     principal.effective_capabilities = profile.effective_for_scopes(&principal.scopes);
+    principal.can_request_write = principal
+        .scopes
+        .iter()
+        .any(|scope| scope == "fideslayer:write");
     Ok(principal)
 }

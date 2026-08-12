@@ -669,7 +669,9 @@
           "email_verified",
           "workspace_ids",
           "scopes",
+          "requested_capabilities",
           "effective_capabilities",
+          "can_request_write",
           "mfa_verified"
         ],
         "properties": {
@@ -681,6 +683,10 @@
           },
           "auth0_sub": {
             "type": "string"
+          },
+          "can_request_write": {
+            "type": "boolean",
+            "description": "Whether the verified bearer token can request the bounded write capability."
           },
           "clearance": {
             "type": [
@@ -718,6 +724,13 @@
               "string",
               "null"
             ]
+          },
+          "requested_capabilities": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Capabilities explicitly requested for the user's Custom Agent."
           },
           "scopes": {
             "type": "array",
