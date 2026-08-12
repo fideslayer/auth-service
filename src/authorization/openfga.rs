@@ -13,6 +13,11 @@ use crate::{authorization::AuthorizationRequest, error::ServiceError};
 pub(crate) use codec::canonical_resource;
 pub(crate) use lists::{list_workspace_memberships, list_workspace_objects};
 pub(crate) use requests::relation_for_action;
+
+#[cfg(test)]
+pub(crate) fn existing_tuple_write_error(body: &str) -> bool {
+    http::existing_tuple_write_error(body)
+}
 pub(crate) use workspace::{
     check_workspace_relation, delete_workspace_relation, replace_workspace_relation,
     write_workspace_relation,
