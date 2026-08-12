@@ -9,7 +9,8 @@ pub struct AuthenticatedPrincipal {
     pub email_verified: bool,
     pub workspace_ids: Vec<String>,
     pub scopes: Vec<String>,
-    pub effective_custom_agent_capabilities: Vec<String>,
+    /// Effective Custom Agent capabilities derived from the requested profile and verified scopes.
+    pub effective_capabilities: Vec<String>,
     pub department: Option<String>,
     pub plan: Option<String>,
     pub clearance: Option<String>,

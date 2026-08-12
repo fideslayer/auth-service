@@ -22,7 +22,11 @@ async fn signed_in_user_can_read_and_replace_only_their_requested_custom_agent_c
     assert_eq!(initial.status(), StatusCode::OK);
     assert_eq!(
         response_body(initial).await,
-        json!({"requested_capabilities": []})
+        json!({
+            "requested_capabilities": [],
+            "effective_capabilities": [],
+            "can_request_write": false
+        })
     );
 
     let update = Request::put("/v1/me/custom-agent/capabilities")
@@ -36,7 +40,11 @@ async fn signed_in_user_can_read_and_replace_only_their_requested_custom_agent_c
     assert_eq!(updated.status(), StatusCode::OK);
     assert_eq!(
         response_body(updated).await,
-        json!({"requested_capabilities": ["read", "write"]})
+        json!({
+            "requested_capabilities": ["read", "write"],
+            "effective_capabilities": ["read"],
+            "can_request_write": false
+        })
     );
 
     let after = Request::get("/v1/me/custom-agent/capabilities")
@@ -45,7 +53,11 @@ async fn signed_in_user_can_read_and_replace_only_their_requested_custom_agent_c
         .expect("request");
     assert_eq!(
         response_body(app.oneshot(after).await.expect("response")).await,
-        json!({"requested_capabilities": ["read", "write"]})
+        json!({
+            "requested_capabilities": ["read", "write"],
+            "effective_capabilities": ["read"],
+            "can_request_write": false
+        })
     );
 }
 

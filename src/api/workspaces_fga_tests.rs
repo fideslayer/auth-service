@@ -5,7 +5,10 @@ use serde_json::{json, Value};
 use tokio::net::TcpListener;
 
 use super::{router, support_tests::settings};
-use crate::workspaces::{InMemoryWorkspaceRepository, Workspace};
+use crate::{
+    user_capabilities::InMemoryUserCapabilityRepository,
+    workspaces::{InMemoryWorkspaceRepository, Workspace},
+};
 
 async fn fga_list_objects(
     State(calls): State<Arc<std::sync::Mutex<Vec<Value>>>>,
@@ -68,7 +71,12 @@ pub(super) async fn app_with_fga() -> (Router, Arc<std::sync::Mutex<Vec<Value>>>
         updated_at: now,
     });
     (
-        router(Arc::new(configured), reqwest::Client::new(), repository),
+        router(
+            Arc::new(configured),
+            reqwest::Client::new(),
+            repository,
+            Arc::new(InMemoryUserCapabilityRepository::default()),
+        ),
         calls,
     )
 }
@@ -101,6 +109,7 @@ pub(super) async fn app_with_empty_fga_memberships() -> (Router, Arc<std::sync::
             Arc::new(configured),
             reqwest::Client::new(),
             Arc::new(InMemoryWorkspaceRepository::new()),
+            Arc::new(InMemoryUserCapabilityRepository::default()),
         ),
         calls,
     )

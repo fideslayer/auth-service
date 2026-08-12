@@ -114,7 +114,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/UserCapabilityProfile"
+                  "$ref": "#/components/schemas/UserCapabilityProfileResponse"
                 }
               }
             }
@@ -151,7 +151,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/UserCapabilityProfile"
+                  "$ref": "#/components/schemas/UserCapabilityProfileResponse"
                 }
               }
             }
@@ -160,6 +160,9 @@
             "description": ""
           },
           "401": {
+            "description": ""
+          },
+          "422": {
             "description": ""
           }
         },
@@ -666,7 +669,7 @@
           "email_verified",
           "workspace_ids",
           "scopes",
-          "effective_custom_agent_capabilities",
+          "effective_capabilities",
           "mfa_verified"
         ],
         "properties": {
@@ -691,11 +694,12 @@
               "null"
             ]
           },
-          "effective_custom_agent_capabilities": {
+          "effective_capabilities": {
             "type": "array",
             "items": {
               "type": "string"
-            }
+            },
+            "description": "Effective Custom Agent capabilities derived from the requested profile and verified scopes."
           },
           "email": {
             "type": [
@@ -941,6 +945,35 @@
               "$ref": "#/components/schemas/CustomAgentCapability"
             },
             "description": "Requested capabilities, restricted to the read/write allowlist."
+          }
+        }
+      },
+      "UserCapabilityProfileResponse": {
+        "type": "object",
+        "description": "Self-service view of a user's bounded Custom Agent capability profile.",
+        "required": [
+          "requested_capabilities",
+          "effective_capabilities",
+          "can_request_write"
+        ],
+        "properties": {
+          "can_request_write": {
+            "type": "boolean",
+            "description": "Whether the verified bearer token may request write access."
+          },
+          "effective_capabilities": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Requested capabilities that are currently usable with this verified bearer token."
+          },
+          "requested_capabilities": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CustomAgentCapability"
+            },
+            "description": "Capabilities explicitly requested by the signed-in user."
           }
         }
       },

@@ -20,6 +20,6 @@ pub(crate) async fn verify(
         .user_capability_repository
         .get_profile(&principal.user_id)
         .await?;
-    principal.effective_custom_agent_capabilities = profile.effective_for_scopes(&principal.scopes);
+    principal.effective_capabilities = profile.effective_for_scopes(&principal.scopes);
     Ok(principal)
 }

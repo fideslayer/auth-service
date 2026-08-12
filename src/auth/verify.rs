@@ -89,7 +89,7 @@ pub async fn verify_bearer(
             .split_whitespace()
             .map(str::to_owned)
             .collect(),
-        effective_custom_agent_capabilities: Vec::new(),
+        effective_capabilities: Vec::new(),
         department: data.claims.department,
         plan: data.claims.plan,
         clearance: data.claims.clearance,
