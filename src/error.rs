@@ -22,6 +22,8 @@ pub enum ServiceError {
     #[allow(dead_code)]
     #[error("conflict: {0}")]
     Conflict(String),
+    #[error("OpenFGA write failed: {0}")]
+    OpenFgaWrite(String),
     #[error(transparent)]
     Json(#[from] serde_json::Error),
     #[error(transparent)]

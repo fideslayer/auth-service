@@ -28,16 +28,28 @@ pub(super) async fn write(
     store_id: &str,
     payload: Value,
 ) -> Result<(), ServiceError> {
-    client
+    let response = client
         .post(format!(
             "{}/stores/{store_id}/write",
             api_url.trim_end_matches('/')
         ))
         .json(&payload)
         .send()
-        .await?
-        .error_for_status()?;
-    Ok(())
+        .await?;
+    if response.status().is_success() {
+        return Ok(());
+    }
+    let status = response.status();
+    let body = response.text().await?;
+    if existing_tuple_write_error(&body) {
+        return Ok(());
+    }
+    Err(ServiceError::OpenFgaWrite(format!("{status}: {body}")))
+}
+
+pub(super) fn existing_tuple_write_error(body: &str) -> bool {
+    body.contains("write_failed_due_to_invalid_input")
+        && body.contains("cannot write a tuple which already exists")
 }
 
 #[derive(Deserialize)]

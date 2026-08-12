@@ -23,6 +23,13 @@ fn workspace_write_request_omits_empty_deletes() {
 }
 
 #[test]
+fn existing_tuple_write_error_is_treated_as_an_idempotent_success() {
+    assert!(super::openfga::existing_tuple_write_error(
+        r#"{"code":"write_failed_due_to_invalid_input","message":"cannot write a tuple which already exists"}"#
+    ));
+}
+
+#[test]
 fn canonical_resource_encodes_type_and_id_without_openfga_delimiters() {
     assert_eq!(
         canonical_resource("system", "google:production#1"),
