@@ -9,6 +9,7 @@ fn subject() -> AuthenticatedPrincipal {
         email_verified: true,
         workspace_ids: vec!["workspace_1".to_string()],
         scopes: vec!["fideslayer:read".to_string()],
+        effective_custom_agent_capabilities: Vec::new(),
         department: Some("security".to_string()),
         plan: Some("enterprise".to_string()),
         clearance: Some("internal".to_string()),

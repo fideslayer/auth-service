@@ -92,6 +92,7 @@ async fn verify_endpoint_projects_verified_principal() {
             "email_verified": true,
             "workspace_ids": ["workspace_1"],
             "scopes": ["fideslayer:read"],
+            "effective_custom_agent_capabilities": [],
             "department": null,
             "plan": null,
             "clearance": "restricted",

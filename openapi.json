@@ -101,6 +101,75 @@
         ]
       }
     },
+    "/v1/me/custom-agent/capabilities": {
+      "get": {
+        "tags": [
+          "custom agent"
+        ],
+        "summary": "Gets the authenticated user's requested Custom Agent capabilities.",
+        "operationId": "get_profile",
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserCapabilityProfile"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer_auth": []
+          }
+        ]
+      },
+      "put": {
+        "tags": [
+          "custom agent"
+        ],
+        "summary": "Replaces the authenticated user's requested Custom Agent capabilities.",
+        "operationId": "replace_profile",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReplaceUserCapabilityProfileRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserCapabilityProfile"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": ""
+          },
+          "401": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer_auth": []
+          }
+        ]
+      }
+    },
     "/v1/resources/owner": {
       "post": {
         "tags": [
@@ -597,6 +666,7 @@
           "email_verified",
           "workspace_ids",
           "scopes",
+          "effective_custom_agent_capabilities",
           "mfa_verified"
         ],
         "properties": {
@@ -620,6 +690,12 @@
               "string",
               "null"
             ]
+          },
+          "effective_custom_agent_capabilities": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
           },
           "email": {
             "type": [
@@ -723,6 +799,14 @@
           }
         }
       },
+      "CustomAgentCapability": {
+        "type": "string",
+        "description": "A capability a user may request for their Custom Agent.",
+        "enum": [
+          "read",
+          "write"
+        ]
+      },
       "DefaultWorkspaceResponse": {
         "type": "object",
         "required": [
@@ -761,6 +845,21 @@
         "properties": {
           "created": {
             "type": "boolean"
+          }
+        }
+      },
+      "ReplaceUserCapabilityProfileRequest": {
+        "type": "object",
+        "required": [
+          "requested_capabilities"
+        ],
+        "properties": {
+          "requested_capabilities": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CustomAgentCapability"
+            },
+            "description": "The complete requested read/write capability set."
           }
         }
       },
@@ -826,6 +925,22 @@
           },
           "user_id": {
             "type": "string"
+          }
+        }
+      },
+      "UserCapabilityProfile": {
+        "type": "object",
+        "description": "A user's requested Custom Agent capabilities.",
+        "required": [
+          "requested_capabilities"
+        ],
+        "properties": {
+          "requested_capabilities": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CustomAgentCapability"
+            },
+            "description": "Requested capabilities, restricted to the read/write allowlist."
           }
         }
       },
@@ -908,6 +1023,10 @@
     {
       "name": "auth",
       "description": "FidesLayer identity verification API"
+    },
+    {
+      "name": "custom agent",
+      "description": "Authenticated user Custom Agent capability profiles"
     },
     {
       "name": "workspaces",

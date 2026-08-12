@@ -5,7 +5,9 @@ use serde_json::{json, Value};
 use tokio::net::TcpListener;
 
 use super::{router, support_tests::settings};
-use crate::workspaces::InMemoryWorkspaceRepository;
+use crate::{
+    user_capabilities::InMemoryUserCapabilityRepository, workspaces::InMemoryWorkspaceRepository,
+};
 
 #[derive(Clone)]
 struct FakeOpenFga {
@@ -58,6 +60,7 @@ pub(super) async fn app_with_workspace_memberships(
             Arc::new(configured),
             reqwest::Client::new(),
             Arc::new(InMemoryWorkspaceRepository::new()),
+            Arc::new(InMemoryUserCapabilityRepository::default()),
         ),
         calls,
     )
