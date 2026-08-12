@@ -1,5 +1,5 @@
 use reqwest::Client;
-use serde_json::json;
+use serde_json::{json, Value};
 
 use crate::error::ServiceError;
 
@@ -94,16 +94,27 @@ async fn write_workspace_relations(
     writes: &[(&str, &str, &str)],
     deletes: &[(&str, &str, &str)],
 ) -> Result<(), ServiceError> {
-    let tuple = |(user_id, relation, workspace_id): &(&str, &str, &str)| json!({"user": canonical_user(user_id), "relation": relation, "object": canonical_workspace(workspace_id)});
     http::write(
         client,
         api_url,
         store_id,
-        json!({
-            "authorization_model_id": model_id,
-            "writes": {"on_duplicate": "ignore", "tuple_keys": writes.iter().map(tuple).collect::<Vec<_>>()},
-            "deletes": {"tuple_keys": deletes.iter().map(tuple).collect::<Vec<_>>()}
-        }),
+        write_request(model_id, writes, deletes),
     )
     .await
+}
+
+pub(super) fn write_request(
+    model_id: &str,
+    writes: &[(&str, &str, &str)],
+    deletes: &[(&str, &str, &str)],
+) -> Value {
+    let tuple = |(user_id, relation, workspace_id): &(&str, &str, &str)| json!({"user": canonical_user(user_id), "relation": relation, "object": canonical_workspace(workspace_id)});
+    let mut request = json!({
+        "authorization_model_id": model_id,
+        "writes": {"on_duplicate": "ignore", "tuple_keys": writes.iter().map(tuple).collect::<Vec<_>>()}
+    });
+    if !deletes.is_empty() {
+        request["deletes"] = json!({"tuple_keys": deletes.iter().map(tuple).collect::<Vec<_>>()});
+    }
+    request
 }
