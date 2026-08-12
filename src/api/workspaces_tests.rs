@@ -1,72 +1,14 @@
-use std::sync::Arc;
-
 use axum::{
     body::Body,
-    extract::State,
     http::{Request, StatusCode},
-    routing::post,
-    Json, Router,
 };
-use serde_json::{json, Value};
-use tokio::net::TcpListener;
 use tower::ServiceExt;
 
 use super::{
-    router,
-    support_tests::{request_with_service_key, response_body, settings, valid_claims},
+    support_tests::{request_with_service_key, response_body, valid_claims},
     tokens_tests::token,
+    workspaces_fga_tests::{app_with_empty_fga_memberships, app_with_fga},
 };
-use crate::workspaces::{InMemoryWorkspaceRepository, Workspace};
-
-async fn fga_list_objects(
-    State(calls): State<Arc<std::sync::Mutex<Vec<Value>>>>,
-    Json(body): Json<Value>,
-) -> Json<Value> {
-    calls.lock().expect("calls lock").push(body);
-    Json(json!({"objects": ["workspace:6667615f66726f6d5f666761"]}))
-}
-async fn fga_write(
-    State(calls): State<Arc<std::sync::Mutex<Vec<Value>>>>,
-    Json(body): Json<Value>,
-) -> Json<Value> {
-    calls.lock().expect("calls lock").push(body);
-    Json(json!({}))
-}
-
-async fn app_with_fga() -> (Router, Arc<std::sync::Mutex<Vec<Value>>>) {
-    let calls = Arc::new(std::sync::Mutex::new(Vec::new()));
-    let fga = Router::new()
-        .route("/stores/store/list-objects", post(fga_list_objects))
-        .route("/stores/store/write", post(fga_write))
-        .with_state(calls.clone());
-    let listener = TcpListener::bind("127.0.0.1:0")
-        .await
-        .expect("bind fake OpenFGA");
-    let url = format!("http://{}", listener.local_addr().expect("fake address"));
-    tokio::spawn(async move {
-        axum::serve(listener, fga)
-            .await
-            .expect("serve fake OpenFGA")
-    });
-    let mut configured = settings();
-    configured.openfga_api_url = Some(url);
-    configured.openfga_store_id = Some("store".into());
-    configured.openfga_authorization_model_id = Some("model".into());
-    let repository = Arc::new(InMemoryWorkspaceRepository::new());
-    let now = chrono::Utc::now();
-    repository.seed_workspace(Workspace {
-        id: "fga_from_fga".into(),
-        name: "FGA workspace".into(),
-        created_by: "other".into(),
-        archived_at: None,
-        created_at: now,
-        updated_at: now,
-    });
-    (
-        router(Arc::new(configured), reqwest::Client::new(), repository),
-        calls,
-    )
-}
 
 #[tokio::test]
 async fn workspace_list_uses_openfga_list_objects_not_the_token_workspace_claim() {
@@ -85,6 +27,37 @@ async fn workspace_list_uses_openfga_list_objects_not_the_token_workspace_claim(
     let calls = calls.lock().expect("calls lock");
     assert_eq!(calls[0]["relation"], "member");
     assert_eq!(calls[0]["user"], "user:61757468307c696e746567726174696f6e");
+}
+
+#[tokio::test]
+async fn workspace_list_provisions_a_default_workspace_for_a_user_without_memberships() {
+    let (app, calls) = app_with_empty_fga_memberships().await;
+    let response = app
+        .oneshot(request_with_service_key(
+            Request::get("/v1/workspaces")
+                .header("authorization", format!("Bearer {}", token(valid_claims())))
+                .body(Body::empty())
+                .expect("request"),
+        ))
+        .await
+        .expect("response");
+
+    assert_eq!(response.status(), StatusCode::OK);
+    let body = response_body(response).await;
+    assert_eq!(body.as_array().expect("workspace list").len(), 1);
+    assert!(body[0]["id"]
+        .as_str()
+        .expect("workspace id")
+        .starts_with("ws_"));
+    assert_eq!(
+        calls
+            .lock()
+            .expect("calls lock")
+            .iter()
+            .filter(|call| call.get("writes").is_some())
+            .count(),
+        1
+    );
 }
 
 #[tokio::test]
