@@ -11,8 +11,8 @@ cargo fmt --all -- --check
 printf '%s\n' '→ linecheck --max-lines 150 src'
 linecheck --max-lines 150 src
 
-printf '%s\n' '→ cargo test --locked'
-cargo test --locked
+printf '%s\n' '→ cargo nextest run --locked'
+cargo nextest run --locked
 
 printf '%s\n' '→ cargo clippy --all-targets --all-features -- -D warnings'
 cargo clippy --all-targets --all-features -- -D warnings

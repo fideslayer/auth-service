@@ -49,7 +49,7 @@ Run the required checks individually:
 
 ```sh
 cargo fmt --all -- --check
-cargo test --locked
+cargo nextest run --locked
 cargo clippy --all-targets --all-features -- -D warnings
 ```
 
@@ -63,7 +63,7 @@ Enable the repository hook once per checkout:
 git config core.hooksPath .githooks
 ```
 
-The pre-push hook runs formatting, locked tests, and Clippy with warnings denied. CI runs the same Rust checks on pull requests and pushes to `main`.
+The pre-push hook runs formatting, locked `cargo nextest` tests, and Clippy with warnings denied. CI runs the same Rust checks on pull requests and pushes to `main`. Install the test runner with `cargo install --locked cargo-nextest` if needed.
 
 ## Container validation
 
