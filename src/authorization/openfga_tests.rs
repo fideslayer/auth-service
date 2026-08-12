@@ -1,6 +1,26 @@
 use serde_json::json;
 
-use super::openfga::{canonical_resource, check_request, relation_for_action};
+use super::openfga::{
+    canonical_resource, check_request, relation_for_action, workspace_write_request,
+};
+
+#[test]
+fn workspace_write_request_omits_empty_deletes() {
+    assert_eq!(
+        workspace_write_request("model-1", &[("auth0|user", "owner", "workspace_1")], &[],),
+        json!({
+            "authorization_model_id": "model-1",
+            "writes": {
+                "on_duplicate": "ignore",
+                "tuple_keys": [{
+                    "user": "user:61757468307c75736572",
+                    "relation": "owner",
+                    "object": "workspace:776f726b73706163655f31"
+                }]
+            }
+        })
+    );
+}
 
 #[test]
 fn canonical_resource_encodes_type_and_id_without_openfga_delimiters() {

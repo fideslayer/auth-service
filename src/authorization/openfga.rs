@@ -35,6 +35,15 @@ pub(crate) fn check_request(
     )
 }
 
+#[cfg(test)]
+pub(crate) fn workspace_write_request(
+    model_id: &str,
+    writes: &[(&str, &str, &str)],
+    deletes: &[(&str, &str, &str)],
+) -> Value {
+    workspace::write_request(model_id, writes, deletes)
+}
+
 pub(crate) async fn check_allowed(
     client: &Client,
     api_url: &str,
