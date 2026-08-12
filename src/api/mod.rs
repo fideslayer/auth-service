@@ -105,5 +105,9 @@ mod verify_tests;
 mod workspaces_fga_tests;
 
 #[cfg(test)]
+#[path = "list_tests.rs"]
+mod list_tests;
+
+#[cfg(test)]
 #[path = "workspaces_tests.rs"]
 mod workspaces_tests;
