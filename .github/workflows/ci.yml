@@ -22,8 +22,9 @@ jobs:
         run: cargo fmt --all -- --check
       - name: Check source file lengths
         run: linecheck --max-lines 150 src
+      - uses: taiki-e/install-action@nextest
       - name: Run tests
-        run: cargo test --locked
+        run: cargo nextest run --locked
       - name: Run clippy
         run: cargo clippy --all-targets --all-features -- -D warnings
       - name: Build documentation
