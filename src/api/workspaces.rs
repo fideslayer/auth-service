@@ -1,6 +1,7 @@
 mod defaults;
 mod handlers;
 mod helpers;
+mod list;
 mod memberships;
 mod models;
 
@@ -26,7 +27,7 @@ pub(crate) async fn list_workspaces(
     state: State<AppState>,
     headers: HeaderMap,
 ) -> Result<Json<Vec<Workspace>>, ServiceError> {
-    handlers::list_workspaces(state, headers).await
+    list::list_workspaces(state, headers).await
 }
 
 #[utoipa::path(get,path="/v1/workspaces/{workspace_id}",tag="workspaces",params(("workspace_id"=String,Path)),security(("service_key"=[]),("bearer_auth"=[])),responses((status=200,body=Workspace),(status=403),(status=404)))]
