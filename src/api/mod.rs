@@ -47,6 +47,15 @@ pub(crate) fn router(
             post(workspaces::archive_workspace),
         )
         .route(
+            "/v1/workspaces/{workspace_id}/access-grants",
+            get(workspaces::list_access_grants),
+        )
+        .route(
+            "/v1/workspaces/{workspace_id}/access-grants/{user_id}",
+            axum::routing::put(workspaces::replace_access_grant)
+                .delete(workspaces::delete_access_grant),
+        )
+        .route(
             "/v1/workspaces/{workspace_id}/memberships",
             get(workspaces::list_memberships).post(workspaces::create_membership),
         )
@@ -67,6 +76,10 @@ pub(crate) fn router(
             workspace_repository,
         })
 }
+
+#[cfg(test)]
+#[path = "access_grants_tests.rs"]
+mod access_grants_tests;
 
 #[cfg(test)]
 #[path = "authorize_tests.rs"]

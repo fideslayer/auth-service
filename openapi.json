@@ -361,6 +361,144 @@
         ]
       }
     },
+    "/v1/workspaces/{workspace_id}/access-grants": {
+      "get": {
+        "tags": [
+          "workspaces"
+        ],
+        "operationId": "list_access_grants",
+        "parameters": [
+          {
+            "name": "workspace_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkspaceAccessGrantsResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "service_key": []
+          },
+          {
+            "bearer_auth": []
+          }
+        ]
+      }
+    },
+    "/v1/workspaces/{workspace_id}/access-grants/{user_id}": {
+      "put": {
+        "tags": [
+          "workspaces"
+        ],
+        "operationId": "replace_access_grant",
+        "parameters": [
+          {
+            "name": "workspace_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "user_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpsertWorkspaceAccessGrantRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkspaceAccessGrant"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "service_key": []
+          },
+          {
+            "bearer_auth": []
+          }
+        ]
+      },
+      "delete": {
+        "tags": [
+          "workspaces"
+        ],
+        "operationId": "delete_access_grant",
+        "parameters": [
+          {
+            "name": "workspace_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "user_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkspaceAccessGrant"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "service_key": []
+          },
+          {
+            "bearer_auth": []
+          }
+        ]
+      }
+    },
     "/v1/workspaces/{workspace_id}/archive": {
       "post": {
         "tags": [
@@ -829,6 +967,20 @@
           }
         }
       },
+      "UpsertWorkspaceAccessGrantRequest": {
+        "type": "object",
+        "required": [
+          "permissions"
+        ],
+        "properties": {
+          "permissions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WorkspacePermission"
+            }
+          }
+        }
+      },
       "Workspace": {
         "type": "object",
         "required": [
@@ -865,6 +1017,42 @@
           }
         }
       },
+      "WorkspaceAccessGrant": {
+        "type": "object",
+        "required": [
+          "workspace_id",
+          "user_id",
+          "permissions"
+        ],
+        "properties": {
+          "permissions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WorkspacePermission"
+            }
+          },
+          "user_id": {
+            "type": "string"
+          },
+          "workspace_id": {
+            "type": "string"
+          }
+        }
+      },
+      "WorkspaceAccessGrantsResponse": {
+        "type": "object",
+        "required": [
+          "grants"
+        ],
+        "properties": {
+          "grants": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WorkspaceAccessGrant"
+            }
+          }
+        }
+      },
       "WorkspaceMembership": {
         "type": "object",
         "required": [
@@ -883,6 +1071,14 @@
             "type": "string"
           }
         }
+      },
+      "WorkspacePermission": {
+        "type": "string",
+        "enum": [
+          "manage_access",
+          "edit",
+          "view"
+        ]
       },
       "WorkspaceRole": {
         "type": "string",
@@ -911,7 +1107,7 @@
     },
     {
       "name": "workspaces",
-      "description": "Persisted workspace metadata with OpenFGA-authoritative memberships"
+      "description": "Persisted workspace metadata with OpenFGA-authoritative access grants"
     }
   ]
 }

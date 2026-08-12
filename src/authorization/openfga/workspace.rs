@@ -86,6 +86,17 @@ pub(crate) async fn delete_workspace_relation(
     .await
 }
 
+pub(crate) async fn write_workspace_relationships(
+    client: &Client,
+    api_url: &str,
+    store_id: &str,
+    model_id: &str,
+    writes: &[(&str, &str, &str)],
+    deletes: &[(&str, &str, &str)],
+) -> Result<(), ServiceError> {
+    write_workspace_relations(client, api_url, store_id, model_id, writes, deletes).await
+}
+
 async fn write_workspace_relations(
     client: &Client,
     api_url: &str,

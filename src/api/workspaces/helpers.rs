@@ -77,20 +77,27 @@ pub(super) async fn memberships(
     workspace_id: &str,
 ) -> Result<Vec<WorkspaceMembership>, ServiceError> {
     let (api_url, store_id, model_id) = fga(state)?;
-    openfga::list_workspace_memberships(&state.client, api_url, store_id, model_id, workspace_id)
-        .await
-        .map(|tuples| {
-            tuples
-                .into_iter()
-                .map(|(user_id, role)| WorkspaceMembership {
-                    workspace_id: workspace_id.into(),
-                    user_id,
-                    role: if role == "owner" {
-                        WorkspaceRole::Owner
-                    } else {
-                        WorkspaceRole::Member
-                    },
-                })
-                .collect()
-        })
+    openfga::list_workspace_relationships(
+        &state.client,
+        api_url,
+        store_id,
+        model_id,
+        workspace_id,
+        &["owner", "member"],
+    )
+    .await
+    .map(|tuples| {
+        tuples
+            .into_iter()
+            .map(|(user_id, role)| WorkspaceMembership {
+                workspace_id: workspace_id.into(),
+                user_id,
+                role: if role == "owner" {
+                    WorkspaceRole::Owner
+                } else {
+                    WorkspaceRole::Member
+                },
+            })
+            .collect()
+    })
 }

@@ -49,7 +49,7 @@ pub(crate) async fn list_memberships(
     headers: HeaderMap,
 ) -> Result<Json<Vec<WorkspaceMembership>>, ServiceError> {
     let principal = principal(&state, &headers).await?;
-    require_relation(&state, &principal.user_id, &workspace_id, "owner").await?;
+    require_relation(&state, &principal.user_id, &workspace_id, "manage_access").await?;
     Ok(Json(memberships(&state, &workspace_id).await?))
 }
 
@@ -60,7 +60,7 @@ pub(crate) async fn create_membership(
     Json(request): Json<UpsertMembershipRequest>,
 ) -> Result<Json<WorkspaceMembership>, ServiceError> {
     let principal = principal(&state, &headers).await?;
-    require_relation(&state, &principal.user_id, &workspace_id, "owner").await?;
+    require_relation(&state, &principal.user_id, &workspace_id, "manage_access").await?;
     if request.user_id.trim().is_empty() {
         return Err(ServiceError::BadRequest(
             "membership user_id is required".into(),
@@ -92,7 +92,7 @@ pub(crate) async fn update_membership(
     Json(request): Json<UpsertMembershipRequest>,
 ) -> Result<Json<WorkspaceMembership>, ServiceError> {
     let principal = principal(&state, &headers).await?;
-    require_relation(&state, &principal.user_id, &workspace_id, "owner").await?;
+    require_relation(&state, &principal.user_id, &workspace_id, "manage_access").await?;
     let current = memberships(&state, &workspace_id)
         .await?
         .into_iter()
@@ -125,7 +125,7 @@ pub(crate) async fn delete_membership(
     headers: HeaderMap,
 ) -> Result<Json<WorkspaceMembership>, ServiceError> {
     let principal = principal(&state, &headers).await?;
-    require_relation(&state, &principal.user_id, &workspace_id, "owner").await?;
+    require_relation(&state, &principal.user_id, &workspace_id, "manage_access").await?;
     let current = memberships(&state, &workspace_id)
         .await?
         .into_iter()

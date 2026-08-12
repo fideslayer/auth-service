@@ -1,3 +1,4 @@
+pub(crate) mod access_grants;
 mod defaults;
 mod handlers;
 mod helpers;
@@ -73,6 +74,34 @@ pub(crate) async fn provision_default_workspace(
     headers: HeaderMap,
 ) -> Result<Json<DefaultWorkspaceResponse>, ServiceError> {
     defaults::provision_default_workspace(state, headers).await
+}
+
+#[utoipa::path(get,path="/v1/workspaces/{workspace_id}/access-grants",tag="workspaces",params(("workspace_id"=String,Path)),security(("service_key"=[]),("bearer_auth"=[])),responses((status=200,body=access_grants::WorkspaceAccessGrantsResponse)))]
+pub(crate) async fn list_access_grants(
+    state: State<AppState>,
+    workspace_id: Path<String>,
+    headers: HeaderMap,
+) -> Result<Json<access_grants::WorkspaceAccessGrantsResponse>, ServiceError> {
+    access_grants::list_access_grants(state, workspace_id, headers).await
+}
+
+#[utoipa::path(put,path="/v1/workspaces/{workspace_id}/access-grants/{user_id}",tag="workspaces",params(("workspace_id"=String,Path),("user_id"=String,Path)),request_body=access_grants::UpsertWorkspaceAccessGrantRequest,security(("service_key"=[]),("bearer_auth"=[])),responses((status=200,body=access_grants::WorkspaceAccessGrant)))]
+pub(crate) async fn replace_access_grant(
+    state: State<AppState>,
+    ids: Path<(String, String)>,
+    headers: HeaderMap,
+    request: Json<access_grants::UpsertWorkspaceAccessGrantRequest>,
+) -> Result<Json<access_grants::WorkspaceAccessGrant>, ServiceError> {
+    access_grants::replace_access_grant(state, ids, headers, request).await
+}
+
+#[utoipa::path(delete,path="/v1/workspaces/{workspace_id}/access-grants/{user_id}",tag="workspaces",params(("workspace_id"=String,Path),("user_id"=String,Path)),security(("service_key"=[]),("bearer_auth"=[])),responses((status=200,body=access_grants::WorkspaceAccessGrant)))]
+pub(crate) async fn delete_access_grant(
+    state: State<AppState>,
+    ids: Path<(String, String)>,
+    headers: HeaderMap,
+) -> Result<Json<access_grants::WorkspaceAccessGrant>, ServiceError> {
+    access_grants::delete_access_grant(state, ids, headers).await
 }
 
 #[utoipa::path(get,path="/v1/workspaces/{workspace_id}/memberships",tag="workspaces",params(("workspace_id"=String,Path)),security(("service_key"=[]),("bearer_auth"=[])),responses((status=200,body=[WorkspaceMembership])))]

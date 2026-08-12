@@ -34,12 +34,13 @@ pub(crate) async fn list_workspace_objects(
         .map(|ids| ids.into_iter().flatten().collect())
 }
 
-pub(crate) async fn list_workspace_memberships(
+pub(crate) async fn list_workspace_relationships(
     client: &Client,
     api_url: &str,
     store_id: &str,
     model_id: &str,
     workspace_id: &str,
+    relations: &[&str],
 ) -> Result<Vec<(String, String)>, ServiceError> {
     let response = client
         .get(format!(
@@ -61,7 +62,7 @@ pub(crate) async fn list_workspace_memberships(
     response
         .tuples
         .into_iter()
-        .filter(|tuple| tuple.key.relation == "owner" || tuple.key.relation == "member")
+        .filter(|tuple| relations.contains(&tuple.key.relation.as_str()))
         .map(|tuple| {
             user_id_from_user(&tuple.key.user)
                 .map(|user_id| user_id.map(|user_id| (user_id, tuple.key.relation)))
