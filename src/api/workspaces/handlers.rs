@@ -22,20 +22,18 @@ pub(crate) async fn list_workspaces(
     State(state): State<AppState>,
     headers: HeaderMap,
 ) -> Result<Json<Vec<Workspace>>, ServiceError> {
-    let principal = principal(&state, &headers).await?;
-    let (api_url, store_id, model_id) = fga(&state)?;
-    let workspace_ids = openfga::list_workspace_objects(
+    let mut principal = principal(&state, &headers).await?;
+    crate::workspaces::ensure_workspace_membership::ensure_workspace_membership(
         &state.client,
-        api_url,
-        store_id,
-        model_id,
-        &principal.user_id,
+        &state.settings,
+        &state.workspace_repository,
+        &mut principal,
     )
     .await?;
     Ok(Json(
         state
             .workspace_repository
-            .get_workspaces(&workspace_ids)
+            .get_workspaces(&principal.workspace_ids)
             .await?
             .into_iter()
             .filter(|workspace| workspace.archived_at.is_none())
