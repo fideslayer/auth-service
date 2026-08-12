@@ -1,5 +1,7 @@
 use std::{collections::HashMap, sync::RwLock};
 
+use chrono::Utc;
+
 use async_trait::async_trait;
 
 use crate::{
@@ -23,14 +25,16 @@ impl UserCapabilityRepository for InMemoryUserCapabilityRepository {
             .cloned()
             .unwrap_or(UserCapabilityProfile {
                 requested_capabilities: Vec::new(),
+                updated_at: None,
             }))
     }
 
     async fn replace_profile(
         &self,
         user_id: &str,
-        profile: UserCapabilityProfile,
+        mut profile: UserCapabilityProfile,
     ) -> Result<UserCapabilityProfile, ServiceError> {
+        profile.updated_at = Some(Utc::now());
         self.profiles
             .write()
             .expect("capability profile write lock")

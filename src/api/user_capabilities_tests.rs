@@ -25,7 +25,8 @@ async fn signed_in_user_can_read_and_replace_only_their_requested_custom_agent_c
         json!({
             "requested_capabilities": [],
             "effective_capabilities": [],
-            "can_request_write": false
+            "can_request_write": false,
+            "updated_at": null
         })
     );
 
@@ -38,27 +39,27 @@ async fn signed_in_user_can_read_and_replace_only_their_requested_custom_agent_c
         .expect("request");
     let updated = app.clone().oneshot(update).await.expect("response");
     assert_eq!(updated.status(), StatusCode::OK);
+    let updated_body = response_body(updated).await;
     assert_eq!(
-        response_body(updated).await,
-        json!({
-            "requested_capabilities": ["read", "write"],
-            "effective_capabilities": ["read"],
-            "can_request_write": false
-        })
+        updated_body["requested_capabilities"],
+        json!(["read", "write"])
     );
+    assert_eq!(updated_body["effective_capabilities"], json!(["read"]));
+    assert_eq!(updated_body["can_request_write"], false);
+    assert!(updated_body["updated_at"].as_str().is_some());
 
     let after = Request::get("/v1/me/custom-agent/capabilities")
         .header("authorization", format!("Bearer {bearer}"))
         .body(Body::empty())
         .expect("request");
+    let after_body = response_body(app.oneshot(after).await.expect("response")).await;
     assert_eq!(
-        response_body(app.oneshot(after).await.expect("response")).await,
-        json!({
-            "requested_capabilities": ["read", "write"],
-            "effective_capabilities": ["read"],
-            "can_request_write": false
-        })
+        after_body["requested_capabilities"],
+        json!(["read", "write"])
     );
+    assert_eq!(after_body["effective_capabilities"], json!(["read"]));
+    assert_eq!(after_body["can_request_write"], false);
+    assert!(after_body["updated_at"].as_str().is_some());
 }
 
 #[tokio::test]

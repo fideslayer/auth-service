@@ -958,6 +958,14 @@
               "$ref": "#/components/schemas/CustomAgentCapability"
             },
             "description": "Requested capabilities, restricted to the read/write allowlist."
+          },
+          "updated_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "Timestamp of the most recent persisted profile update, when available."
           }
         }
       },
@@ -987,6 +995,13 @@
               "$ref": "#/components/schemas/CustomAgentCapability"
             },
             "description": "Capabilities explicitly requested by the signed-in user."
+          },
+          "updated_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Profile update timestamp when available from the persistence backend."
           }
         }
       },

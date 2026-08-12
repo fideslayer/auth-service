@@ -4,6 +4,7 @@ use super::{CustomAgentCapability, UserCapabilityProfile};
 fn effective_capabilities_are_limited_to_requested_capabilities_with_verified_scopes() {
     let profile = UserCapabilityProfile {
         requested_capabilities: vec![CustomAgentCapability::Read, CustomAgentCapability::Write],
+        updated_at: None,
     };
 
     assert_eq!(
