@@ -30,6 +30,16 @@ cargo run --locked --bin generate-openapi
 
 The documented `POST /v1/verify` and `POST /v1/authorize` operations reflect the internal service key and bearer-token headers required by the verification boundary.
 
+### User Custom Agent capabilities
+
+`GET` and `PUT` `/v1/me/custom-agent/capabilities` are self-service bearer-token endpoints for the signed-in user's requested Custom Agent profile. They deliberately do **not** accept a user ID, role, workspace, scope, or arbitrary attribute claim. The complete request body is limited to the allowlisted capabilities `read` and `write`:
+
+```json
+{"requested_capabilities":["read","write"]}
+```
+
+The profile is persisted per verified JWT subject. Unsupported values are rejected by schema validation and duplicate values are rejected with `400`. A request never grants authority: it only records user intent. For Registry/Gateway callers, trusted `POST /v1/verify` returns `effective_custom_agent_capabilities`, the intersection of requested capabilities and verified bearer scopes (`fideslayer:read` / `fideslayer:write`). It never projects an unrequested capability or an unverified scope.
+
 ### Workspaces
 
 All workspace routes are private service-to-service endpoints: callers must send both

@@ -7,6 +7,7 @@ mod config;
 mod error;
 mod openfga_runtime_config;
 mod telemetry;
+mod user_capabilities;
 #[allow(dead_code)]
 mod workspaces;
 
@@ -31,7 +32,15 @@ pub async fn run() -> Result<(), Box<dyn std::error::Error>> {
         .timeout(settings.jwks_request_timeout)
         .build()?;
     let workspace_repository = Arc::new(PostgresWorkspaceRepository::connect(&settings).await?);
-    let app = api::router(settings, client, workspace_repository)
-        .layer(TraceLayer::new_for_http().make_span_with(telemetry::request_span));
+    let user_capability_repository = Arc::new(
+        user_capabilities::PostgresUserCapabilityRepository::new(workspace_repository.pool.clone()),
+    );
+    let app = api::router(
+        settings,
+        client,
+        workspace_repository,
+        user_capability_repository,
+    )
+    .layer(TraceLayer::new_for_http().make_span_with(telemetry::request_span));
     api::serve(app, bind_addr).await
 }

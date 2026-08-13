@@ -13,7 +13,7 @@ use super::{
 };
 
 pub struct PostgresWorkspaceRepository {
-    pub(super) pool: PgPool,
+    pub(crate) pool: PgPool,
 }
 
 impl PostgresWorkspaceRepository {

@@ -9,6 +9,12 @@ pub struct AuthenticatedPrincipal {
     pub email_verified: bool,
     pub workspace_ids: Vec<String>,
     pub scopes: Vec<String>,
+    /// Capabilities explicitly requested for the user's Custom Agent.
+    pub requested_capabilities: Vec<String>,
+    /// Effective Custom Agent capabilities derived from the requested profile and verified scopes.
+    pub effective_capabilities: Vec<String>,
+    /// Whether the verified bearer token can request the bounded write capability.
+    pub can_request_write: bool,
     pub department: Option<String>,
     pub plan: Option<String>,
     pub clearance: Option<String>,

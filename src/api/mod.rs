@@ -5,6 +5,7 @@ pub(crate) mod openapi;
 mod relationships;
 mod server;
 mod state;
+mod user_capabilities;
 #[path = "verify.controller.rs"]
 mod verify_controller;
 #[path = "verify.service.rs"]
@@ -16,7 +17,10 @@ use std::sync::Arc;
 use axum::{routing::delete, routing::get, routing::patch, routing::post, Router};
 use reqwest::Client;
 
-use crate::{config::Settings, workspaces::DynWorkspaceRepository};
+use crate::{
+    config::Settings, user_capabilities::DynUserCapabilityRepository,
+    workspaces::DynWorkspaceRepository,
+};
 
 pub(crate) use server::serve;
 use state::AppState;
@@ -25,10 +29,15 @@ pub(crate) fn router(
     settings: Arc<Settings>,
     client: Client,
     workspace_repository: DynWorkspaceRepository,
+    user_capability_repository: DynUserCapabilityRepository,
 ) -> Router {
     Router::new()
         .route("/health", get(health::health))
         .route("/v1/verify", post(verify_controller::verify))
+        .route(
+            "/v1/me/custom-agent/capabilities",
+            get(user_capabilities::get_profile).put(user_capabilities::replace_profile),
+        )
         .route("/v1/authorize", post(authorize::authorize))
         .route(
             "/v1/workspaces",
@@ -65,6 +74,7 @@ pub(crate) fn router(
             client,
             cache: crate::auth::JwksCache::default(),
             workspace_repository,
+            user_capability_repository,
         })
 }
 
@@ -107,6 +117,10 @@ mod workspaces_fga_tests;
 #[cfg(test)]
 #[path = "list_tests.rs"]
 mod list_tests;
+
+#[cfg(test)]
+#[path = "user_capabilities_tests.rs"]
+mod user_capabilities_tests;
 
 #[cfg(test)]
 #[path = "workspaces_tests.rs"]

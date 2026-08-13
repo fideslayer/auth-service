@@ -9,6 +9,7 @@ use serde_json::{json, Value};
 use super::router;
 use crate::{
     config::Settings,
+    user_capabilities::InMemoryUserCapabilityRepository,
     workspaces::{InMemoryWorkspaceRepository, Workspace, WorkspaceRole},
 };
 
@@ -118,7 +119,12 @@ pub(super) fn app_with_seeded_memberships(
 }
 
 pub(super) fn app_with_repository(repository: Arc<InMemoryWorkspaceRepository>) -> axum::Router {
-    router(Arc::new(settings()), reqwest::Client::new(), repository)
+    router(
+        Arc::new(settings()),
+        reqwest::Client::new(),
+        repository,
+        Arc::new(InMemoryUserCapabilityRepository::default()),
+    )
 }
 
 pub(super) fn merge_object(target: &mut Value, overrides: Value) {
