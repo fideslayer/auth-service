@@ -1,4 +1,5 @@
 mod defaults;
+mod invitations;
 mod queries;
 
 use async_trait::async_trait;
@@ -8,8 +9,8 @@ use uuid::Uuid;
 use crate::{config::Settings, error::ServiceError};
 
 use super::{
-    CreateWorkspaceInput, ProvisionedWorkspace, UpdateWorkspaceInput, Workspace,
-    WorkspaceRepository,
+    CreateWorkspaceInput, CreateWorkspaceInvitationInput, ProvisionedWorkspace,
+    UpdateWorkspaceInput, Workspace, WorkspaceInvitation, WorkspaceRepository,
 };
 
 pub struct PostgresWorkspaceRepository {
@@ -72,5 +73,40 @@ impl WorkspaceRepository for PostgresWorkspaceRepository {
         workspace_id: &str,
     ) -> Result<Option<Workspace>, ServiceError> {
         queries::archive_workspace(self, workspace_id).await
+    }
+
+    async fn create_invitation(
+        &self,
+        input: CreateWorkspaceInvitationInput,
+    ) -> Result<WorkspaceInvitation, ServiceError> {
+        invitations::create(self, input).await
+    }
+    async fn list_invitations(
+        &self,
+        workspace_id: &str,
+    ) -> Result<Vec<WorkspaceInvitation>, ServiceError> {
+        invitations::list(self, workspace_id).await
+    }
+    async fn revoke_invitation(
+        &self,
+        workspace_id: &str,
+        invitation_id: &str,
+    ) -> Result<Option<WorkspaceInvitation>, ServiceError> {
+        invitations::revoke(self, workspace_id, invitation_id).await
+    }
+    async fn pending_invitation(
+        &self,
+        invitation_id: &str,
+        email: &str,
+    ) -> Result<Option<WorkspaceInvitation>, ServiceError> {
+        invitations::pending(self, invitation_id, email).await
+    }
+    async fn accept_invitation(
+        &self,
+        invitation_id: &str,
+        email: &str,
+        accepted_by: &str,
+    ) -> Result<Option<WorkspaceInvitation>, ServiceError> {
+        invitations::accept(self, invitation_id, email, accepted_by).await
     }
 }

@@ -2,11 +2,10 @@ use std::sync::RwLock;
 
 use chrono::Utc;
 
-use crate::error::ServiceError;
-
-use super::{
-    generated_workspace_id, CreateWorkspaceInput, InMemoryWorkspaceState, ProvisionedWorkspace,
-    Workspace,
+use super::{generated_workspace_id, InMemoryWorkspaceState};
+use crate::{
+    error::ServiceError,
+    workspaces::{CreateWorkspaceInput, ProvisionedWorkspace, Workspace},
 };
 
 pub(super) fn provision_default_workspace(

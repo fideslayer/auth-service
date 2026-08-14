@@ -18,6 +18,15 @@ impl WorkspaceRole {
     }
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, ToSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum WorkspaceInvitationStatus {
+    Pending,
+    Accepted,
+    Revoked,
+    Expired,
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize, ToSchema)]
 pub struct Workspace {
     pub id: String,
@@ -35,6 +44,20 @@ pub struct WorkspaceMembership {
     pub role: WorkspaceRole,
 }
 
+#[derive(Debug, Clone, Serialize, Deserialize, ToSchema)]
+pub struct WorkspaceInvitation {
+    pub id: String,
+    pub workspace_id: String,
+    pub email: String,
+    pub role: WorkspaceRole,
+    pub status: WorkspaceInvitationStatus,
+    pub created_by: String,
+    pub accepted_by: Option<String>,
+    pub expires_at: DateTime<Utc>,
+    pub created_at: DateTime<Utc>,
+    pub updated_at: DateTime<Utc>,
+}
+
 #[derive(Debug, Clone)]
 pub struct CreateWorkspaceInput {
     pub name: String,
@@ -50,4 +73,13 @@ pub struct UpdateWorkspaceInput {
 pub struct ProvisionedWorkspace {
     pub workspace: Workspace,
     pub created: bool,
+}
+
+#[derive(Debug, Clone)]
+pub struct CreateWorkspaceInvitationInput {
+    pub workspace_id: String,
+    pub email: String,
+    pub role: WorkspaceRole,
+    pub created_by: String,
+    pub expires_at: DateTime<Utc>,
 }

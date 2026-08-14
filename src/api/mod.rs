@@ -64,6 +64,18 @@ pub(crate) fn router(
             patch(workspaces::update_membership).delete(workspaces::delete_membership),
         )
         .route(
+            "/v1/workspaces/{workspace_id}/invitations",
+            get(workspaces::invitations::list).post(workspaces::invitations::create),
+        )
+        .route(
+            "/v1/workspaces/{workspace_id}/invitations/{invitation_id}",
+            delete(workspaces::invitations::revoke),
+        )
+        .route(
+            "/v1/workspace-invitations/{invitation_id}/accept",
+            post(workspaces::invitations::accept),
+        )
+        .route(
             "/v1/resources/owner",
             post(relationships::create_owner_relationship),
         )

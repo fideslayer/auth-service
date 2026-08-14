@@ -4,7 +4,10 @@ use async_trait::async_trait;
 
 use crate::error::ServiceError;
 
-use super::{CreateWorkspaceInput, ProvisionedWorkspace, UpdateWorkspaceInput, Workspace};
+use super::{
+    CreateWorkspaceInput, CreateWorkspaceInvitationInput, ProvisionedWorkspace,
+    UpdateWorkspaceInput, Workspace, WorkspaceInvitation,
+};
 
 #[async_trait]
 pub trait WorkspaceRepository: Send + Sync {
@@ -31,6 +34,30 @@ pub trait WorkspaceRepository: Send + Sync {
         &self,
         workspace_id: &str,
     ) -> Result<Option<Workspace>, ServiceError>;
+    async fn create_invitation(
+        &self,
+        input: CreateWorkspaceInvitationInput,
+    ) -> Result<WorkspaceInvitation, ServiceError>;
+    async fn list_invitations(
+        &self,
+        workspace_id: &str,
+    ) -> Result<Vec<WorkspaceInvitation>, ServiceError>;
+    async fn revoke_invitation(
+        &self,
+        workspace_id: &str,
+        invitation_id: &str,
+    ) -> Result<Option<WorkspaceInvitation>, ServiceError>;
+    async fn pending_invitation(
+        &self,
+        invitation_id: &str,
+        email: &str,
+    ) -> Result<Option<WorkspaceInvitation>, ServiceError>;
+    async fn accept_invitation(
+        &self,
+        invitation_id: &str,
+        email: &str,
+        accepted_by: &str,
+    ) -> Result<Option<WorkspaceInvitation>, ServiceError>;
 }
 
 pub type DynWorkspaceRepository = Arc<dyn WorkspaceRepository>;

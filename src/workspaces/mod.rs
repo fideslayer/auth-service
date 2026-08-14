@@ -8,7 +8,8 @@ mod repository;
 mod in_memory;
 
 pub use models::{
-    CreateWorkspaceInput, ProvisionedWorkspace, UpdateWorkspaceInput, Workspace,
+    CreateWorkspaceInput, CreateWorkspaceInvitationInput, ProvisionedWorkspace,
+    UpdateWorkspaceInput, Workspace, WorkspaceInvitation, WorkspaceInvitationStatus,
     WorkspaceMembership, WorkspaceRole,
 };
 pub use postgres::PostgresWorkspaceRepository;
@@ -16,3 +17,6 @@ pub use repository::{DynWorkspaceRepository, WorkspaceRepository};
 
 #[cfg(test)]
 pub use in_memory::InMemoryWorkspaceRepository;
+
+#[cfg(test)]
+mod invitations_tests;
