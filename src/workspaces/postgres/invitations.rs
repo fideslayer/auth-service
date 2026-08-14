@@ -11,7 +11,7 @@ use crate::{
 };
 
 #[derive(FromRow)]
-struct Row {
+pub(super) struct Row {
     id: uuid::Uuid,
     workspace_id: String,
     email: String,
@@ -23,7 +23,7 @@ struct Row {
     created_at: DateTime<Utc>,
     updated_at: DateTime<Utc>,
 }
-fn invitation(row: Row) -> WorkspaceInvitation {
+pub(super) fn invitation(row: Row) -> WorkspaceInvitation {
     WorkspaceInvitation {
         id: row.id.to_string(),
         workspace_id: row.workspace_id,
@@ -34,6 +34,7 @@ fn invitation(row: Row) -> WorkspaceInvitation {
             WorkspaceRole::Member
         },
         status: match row.status.as_str() {
+            "accepting" => WorkspaceInvitationStatus::Accepting,
             "accepted" => WorkspaceInvitationStatus::Accepted,
             "revoked" => WorkspaceInvitationStatus::Revoked,
             "expired" => WorkspaceInvitationStatus::Expired,
@@ -46,7 +47,7 @@ fn invitation(row: Row) -> WorkspaceInvitation {
         updated_at: row.updated_at,
     }
 }
-const COLUMNS: &str = "id, workspace_id, email, role, status, created_by, accepted_by, expires_at, created_at, updated_at";
+pub(super) const COLUMNS: &str = "id, workspace_id, email, role, status, created_by, accepted_by, expires_at, created_at, updated_at";
 pub(super) async fn create(
     repo: &PostgresWorkspaceRepository,
     input: CreateWorkspaceInvitationInput,
@@ -87,42 +88,6 @@ pub(super) async fn revoke(
     sqlx::query_as::<_, Row>(&query)
         .bind(id)
         .bind(workspace_id)
-        .fetch_optional(&repo.pool)
-        .await
-        .map(|row| row.map(invitation))
-        .map_err(Into::into)
-}
-pub(super) async fn pending(
-    repo: &PostgresWorkspaceRepository,
-    id: &str,
-    email: &str,
-) -> Result<Option<WorkspaceInvitation>, ServiceError> {
-    let id = uuid::Uuid::parse_str(id).map_err(|_| ServiceError::NotFound)?;
-    sqlx::query("UPDATE workspace_invitations SET status='expired', updated_at=NOW() WHERE id=$1 AND status='pending' AND expires_at <= NOW()")
-        .bind(id)
-        .execute(&repo.pool)
-        .await?;
-    let query = format!("SELECT {COLUMNS} FROM workspace_invitations WHERE id=$1 AND email=$2 AND status='pending' AND expires_at > NOW()");
-    sqlx::query_as::<_, Row>(&query)
-        .bind(id)
-        .bind(email)
-        .fetch_optional(&repo.pool)
-        .await
-        .map(|row| row.map(invitation))
-        .map_err(Into::into)
-}
-pub(super) async fn accept(
-    repo: &PostgresWorkspaceRepository,
-    id: &str,
-    email: &str,
-    user: &str,
-) -> Result<Option<WorkspaceInvitation>, ServiceError> {
-    let id = uuid::Uuid::parse_str(id).map_err(|_| ServiceError::NotFound)?;
-    let query = format!("UPDATE workspace_invitations SET status='accepted',accepted_by=$3,updated_at=NOW() WHERE id=$1 AND email=$2 AND status='pending' AND expires_at > NOW() RETURNING {COLUMNS}");
-    sqlx::query_as::<_, Row>(&query)
-        .bind(id)
-        .bind(email)
-        .bind(user)
         .fetch_optional(&repo.pool)
         .await
         .map(|row| row.map(invitation))

@@ -47,12 +47,19 @@ pub trait WorkspaceRepository: Send + Sync {
         workspace_id: &str,
         invitation_id: &str,
     ) -> Result<Option<WorkspaceInvitation>, ServiceError>;
-    async fn pending_invitation(
+    async fn claim_invitation(
         &self,
         invitation_id: &str,
         email: &str,
+        accepted_by: &str,
     ) -> Result<Option<WorkspaceInvitation>, ServiceError>;
-    async fn accept_invitation(
+    async fn release_invitation_claim(
+        &self,
+        invitation_id: &str,
+        email: &str,
+        accepted_by: &str,
+    ) -> Result<Option<WorkspaceInvitation>, ServiceError>;
+    async fn complete_invitation_claim(
         &self,
         invitation_id: &str,
         email: &str,

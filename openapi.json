@@ -275,6 +275,9 @@
               }
             }
           },
+          "401": {
+            "description": ""
+          },
           "403": {
             "description": ""
           },
@@ -284,10 +287,8 @@
         },
         "security": [
           {
+            "bearer_auth": [],
             "service_key": []
-          },
-          {
-            "bearer_auth": []
           }
         ]
       }
@@ -544,14 +545,15 @@
                 }
               }
             }
+          },
+          "401": {
+            "description": ""
           }
         },
         "security": [
           {
+            "bearer_auth": [],
             "service_key": []
-          },
-          {
-            "bearer_auth": []
           }
         ]
       },
@@ -590,14 +592,15 @@
                 }
               }
             }
+          },
+          "401": {
+            "description": ""
           }
         },
         "security": [
           {
+            "bearer_auth": [],
             "service_key": []
-          },
-          {
-            "bearer_auth": []
           }
         ]
       }
@@ -637,16 +640,17 @@
               }
             }
           },
+          "401": {
+            "description": ""
+          },
           "404": {
             "description": ""
           }
         },
         "security": [
           {
+            "bearer_auth": [],
             "service_key": []
-          },
-          {
-            "bearer_auth": []
           }
         ]
       }
@@ -1292,6 +1296,7 @@
         "type": "string",
         "enum": [
           "pending",
+          "accepting",
           "accepted",
           "revoked",
           "expired"

@@ -33,6 +33,7 @@ pub(super) async fn create(
         .insert(invitation.id.clone(), invitation.clone());
     Ok(invitation)
 }
+
 pub(super) async fn list(
     repository: &InMemoryWorkspaceRepository,
     workspace_id: &str,
@@ -55,6 +56,7 @@ pub(super) async fn list(
         .cloned()
         .collect())
 }
+
 pub(super) async fn revoke(
     repository: &InMemoryWorkspaceRepository,
     workspace_id: &str,
@@ -67,63 +69,10 @@ pub(super) async fn revoke(
     let Some(value) = state.invitations.get_mut(id) else {
         return Ok(None);
     };
-    if value.workspace_id != workspace_id {
+    if value.workspace_id != workspace_id || value.status != WorkspaceInvitationStatus::Pending {
         return Ok(None);
     }
-    if value.status == WorkspaceInvitationStatus::Pending {
-        value.status = WorkspaceInvitationStatus::Revoked;
-        value.updated_at = Utc::now();
-    }
-    Ok(Some(value.clone()))
-}
-pub(super) async fn pending(
-    repository: &InMemoryWorkspaceRepository,
-    id: &str,
-    email: &str,
-) -> Result<Option<WorkspaceInvitation>, ServiceError> {
-    let now = Utc::now();
-    let mut state = repository
-        .state
-        .write()
-        .expect("workspace state write lock");
-    let Some(value) = state.invitations.get_mut(id) else {
-        return Ok(None);
-    };
-    if value.status == WorkspaceInvitationStatus::Pending && value.expires_at <= now {
-        value.status = WorkspaceInvitationStatus::Expired;
-        value.updated_at = now;
-    }
-    Ok(
-        (value.status == WorkspaceInvitationStatus::Pending && value.email == email)
-            .then(|| value.clone()),
-    )
-}
-pub(super) async fn accept(
-    repository: &InMemoryWorkspaceRepository,
-    id: &str,
-    email: &str,
-    user: &str,
-) -> Result<Option<WorkspaceInvitation>, ServiceError> {
-    let now = Utc::now();
-    let mut state = repository
-        .state
-        .write()
-        .expect("workspace state write lock");
-    let Some(value) = state.invitations.get_mut(id) else {
-        return Ok(None);
-    };
-    if value.status != WorkspaceInvitationStatus::Pending
-        || value.expires_at <= now
-        || value.email != email
-    {
-        if value.status == WorkspaceInvitationStatus::Pending && value.expires_at <= now {
-            value.status = WorkspaceInvitationStatus::Expired;
-            value.updated_at = now;
-        }
-        return Ok(None);
-    }
-    value.status = WorkspaceInvitationStatus::Accepted;
-    value.accepted_by = Some(user.into());
-    value.updated_at = now;
+    value.status = WorkspaceInvitationStatus::Revoked;
+    value.updated_at = Utc::now();
     Ok(Some(value.clone()))
 }

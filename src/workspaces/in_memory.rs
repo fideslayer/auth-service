@@ -1,4 +1,5 @@
 mod defaults;
+mod invitation_claims;
 mod invitations;
 mod repository;
 

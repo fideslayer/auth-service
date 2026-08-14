@@ -18,30 +18,97 @@ async fn accepts_only_a_pending_unexpired_invitation_for_the_verified_exact_emai
         .await
         .expect("create invitation");
 
-    assert_eq!(
-        repository
-            .pending_invitation(&invitation.id, "invitee@example.com")
-            .await
-            .expect("load pending invitation")
-            .expect("exact email sees pending invitation")
-            .status,
-        super::WorkspaceInvitationStatus::Pending
-    );
-    assert!(repository
-        .accept_invitation(&invitation.id, "invitee@example.com", "auth0|invitee")
+    let claimed = repository
+        .claim_invitation(&invitation.id, "invitee@example.com", "auth0|invitee")
         .await
-        .expect("exact verified email accepts invitation")
+        .expect("exact verified email claims invitation")
+        .expect("exact email claims pending invitation");
+    assert_eq!(claimed.status, super::WorkspaceInvitationStatus::Accepting);
+    assert!(repository
+        .complete_invitation_claim(&invitation.id, "invitee@example.com", "auth0|invitee")
+        .await
+        .expect("claim completes")
         .is_some());
     assert!(repository
-        .accept_invitation(&invitation.id, "invitee@example.com", "auth0|invitee")
+        .claim_invitation(&invitation.id, "invitee@example.com", "auth0|invitee")
         .await
-        .expect("accepted invitation is not accepted twice")
+        .expect("accepted invitation is not claimed twice")
         .is_none());
     assert!(repository
-        .accept_invitation(&invitation.id, "other@example.com", "auth0|other")
+        .claim_invitation(&invitation.id, "other@example.com", "auth0|other")
         .await
         .expect("different email is not accepted")
         .is_none());
+}
+
+#[tokio::test]
+async fn claim_allows_only_one_acceptor_and_blocks_concurrent_revoke() {
+    let repository = InMemoryWorkspaceRepository::new();
+    let invitation = repository
+        .create_invitation(CreateWorkspaceInvitationInput {
+            workspace_id: "workspace_1".into(),
+            email: "invitee@example.com".into(),
+            role: WorkspaceRole::Member,
+            created_by: "auth0|owner".into(),
+            expires_at: Utc::now() + Duration::days(7),
+        })
+        .await
+        .expect("create invitation");
+
+    let claimed = repository
+        .claim_invitation(&invitation.id, "invitee@example.com", "auth0|invitee")
+        .await
+        .expect("claim invitation")
+        .expect("first acceptor claims invitation");
+    assert_eq!(claimed.status, super::WorkspaceInvitationStatus::Accepting);
+    assert_eq!(claimed.accepted_by.as_deref(), Some("auth0|invitee"));
+    assert!(repository
+        .claim_invitation(&invitation.id, "invitee@example.com", "auth0|other")
+        .await
+        .expect("second accept is evaluated")
+        .is_none());
+    assert!(repository
+        .revoke_invitation("workspace_1", &invitation.id)
+        .await
+        .expect("revoke is evaluated")
+        .is_none());
+    assert!(repository
+        .complete_invitation_claim(&invitation.id, "invitee@example.com", "auth0|invitee")
+        .await
+        .expect("complete claim")
+        .is_some());
+}
+
+#[tokio::test]
+async fn releases_only_the_matching_claim_back_to_pending_after_fga_failure() {
+    let repository = InMemoryWorkspaceRepository::new();
+    let invitation = repository
+        .create_invitation(CreateWorkspaceInvitationInput {
+            workspace_id: "workspace_1".into(),
+            email: "invitee@example.com".into(),
+            role: WorkspaceRole::Member,
+            created_by: "auth0|owner".into(),
+            expires_at: Utc::now() + Duration::days(7),
+        })
+        .await
+        .expect("create invitation");
+
+    repository
+        .claim_invitation(&invitation.id, "invitee@example.com", "auth0|invitee")
+        .await
+        .expect("claim invitation");
+    assert!(repository
+        .release_invitation_claim(&invitation.id, "invitee@example.com", "auth0|other")
+        .await
+        .expect("wrong claimant release is evaluated")
+        .is_none());
+    let released = repository
+        .release_invitation_claim(&invitation.id, "invitee@example.com", "auth0|invitee")
+        .await
+        .expect("release matching claim")
+        .expect("matching claimant releases invitation");
+    assert_eq!(released.status, super::WorkspaceInvitationStatus::Pending);
+    assert_eq!(released.accepted_by, None);
 }
 
 #[tokio::test]

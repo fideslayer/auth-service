@@ -1,3 +1,4 @@
+mod claims;
 mod defaults;
 mod invitations;
 mod queries;
@@ -94,19 +95,28 @@ impl WorkspaceRepository for PostgresWorkspaceRepository {
     ) -> Result<Option<WorkspaceInvitation>, ServiceError> {
         invitations::revoke(self, workspace_id, invitation_id).await
     }
-    async fn pending_invitation(
+    async fn claim_invitation(
         &self,
-        invitation_id: &str,
+        id: &str,
         email: &str,
+        user: &str,
     ) -> Result<Option<WorkspaceInvitation>, ServiceError> {
-        invitations::pending(self, invitation_id, email).await
+        claims::claim(self, id, email, user).await
     }
-    async fn accept_invitation(
+    async fn release_invitation_claim(
         &self,
-        invitation_id: &str,
+        id: &str,
         email: &str,
-        accepted_by: &str,
+        user: &str,
     ) -> Result<Option<WorkspaceInvitation>, ServiceError> {
-        invitations::accept(self, invitation_id, email, accepted_by).await
+        claims::release(self, id, email, user).await
+    }
+    async fn complete_invitation_claim(
+        &self,
+        id: &str,
+        email: &str,
+        user: &str,
+    ) -> Result<Option<WorkspaceInvitation>, ServiceError> {
+        claims::complete(self, id, email, user).await
     }
 }

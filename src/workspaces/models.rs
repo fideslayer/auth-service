@@ -22,6 +22,7 @@ impl WorkspaceRole {
 #[serde(rename_all = "snake_case")]
 pub enum WorkspaceInvitationStatus {
     Pending,
+    Accepting,
     Accepted,
     Revoked,
     Expired,

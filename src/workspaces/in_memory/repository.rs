@@ -1,15 +1,10 @@
+use super::{
+    defaults, generated_workspace_id, invitation_claims, invitations, InMemoryWorkspaceRepository,
+};
+#[rustfmt::skip]
+use crate::{error::ServiceError, workspaces::{CreateWorkspaceInput, CreateWorkspaceInvitationInput, ProvisionedWorkspace, UpdateWorkspaceInput, Workspace, WorkspaceInvitation, WorkspaceRepository}};
 use async_trait::async_trait;
 use chrono::Utc;
-
-use super::{defaults, generated_workspace_id, invitations, InMemoryWorkspaceRepository};
-use crate::{
-    error::ServiceError,
-    workspaces::{
-        CreateWorkspaceInput, CreateWorkspaceInvitationInput, ProvisionedWorkspace,
-        UpdateWorkspaceInput, Workspace, WorkspaceInvitation, WorkspaceRepository,
-    },
-};
-
 #[async_trait]
 impl WorkspaceRepository for InMemoryWorkspaceRepository {
     async fn get_workspace(&self, workspace_id: &str) -> Result<Option<Workspace>, ServiceError> {
@@ -21,7 +16,6 @@ impl WorkspaceRepository for InMemoryWorkspaceRepository {
             .get(workspace_id)
             .cloned())
     }
-
     async fn get_workspaces(
         &self,
         workspace_ids: &[String],
@@ -124,20 +118,30 @@ impl WorkspaceRepository for InMemoryWorkspaceRepository {
         invitations::revoke(self, workspace_id, id).await
     }
 
-    async fn pending_invitation(
-        &self,
-        id: &str,
-        email: &str,
-    ) -> Result<Option<WorkspaceInvitation>, ServiceError> {
-        invitations::pending(self, id, email).await
-    }
-
-    async fn accept_invitation(
+    async fn claim_invitation(
         &self,
         id: &str,
         email: &str,
         user: &str,
     ) -> Result<Option<WorkspaceInvitation>, ServiceError> {
-        invitations::accept(self, id, email, user).await
+        invitation_claims::claim(self, id, email, user).await
+    }
+
+    async fn release_invitation_claim(
+        &self,
+        id: &str,
+        email: &str,
+        user: &str,
+    ) -> Result<Option<WorkspaceInvitation>, ServiceError> {
+        invitation_claims::release_claim(self, id, email, user).await
+    }
+
+    async fn complete_invitation_claim(
+        &self,
+        id: &str,
+        email: &str,
+        user: &str,
+    ) -> Result<Option<WorkspaceInvitation>, ServiceError> {
+        invitation_claims::complete_claim(self, id, email, user).await
     }
 }
