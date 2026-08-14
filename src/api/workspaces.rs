@@ -58,7 +58,7 @@ pub(crate) async fn update_workspace(
     handlers::update_workspace(state, workspace_id, headers, request).await
 }
 
-#[utoipa::path(post,path="/v1/workspaces/{workspace_id}/archive",tag="workspaces",params(("workspace_id"=String,Path)),security(("service_key"=[]),("bearer_auth"=[])),responses((status=200,body=Workspace)))]
+#[utoipa::path(post,path="/v1/workspaces/{workspace_id}/archive",tag="workspaces",params(("workspace_id"=String,Path)),security(("service_key"=[]),("bearer_auth"=[])),responses((status=200,body=Workspace),(status=409,description="The caller would have no active Workspace remaining")))]
 pub(crate) async fn archive_workspace(
     state: State<AppState>,
     workspace_id: Path<String>,

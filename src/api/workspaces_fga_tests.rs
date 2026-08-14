@@ -26,6 +26,10 @@ async fn fga_write(
     Json(json!({}))
 }
 
+async fn fga_check() -> Json<Value> {
+    Json(json!({"allowed": true}))
+}
+
 async fn fga_list_objects_after_provisioning(
     State(calls): State<Arc<std::sync::Mutex<Vec<Value>>>>,
     Json(body): Json<Value>,
@@ -42,8 +46,20 @@ async fn fga_list_objects_after_provisioning(
 }
 
 pub(super) async fn app_with_fga() -> (Router, Arc<std::sync::Mutex<Vec<Value>>>) {
+    app_with_fga_with_archived_at(None).await
+}
+
+pub(super) async fn app_with_archived_fga_membership() -> (Router, Arc<std::sync::Mutex<Vec<Value>>>)
+{
+    app_with_fga_with_archived_at(Some(chrono::Utc::now())).await
+}
+
+async fn app_with_fga_with_archived_at(
+    archived_at: Option<chrono::DateTime<chrono::Utc>>,
+) -> (Router, Arc<std::sync::Mutex<Vec<Value>>>) {
     let calls = Arc::new(std::sync::Mutex::new(Vec::new()));
     let fga = Router::new()
+        .route("/stores/store/check", post(fga_check))
         .route("/stores/store/list-objects", post(fga_list_objects))
         .route("/stores/store/write", post(fga_write))
         .with_state(calls.clone());
@@ -66,7 +82,7 @@ pub(super) async fn app_with_fga() -> (Router, Arc<std::sync::Mutex<Vec<Value>>>
         id: "fga_from_fga".into(),
         name: "FGA workspace".into(),
         created_by: "other".into(),
-        archived_at: None,
+        archived_at,
         created_at: now,
         updated_at: now,
     });
