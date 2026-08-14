@@ -30,6 +30,41 @@ async fn record_workspace_assignment(
 pub(super) async fn app_with_workspace_memberships(
     workspace_objects: &[&str],
 ) -> (Router, Arc<std::sync::Mutex<Vec<Value>>>) {
+    let repository = Arc::new(InMemoryWorkspaceRepository::new());
+    if workspace_objects.contains(&"workspace:776f726b73706163655f31") {
+        let now = chrono::Utc::now();
+        repository.seed_workspace(crate::workspaces::Workspace {
+            id: "workspace_1".into(),
+            name: "Workspace 1".into(),
+            created_by: "auth0|integration".into(),
+            archived_at: None,
+            created_at: now,
+            updated_at: now,
+        });
+    }
+    app_with_workspace_memberships_and_repository(workspace_objects, repository).await
+}
+
+pub(super) async fn app_with_archived_workspace_membership(
+) -> (Router, Arc<std::sync::Mutex<Vec<Value>>>) {
+    let repository = Arc::new(InMemoryWorkspaceRepository::new());
+    let now = chrono::Utc::now();
+    repository.seed_workspace(crate::workspaces::Workspace {
+        id: "workspace_1".into(),
+        name: "Archived workspace".into(),
+        created_by: "auth0|integration".into(),
+        archived_at: Some(now),
+        created_at: now,
+        updated_at: now,
+    });
+    app_with_workspace_memberships_and_repository(&["workspace:776f726b73706163655f31"], repository)
+        .await
+}
+
+async fn app_with_workspace_memberships_and_repository(
+    workspace_objects: &[&str],
+    repository: Arc<InMemoryWorkspaceRepository>,
+) -> (Router, Arc<std::sync::Mutex<Vec<Value>>>) {
     let calls = Arc::new(std::sync::Mutex::new(Vec::new()));
     let fga_state = FakeOpenFga {
         calls: calls.clone(),
@@ -59,7 +94,7 @@ pub(super) async fn app_with_workspace_memberships(
         router(
             Arc::new(configured),
             reqwest::Client::new(),
-            Arc::new(InMemoryWorkspaceRepository::new()),
+            repository,
             Arc::new(InMemoryUserCapabilityRepository::default()),
         ),
         calls,

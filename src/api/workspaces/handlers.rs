@@ -15,7 +15,10 @@ use crate::{
     },
     authorization::openfga,
     error::ServiceError,
-    workspaces::{CreateWorkspaceInput, UpdateWorkspaceInput, Workspace},
+    workspaces::{
+        ensure_workspace_membership::active_workspace_ids, CreateWorkspaceInput,
+        UpdateWorkspaceInput, Workspace,
+    },
 };
 
 pub(crate) async fn get_workspace(
@@ -95,6 +98,18 @@ pub(crate) async fn archive_workspace(
 ) -> Result<Json<Workspace>, ServiceError> {
     let principal = principal(&state, &headers).await?;
     require_relation(&state, &principal.user_id, &workspace_id, "owner").await?;
+    let active_workspace_ids = active_workspace_ids(
+        &state.client,
+        &state.settings,
+        &state.workspace_repository,
+        &principal.user_id,
+    )
+    .await?;
+    if active_workspace_ids.len() <= 1 {
+        return Err(ServiceError::Conflict(
+            "a user must retain at least one active workspace".into(),
+        ));
+    }
     Ok(Json(
         state
             .workspace_repository

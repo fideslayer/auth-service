@@ -459,6 +459,9 @@
                 }
               }
             }
+          },
+          "409": {
+            "description": "The caller would have no active Workspace remaining"
           }
         },
         "security": [

@@ -11,3 +11,14 @@ fn checked_in_openapi_artifact_matches_the_generated_contract() {
 
     assert_eq!(checked_in, generated);
 }
+
+#[test]
+fn archive_workspace_documents_the_last_active_workspace_conflict() {
+    let document = serde_json::to_value(ApiDoc::document()).expect("OpenAPI document");
+
+    assert!(
+        document["paths"]["/v1/workspaces/{workspace_id}/archive"]["post"]["responses"]
+            .get("409")
+            .is_some()
+    );
+}

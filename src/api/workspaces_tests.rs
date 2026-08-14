@@ -1,4 +1,7 @@
-use axum::{body::Body, http::Request};
+use axum::{
+    body::Body,
+    http::{Request, StatusCode},
+};
 use tower::ServiceExt;
 
 use super::{
@@ -47,4 +50,20 @@ async fn default_workspace_provisioning_is_idempotent_and_replays_the_owner_tupl
             .count(),
         2
     );
+}
+
+#[tokio::test]
+async fn workspace_owner_cannot_archive_their_only_active_workspace() {
+    let (app, _) = app_with_fga().await;
+    let response = app
+        .oneshot(request_with_service_key(
+            Request::post("/v1/workspaces/fga_from_fga/archive")
+                .header("authorization", format!("Bearer {}", token(valid_claims())))
+                .body(Body::empty())
+                .expect("request"),
+        ))
+        .await
+        .expect("response");
+
+    assert_eq!(response.status(), StatusCode::CONFLICT);
 }
