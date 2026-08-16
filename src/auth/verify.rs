@@ -49,7 +49,12 @@ pub async fn verify_bearer(
     settings: &Settings,
     cache: &JwksCache,
 ) -> Result<AuthenticatedPrincipal, ServiceError> {
-    let token = bearer_token(headers)?;
+    let token = bearer_token(headers).inspect_err(|_| {
+        tracing::warn!(
+            authorization_header_present = headers.contains_key(header::AUTHORIZATION),
+            "bearer token missing or malformed"
+        );
+    })?;
     let algorithm = settings.algorithm()?;
     let token_header = decode_header(token).map_err(|_| ServiceError::Unauthorized)?;
     if token_header.alg != algorithm {
