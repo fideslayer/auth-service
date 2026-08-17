@@ -912,13 +912,16 @@
             ]
           },
           "resource_id": {
-            "type": "string"
+            "type": "string",
+            "description": "For `environment_prompt_library`, this must exactly equal `workspace_id`."
           },
           "resource_type": {
-            "type": "string"
+            "type": "string",
+            "description": "`environment_prompt_library` is one workspace-scoped resource, never an individual environment key."
           },
           "workspace_id": {
-            "type": "string"
+            "type": "string",
+            "description": "The workspace that owns this resource."
           }
         }
       },

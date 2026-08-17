@@ -3,6 +3,20 @@ model
 
 type user
 
+type workspace
+  relations
+    define owner: [user]
+    define manage_access: [user] or owner
+    define edit: [user] or manage_access
+    define view: [user] or edit
+    define member: [user] or view
+
+type environment_prompt_library
+  relations
+    define workspace: [workspace]
+    define read: view from workspace
+    define write: edit from workspace
+
 type resource
   relations
     define owner: [user]

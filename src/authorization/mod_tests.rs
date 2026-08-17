@@ -51,6 +51,37 @@ fn token_workspace_claim_does_not_decide_authorization() {
 }
 
 #[test]
+fn allows_workspace_prompt_library_writes_without_environment_local_policy() {
+    let mut request = request();
+    request.action = "write".to_string();
+    request.resource.resource_type = "environment_prompt_library".to_string();
+    request.resource.resource_id = "workspace_1".to_string();
+    request.resource.classification = Some("restricted".to_string());
+    request.resource.environment = Some("production".to_string());
+    let mut subject = subject();
+    subject.clearance = Some("public".to_string());
+    subject.mfa_verified = false;
+
+    let decision = evaluate(&subject, &request);
+
+    assert!(decision.allow);
+    assert_eq!(decision.reason_code, "policy_allowed");
+}
+
+#[test]
+fn denies_workspace_prompt_library_with_a_non_workspace_resource_id() {
+    let mut request = request();
+    request.action = "read".to_string();
+    request.resource.resource_type = "environment_prompt_library".to_string();
+    request.resource.resource_id = "production".to_string();
+
+    let decision = evaluate(&subject(), &request);
+
+    assert!(!decision.allow);
+    assert_eq!(decision.reason_code, "invalid_authorization_input");
+}
+
+#[test]
 fn denies_insufficient_clearance() {
     let mut request = request();
     request.resource.classification = Some("restricted".to_string());

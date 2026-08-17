@@ -1,6 +1,12 @@
 use crate::error::ServiceError;
 
 pub(crate) fn canonical_resource(resource_type: &str, resource_id: &str) -> String {
+    if resource_type == super::super::resource::ENVIRONMENT_PROMPT_LIBRARY_RESOURCE_TYPE {
+        return format!(
+            "environment_prompt_library:{}",
+            hex_encode(resource_id.as_bytes())
+        );
+    }
     format!(
         "resource:{}-{}",
         hex_encode(resource_type.as_bytes()),

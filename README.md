@@ -67,6 +67,23 @@ An Auth0 `https://fideslayer.com/workspace_ids` claim may remain in a token for 
 
 The authorization request contains `subject` attributes derived from the verified token, plus trusted `action`, `resource`, and `context` attributes supplied by the Product API. The resource and context are never accepted from a browser-facing caller.
 
+### Workspace environment prompt library
+
+Registry authorizes the reusable Environment prompt map through `POST /v1/authorize`; it does not authorize individual environment keys, Systems, or environment-local policies. The literal product value remains `environment_key -> prompt`. For the one library owned by a workspace, Registry sends `resource_type: "environment_prompt_library"`, `resource_id` equal to `workspace_id`, and either `action: "read"` or `action: "write"`:
+
+```json
+{
+  "action": "write",
+  "resource": {
+    "resource_type": "environment_prompt_library",
+    "resource_id": "workspace_1",
+    "workspace_id": "workspace_1"
+  }
+}
+```
+
+Auth Service resolves those actions through the workspace's OpenFGA `view` and `edit` relationships using a contextual workspace tuple. No authorization tuple is created for an individual environment key, and `classification` and `environment` attributes do not apply to this resource.
+
 A successful verification response is the trusted principal projection:
 
 ```json

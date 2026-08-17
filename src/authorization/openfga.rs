@@ -25,6 +25,7 @@ pub(crate) fn check_request(
     user_id: &str,
     resource_type: &str,
     resource_id: &str,
+    workspace_id: &str,
     action: &str,
 ) -> Option<Value> {
     requests::check_request(
@@ -32,6 +33,7 @@ pub(crate) fn check_request(
         user_id,
         resource_type,
         resource_id,
+        workspace_id,
         action,
     )
 }

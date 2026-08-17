@@ -22,10 +22,12 @@ pub fn evaluate(
         || request.resource.resource_type.trim().is_empty()
         || request.resource.resource_id.trim().is_empty()
         || request.resource.workspace_id.trim().is_empty()
+        || (resource::is_environment_prompt_library(&request.resource.resource_type)
+            && request.resource.resource_id != request.resource.workspace_id)
     {
         return deny("invalid_authorization_input");
     }
-    if openfga::relation_for_action(&request.action).is_none() {
+    if openfga::relation_for_action(&request.resource.resource_type, &request.action).is_none() {
         return deny("unsupported_relationship_action");
     }
     let _openfga_object = openfga::canonical_resource(
@@ -38,15 +40,18 @@ pub fn evaluate(
     if request.context.mfa_required && !subject.mfa_verified {
         return deny("mfa_required");
     }
-    if request.resource.environment.as_deref() == Some("production")
+    if !resource::is_environment_prompt_library(&request.resource.resource_type)
+        && request.resource.environment.as_deref() == Some("production")
         && (subject.clearance.as_deref() != Some("restricted") || !subject.mfa_verified)
     {
         return deny("production_change_requires_restricted_mfa");
     }
-    if let Some(classification) = request.resource.classification.as_deref() {
-        let subject_clearance = subject.clearance.as_deref().unwrap_or("public");
-        if clearance_rank(subject_clearance) < clearance_rank(classification) {
-            return deny("insufficient_clearance");
+    if !resource::is_environment_prompt_library(&request.resource.resource_type) {
+        if let Some(classification) = request.resource.classification.as_deref() {
+            let subject_clearance = subject.clearance.as_deref().unwrap_or("public");
+            if clearance_rank(subject_clearance) < clearance_rank(classification) {
+                return deny("insufficient_clearance");
+            }
         }
     }
 
