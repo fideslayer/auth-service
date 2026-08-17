@@ -21,7 +21,8 @@ flowchart LR
 - `src/api/state.rs` — shared application state for handlers.
 - `src/api/openapi.rs` — OpenAPI and Swagger UI configuration.
 - `src/api/health.rs` — public health handler.
-- `src/api/verify.rs` — authenticated principal verification handler.
+- `src/api/verify.controller.rs` — authenticated principal verification HTTP handler.
+- `src/api/verify.service.rs` — authenticated principal verification business logic.
 - `src/api/authorize.rs` — ABAC authorization decision handler.
 - `src/api/relationships.rs` — resource owner relationship write handler.
 - `src/api/account.rs` — account deletion handler.
