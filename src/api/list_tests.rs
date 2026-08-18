@@ -47,10 +47,8 @@ async fn workspace_list_provisions_a_default_workspace_for_a_user_without_member
     assert_eq!(response.status(), StatusCode::OK);
     let body = response_body(response).await;
     assert_eq!(body.as_array().expect("workspace list").len(), 1);
-    assert!(body[0]["id"]
-        .as_str()
-        .expect("workspace id")
-        .starts_with("ws_"));
+    uuid::Uuid::parse_str(body[0]["id"].as_str().expect("workspace id"))
+        .expect("workspace ID is a bare UUID");
     assert_eq!(
         calls
             .lock()
@@ -78,10 +76,8 @@ async fn workspace_list_provisions_a_default_workspace_for_an_archived_only_memb
     assert_eq!(response.status(), StatusCode::OK);
     let body = response_body(response).await;
     assert_eq!(body.as_array().expect("workspace list").len(), 1);
-    assert!(body[0]["id"]
-        .as_str()
-        .expect("workspace id")
-        .starts_with("ws_"));
+    uuid::Uuid::parse_str(body[0]["id"].as_str().expect("workspace id"))
+        .expect("workspace ID is a bare UUID");
     assert_eq!(
         calls
             .lock()

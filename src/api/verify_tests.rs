@@ -57,10 +57,8 @@ async fn verify_endpoint_provisions_and_assigns_a_default_workspace_when_the_use
     let body = response_body(response).await;
     let workspace_ids = body["workspace_ids"].as_array().expect("workspace IDs");
     assert_eq!(workspace_ids.len(), 1);
-    assert!(workspace_ids[0]
-        .as_str()
-        .expect("workspace ID")
-        .starts_with("ws_"));
+    uuid::Uuid::parse_str(workspace_ids[0].as_str().expect("workspace ID"))
+        .expect("workspace ID is a bare UUID");
 
     let calls = calls.lock().expect("calls lock");
     assert_eq!(calls.len(), 1);

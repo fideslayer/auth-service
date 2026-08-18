@@ -25,7 +25,7 @@ impl PostgresWorkspaceRepository {
 }
 
 pub(super) fn generated_workspace_id() -> String {
-    format!("ws_{}", Uuid::new_v4())
+    Uuid::new_v4().to_string()
 }
 
 #[async_trait]
