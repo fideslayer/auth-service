@@ -26,9 +26,7 @@ async fn verify_endpoint_provisions_a_default_workspace_for_an_archived_only_mem
         .expect("workspace IDs")
         .clone();
     assert_eq!(workspace_ids.len(), 1);
-    assert!(workspace_ids[0]
-        .as_str()
-        .expect("workspace ID")
-        .starts_with("ws_"));
+    uuid::Uuid::parse_str(workspace_ids[0].as_str().expect("workspace ID"))
+        .expect("workspace ID is a bare UUID");
     assert_eq!(calls.lock().expect("calls lock").len(), 1);
 }
