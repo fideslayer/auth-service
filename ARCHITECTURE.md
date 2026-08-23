@@ -39,7 +39,6 @@ flowchart LR
 - `src/authorization/resource.rs` — `ResourceAttributes` input type.
 - `src/authorization/context.rs` — request context attributes.
 - `src/authorization/decision.rs` — authorization decision and reason codes.
-- `src/authorization/openfga.rs` — OpenFGA relationship check and write requests.
 - `src/workspaces/mod.rs` — Postgres migration-backed workspace repository and test-only in-memory repository.
 - `src/config.rs` — environment-backed startup settings and validation.
 - `src/telemetry.rs` — vendor-neutral OpenTelemetry setup.

@@ -5,7 +5,7 @@ mod auth;
 mod authorization;
 mod config;
 mod error;
-mod openfga_runtime_config;
+
 mod telemetry;
 mod user_capabilities;
 #[allow(dead_code)]

@@ -75,7 +75,7 @@
         },
         "responses": {
           "200": {
-            "description": "ABAC authorization decision",
+            "description": "ABAC and workspace authorization decision",
             "content": {
               "application/json": {
                 "schema": {
@@ -85,10 +85,7 @@
             }
           },
           "401": {
-            "description": "Missing or invalid credentials"
-          },
-          "500": {
-            "description": "Verification service failure"
+            "description": ""
           }
         },
         "security": [
@@ -167,47 +164,6 @@
           }
         },
         "security": [
-          {
-            "bearer_auth": []
-          }
-        ]
-      }
-    },
-    "/v1/resources/owner": {
-      "post": {
-        "tags": [
-          "auth"
-        ],
-        "operationId": "create_owner_relationship",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/CreateOwnerRelationshipRequest"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/RelationshipWriteResponse"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": ""
-          }
-        },
-        "security": [
-          {
-            "service_key": []
-          },
           {
             "bearer_auth": []
           }
@@ -789,25 +745,6 @@
           }
         }
       },
-      "CreateOwnerRelationshipRequest": {
-        "type": "object",
-        "required": [
-          "resource_type",
-          "resource_id",
-          "workspace_id"
-        ],
-        "properties": {
-          "resource_id": {
-            "type": "string"
-          },
-          "resource_type": {
-            "type": "string"
-          },
-          "workspace_id": {
-            "type": "string"
-          }
-        }
-      },
       "CreateWorkspaceRequest": {
         "type": "object",
         "required": [
@@ -854,17 +791,6 @@
           },
           "service": {
             "type": "string"
-          }
-        }
-      },
-      "RelationshipWriteResponse": {
-        "type": "object",
-        "required": [
-          "created"
-        ],
-        "properties": {
-          "created": {
-            "type": "boolean"
           }
         }
       },
@@ -1094,7 +1020,7 @@
     },
     {
       "name": "workspaces",
-      "description": "Persisted workspace metadata with OpenFGA-authoritative memberships"
+      "description": "Persisted workspace metadata and PostgreSQL-backed memberships"
     }
   ]
 }

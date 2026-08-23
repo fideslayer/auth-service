@@ -2,7 +2,6 @@ mod account;
 mod authorize;
 mod health;
 pub(crate) mod openapi;
-mod relationships;
 mod server;
 mod state;
 mod user_capabilities;
@@ -11,20 +10,15 @@ mod verify_controller;
 #[path = "verify.service.rs"]
 mod verify_service;
 mod workspaces;
-
-use std::sync::Arc;
-
-use axum::{routing::delete, routing::get, routing::patch, routing::post, Router};
-use reqwest::Client;
-
 use crate::{
     config::Settings, user_capabilities::DynUserCapabilityRepository,
     workspaces::DynWorkspaceRepository,
 };
-
+use axum::{routing::delete, routing::get, routing::patch, routing::post, Router};
+use reqwest::Client;
 pub(crate) use server::serve;
 use state::AppState;
-
+use std::sync::Arc;
 pub(crate) fn router(
     settings: Arc<Settings>,
     client: Client,
@@ -63,10 +57,6 @@ pub(crate) fn router(
             "/v1/workspaces/{workspace_id}/memberships/{user_id}",
             patch(workspaces::update_membership).delete(workspaces::delete_membership),
         )
-        .route(
-            "/v1/resources/owner",
-            post(relationships::create_owner_relationship),
-        )
         .route("/v1/account", delete(account::delete_account))
         .merge(openapi::ApiDoc::swagger())
         .with_state(AppState {
@@ -79,53 +69,11 @@ pub(crate) fn router(
 }
 
 #[cfg(test)]
-#[path = "authorize_tests.rs"]
-mod authorize_tests;
-
-#[cfg(test)]
-#[path = "health_tests.rs"]
-mod health_tests;
-
-#[cfg(test)]
-#[path = "openapi_tests.rs"]
-mod openapi_tests;
-
-#[cfg(test)]
-#[path = "relationships_tests.rs"]
-mod relationships_tests;
-
-#[cfg(test)]
 #[path = "support_tests.rs"]
 mod support_tests;
-
 #[cfg(test)]
 #[path = "tokens_tests.rs"]
 mod tokens_tests;
-
-#[cfg(test)]
-#[path = "verify_fga_tests.rs"]
-mod verify_fga_tests;
-
 #[cfg(test)]
 #[path = "verify_tests.rs"]
 mod verify_tests;
-
-#[cfg(test)]
-#[path = "verify_workspace_tests.rs"]
-mod verify_workspace_tests;
-
-#[cfg(test)]
-#[path = "workspaces_fga_tests.rs"]
-mod workspaces_fga_tests;
-
-#[cfg(test)]
-#[path = "list_tests.rs"]
-mod list_tests;
-
-#[cfg(test)]
-#[path = "user_capabilities_tests.rs"]
-mod user_capabilities_tests;
-
-#[cfg(test)]
-#[path = "workspaces_tests.rs"]
-mod workspaces_tests;

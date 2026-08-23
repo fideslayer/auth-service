@@ -71,7 +71,7 @@ fn denies_when_mfa_is_required() {
 }
 
 #[test]
-fn rejects_actions_outside_the_openfga_relation_allowlist() {
+fn rejects_actions_outside_the_supported_action_allowlist() {
     let mut request = request();
     request.action = "arbitrary_relation".to_string();
 
