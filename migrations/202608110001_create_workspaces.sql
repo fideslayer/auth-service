@@ -7,9 +7,6 @@ CREATE TABLE workspaces (
     updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
--- This is deliberately not a membership table. OpenFGA owns all workspace
--- owner/member relationships. The mapping only makes default provisioning
--- durable and idempotent for an Auth0 subject.
 CREATE TABLE user_default_workspaces (
     user_id TEXT PRIMARY KEY,
     workspace_id TEXT NOT NULL UNIQUE REFERENCES workspaces(id) ON DELETE RESTRICT,

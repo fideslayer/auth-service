@@ -10,8 +10,6 @@ pub(crate) async fn verify(
     auth::require_service_key(headers, &state.settings)?;
     let mut principal = state.authenticate(headers).await?;
     crate::workspaces::ensure_workspace_membership::ensure_workspace_membership(
-        &state.client,
-        &state.settings,
         &state.workspace_repository,
         &mut principal,
     )
