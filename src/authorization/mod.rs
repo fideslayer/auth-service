@@ -27,7 +27,7 @@ pub fn evaluate(
     }
     if !matches!(
         request.action.as_str(),
-        "read" | "write" | "run" | "manage_access" | "delete"
+        "view" | "read" | "edit" | "write" | "run" | "manage_access" | "delete"
     ) {
         return deny("unsupported_relationship_action");
     }
