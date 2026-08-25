@@ -43,11 +43,12 @@ The profile is persisted per verified JWT subject. Unsupported values are reject
 ### Workspaces
 
 All workspace routes are private service-to-service endpoints: callers must send both
-`Authorization: Bearer <access token>` and `X-Auth-Service-Key`. Workspace identity and
+`Authorization: Bearer <token>` and `X-Auth-Service-Key`. Workspace identity and
 membership are stored in Postgres; the service runs the versioned migrations in
 `migrations/` on startup and requires `AUTH_SERVICE_DATABASE_URL`.
 
 - `GET` / `POST` `/v1/workspaces` list the authenticated user's persisted workspaces or create one. Creation makes the authenticated creator an `owner`.
+- `POST` `/v1/workspaces/default` idempotently provisions the authenticated user's default `My workspace` workspace and reports whether it was created.
 - `GET` / `PATCH` `/v1/workspaces/{workspace_id}` reads an accessible workspace or updates it as an owner.
 - `POST /v1/workspaces/{workspace_id}/archive` archives an owner-managed workspace; it is never destructively deleted.
 - `GET` / `POST` `/v1/workspaces/{workspace_id}/memberships` lists memberships for a member or adds one as an owner.
