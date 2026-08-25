@@ -43,7 +43,7 @@ The profile is persisted per verified JWT subject. Unsupported values are reject
 ### Workspaces
 
 All workspace routes are private service-to-service endpoints: callers must send both
-`Authorization: Bearer <token>` and `X-Auth-Service-Key`. Workspace identity and
+`Authorization: Bearer <access-token>` and `X-Auth-Service-Key`. Workspace identity and
 membership are stored in Postgres; the service runs the versioned migrations in
 `migrations/` on startup and requires `AUTH_SERVICE_DATABASE_URL`.
 
