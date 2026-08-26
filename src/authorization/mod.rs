@@ -13,7 +13,7 @@ mod workspace_action;
 pub use context::RequestContext;
 pub use decision::AuthorizationDecision;
 pub use request::AuthorizationRequest;
-pub use resource::ResourceAttributes;
+pub use resource::{Environment, ResourceAttributes};
 pub(crate) use workspace_action::{workspace_action_allowed, WorkspaceAction};
 
 pub fn evaluate(
@@ -32,7 +32,7 @@ pub fn evaluate(
     if request.context.mfa_required && !subject.mfa_verified {
         return deny("mfa_required");
     }
-    if request.resource.environment.as_deref() == Some("production")
+    if request.resource.environment == Some(Environment::Production)
         && (subject.clearance.as_deref() != Some("restricted") || !subject.mfa_verified)
     {
         return deny("production_change_requires_restricted_mfa");

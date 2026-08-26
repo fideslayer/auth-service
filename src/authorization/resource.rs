@@ -21,6 +21,13 @@ impl Classification {
     }
 }
 
+#[derive(Debug, Clone, Copy, Deserialize, ToSchema, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+pub enum Environment {
+    Production,
+    Staging,
+}
+
 #[derive(Debug, Clone, Deserialize, ToSchema)]
 pub struct ResourceAttributes {
     pub resource_type: String,
@@ -29,7 +36,7 @@ pub struct ResourceAttributes {
     #[serde(default)]
     pub classification: Option<Classification>,
     #[serde(default)]
-    pub environment: Option<String>,
+    pub environment: Option<Environment>,
 }
 
 #[cfg(test)]

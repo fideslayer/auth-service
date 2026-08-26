@@ -29,7 +29,7 @@ fn request() -> AuthorizationRequest {
             resource_id: "flow_1".to_string(),
             workspace_id: "workspace_1".to_string(),
             classification: Some(Classification::Internal),
-            environment: Some("staging".to_string()),
+            environment: Some(Environment::Staging),
         },
         context: RequestContext::default(),
     }
@@ -74,7 +74,7 @@ fn denies_when_mfa_is_required() {
 #[test]
 fn denies_production_without_restricted_clearance_and_mfa() {
     let mut request = request();
-    request.resource.environment = Some("production".to_string());
+    request.resource.environment = Some(Environment::Production);
     let decision = evaluate(&subject(), &request);
     assert!(!decision.allow);
     assert_eq!(
