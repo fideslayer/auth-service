@@ -1,5 +1,5 @@
 use crate::{
-    auth::AuthenticatedPrincipal,
+    auth::{AccountStatus, AuthenticatedPrincipal},
     authorization::decision::{allow, deny},
 };
 
@@ -26,7 +26,7 @@ pub fn evaluate(
     {
         return deny("invalid_authorization_input");
     }
-    if subject.account_status.as_deref().unwrap_or("active") != "active" {
+    if subject.account_status != AccountStatus::Active {
         return deny("subject_inactive");
     }
     if request.context.mfa_required && !subject.mfa_verified {

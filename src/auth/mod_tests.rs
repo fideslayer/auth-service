@@ -93,7 +93,7 @@ async fn verified_token_defaults_omitted_optional_claims() {
     assert!(principal.department.is_none());
     assert!(principal.plan.is_none());
     assert!(principal.clearance.is_none());
-    assert!(principal.account_status.is_none());
+    assert_eq!(principal.account_status, AccountStatus::Active);
 }
 
 #[tokio::test]

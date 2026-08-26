@@ -620,6 +620,14 @@
   },
   "components": {
     "schemas": {
+      "AccountStatus": {
+        "type": "string",
+        "description": "Account lifecycle state carried by a verified JWT.",
+        "enum": [
+          "active",
+          "suspended"
+        ]
+      },
       "AuthenticatedPrincipal": {
         "type": "object",
         "required": [
@@ -631,14 +639,12 @@
           "requested_capabilities",
           "effective_capabilities",
           "can_request_write",
+          "account_status",
           "mfa_verified"
         ],
         "properties": {
           "account_status": {
-            "type": [
-              "string",
-              "null"
-            ]
+            "$ref": "#/components/schemas/AccountStatus"
           },
           "auth0_sub": {
             "type": "string"
@@ -735,7 +741,7 @@
         ],
         "properties": {
           "action": {
-            "type": "string"
+            "$ref": "#/components/schemas/WorkspaceAction"
           },
           "context": {
             "$ref": "#/components/schemas/RequestContext"
@@ -744,6 +750,15 @@
             "$ref": "#/components/schemas/ResourceAttributes"
           }
         }
+      },
+      "Classification": {
+        "type": "string",
+        "enum": [
+          "public",
+          "internal",
+          "confidential",
+          "restricted"
+        ]
       },
       "CreateWorkspaceRequest": {
         "type": "object",
@@ -826,9 +841,13 @@
         ],
         "properties": {
           "classification": {
-            "type": [
-              "string",
-              "null"
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/Classification"
+              }
             ]
           },
           "environment": {
@@ -969,6 +988,18 @@
             "format": "date-time"
           }
         }
+      },
+      "WorkspaceAction": {
+        "type": "string",
+        "enum": [
+          "view",
+          "read",
+          "edit",
+          "write",
+          "run",
+          "manage_access",
+          "delete"
+        ]
       },
       "WorkspaceMembership": {
         "type": "object",
