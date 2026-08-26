@@ -8,11 +8,13 @@ pub mod decision;
 
 pub mod request;
 pub mod resource;
+mod workspace_action;
 
 pub use context::RequestContext;
 pub use decision::AuthorizationDecision;
 pub use request::AuthorizationRequest;
 pub use resource::ResourceAttributes;
+pub(crate) use workspace_action::workspace_action_allowed;
 
 pub fn evaluate(
     subject: &AuthenticatedPrincipal,

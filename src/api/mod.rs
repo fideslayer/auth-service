@@ -5,6 +5,7 @@ pub(crate) mod openapi;
 mod server;
 mod state;
 mod user_capabilities;
+mod verify_capabilities;
 #[path = "verify.controller.rs"]
 mod verify_controller;
 #[path = "verify.service.rs"]

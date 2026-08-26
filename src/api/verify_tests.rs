@@ -7,9 +7,10 @@ use serde_json::json;
 use tower::ServiceExt;
 
 use super::{
-    support_tests::{app, valid_claims, SERVICE_KEY},
+    support_tests::{app, app_with_seeded_memberships, response_body, valid_claims, SERVICE_KEY},
     tokens_tests::{token, token_with_algorithm, token_with_secret, token_without_sub},
 };
+use crate::workspaces::WorkspaceRole;
 
 #[tokio::test]
 async fn verify_endpoint_rejects_missing_and_invalid_service_key() {
@@ -40,6 +41,27 @@ async fn verify_endpoint_rejects_missing_and_malformed_bearer_tokens() {
         let response = app().oneshot(request).await.unwrap();
         assert_eq!(response.status(), StatusCode::UNAUTHORIZED);
     }
+}
+
+#[tokio::test]
+async fn verify_endpoint_derives_mcp_capabilities_from_workspace_membership() {
+    let app = app_with_seeded_memberships(
+        &["workspace_1"],
+        &[("workspace_1", "auth0|integration", WorkspaceRole::Member)],
+    );
+    let request = Request::post("/v1/verify")
+        .header("x-auth-service-key", SERVICE_KEY)
+        .header("authorization", format!("Bearer {}", token(valid_claims())))
+        .body(Body::empty())
+        .unwrap();
+
+    let response = app.oneshot(request).await.unwrap();
+
+    assert_eq!(response.status(), StatusCode::OK);
+    let body = response_body(response).await;
+    assert_eq!(body["requested_capabilities"], json!([]));
+    assert_eq!(body["effective_capabilities"], json!(["read", "write"]));
+    assert_eq!(body["can_request_write"], true);
 }
 
 #[tokio::test]
