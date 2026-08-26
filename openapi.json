@@ -654,9 +654,13 @@
             "description": "Whether the verified bearer token can request the bounded write capability."
           },
           "clearance": {
-            "type": [
-              "string",
-              "null"
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/Clearance"
+              }
             ]
           },
           "department": {
@@ -753,6 +757,16 @@
       },
       "Classification": {
         "type": "string",
+        "enum": [
+          "public",
+          "internal",
+          "confidential",
+          "restricted"
+        ]
+      },
+      "Clearance": {
+        "type": "string",
+        "description": "The closed hierarchy of data clearances recognized by Auth Service.",
         "enum": [
           "public",
           "internal",
