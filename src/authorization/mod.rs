@@ -37,9 +37,9 @@ pub fn evaluate(
     {
         return deny("production_change_requires_restricted_mfa");
     }
-    if let Some(classification) = request.resource.classification.as_deref() {
+    if let Some(classification) = request.resource.classification {
         let subject_clearance = subject.clearance.as_deref().unwrap_or("public");
-        if clearance_rank(subject_clearance) < clearance_rank(classification) {
+        if clearance_rank(subject_clearance) < clearance_rank(classification.as_str()) {
             return deny("insufficient_clearance");
         }
     }
