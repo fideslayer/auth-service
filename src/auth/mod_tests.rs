@@ -73,6 +73,30 @@ async fn verified_token_projects_principal() {
 }
 
 #[tokio::test]
+async fn verified_token_defaults_omitted_optional_claims() {
+    let mut headers = HeaderMap::new();
+    headers.insert(
+        "authorization",
+        format!("Bearer {}", jwt(AUDIENCE, 300)).parse().unwrap(),
+    );
+    let principal = verify_bearer(
+        &headers,
+        &reqwest::Client::new(),
+        &settings(),
+        &JwksCache::default(),
+    )
+    .await
+    .expect("verified token");
+
+    assert!(principal.scopes.is_empty());
+    assert!(!principal.mfa_verified);
+    assert!(principal.department.is_none());
+    assert!(principal.plan.is_none());
+    assert!(principal.clearance.is_none());
+    assert!(principal.account_status.is_none());
+}
+
+#[tokio::test]
 async fn configured_mcp_audience_is_accepted() {
     let mut headers = HeaderMap::new();
     headers.insert(
