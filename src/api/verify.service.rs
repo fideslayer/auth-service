@@ -14,25 +14,11 @@ pub(crate) async fn verify(
         &mut principal,
     )
     .await?;
-    let mut memberships = Vec::new();
-    for workspace_id in &principal.workspace_ids {
-        if let Some(membership) = state
-            .workspace_repository
-            .get_membership(workspace_id, &principal.user_id)
-            .await?
-        {
-            memberships.push(membership);
-        }
-    }
-    principal.effective_capabilities = ["read", "write"]
-        .into_iter()
-        .filter(|capability| {
-            memberships.iter().any(|membership| {
-                crate::authorization::workspace_action_allowed(Some(membership), capability)
-            })
-        })
-        .map(str::to_owned)
-        .collect();
+    principal.effective_capabilities = super::verify_capabilities::derive_mcp_capabilities(
+        &state.workspace_repository,
+        &principal,
+    )
+    .await?;
     principal.can_request_write = principal
         .effective_capabilities
         .iter()
