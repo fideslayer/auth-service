@@ -794,6 +794,13 @@
           }
         }
       },
+      "Environment": {
+        "type": "string",
+        "enum": [
+          "production",
+          "staging"
+        ]
+      },
       "HealthResponse": {
         "type": "object",
         "required": [
@@ -851,9 +858,13 @@
             ]
           },
           "environment": {
-            "type": [
-              "string",
-              "null"
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/Environment"
+              }
             ]
           },
           "resource_id": {
