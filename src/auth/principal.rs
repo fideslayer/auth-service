@@ -1,6 +1,8 @@
 use serde::Serialize;
 use utoipa::ToSchema;
 
+use super::AccountStatus;
+
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, ToSchema)]
 pub struct AuthenticatedPrincipal {
     pub user_id: String,
@@ -18,6 +20,6 @@ pub struct AuthenticatedPrincipal {
     pub department: Option<String>,
     pub plan: Option<String>,
     pub clearance: Option<String>,
-    pub account_status: Option<String>,
+    pub account_status: AccountStatus,
     pub mfa_verified: bool,
 }

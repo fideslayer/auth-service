@@ -1,6 +1,6 @@
 use super::resource::Classification;
 use super::*;
-use crate::auth::AuthenticatedPrincipal;
+use crate::auth::{AccountStatus, AuthenticatedPrincipal};
 
 fn subject() -> AuthenticatedPrincipal {
     AuthenticatedPrincipal {
@@ -16,7 +16,7 @@ fn subject() -> AuthenticatedPrincipal {
         department: Some("security".to_string()),
         plan: Some("enterprise".to_string()),
         clearance: Some("internal".to_string()),
-        account_status: Some("active".to_string()),
+        account_status: AccountStatus::Active,
         mfa_verified: true,
     }
 }

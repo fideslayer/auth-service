@@ -1,10 +1,16 @@
+mod account_status;
 mod jwks;
 mod principal;
 mod verify;
 
+pub use account_status::AccountStatus;
 pub(crate) use jwks::JwksCache;
 pub use principal::AuthenticatedPrincipal;
 pub use verify::{require_service_key, verify_bearer};
+
+#[cfg(test)]
+#[path = "account_status_tests.rs"]
+mod account_status_tests;
 
 #[cfg(test)]
 #[path = "mod_tests.rs"]

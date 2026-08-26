@@ -3,7 +3,9 @@ use jsonwebtoken::{decode, decode_header, DecodingKey, Validation};
 use serde::Deserialize;
 use subtle::ConstantTimeEq;
 
-use super::{jwks::jwk_by_key_id, jwks::load_jwks, AuthenticatedPrincipal, JwksCache};
+use super::{
+    jwks::jwk_by_key_id, jwks::load_jwks, AccountStatus, AuthenticatedPrincipal, JwksCache,
+};
 use crate::{config::Settings, error::ServiceError};
 
 #[derive(Debug, Deserialize)]
@@ -23,7 +25,7 @@ struct JwtClaims {
     #[serde(default, rename = "https://fideslayer.com/clearance")]
     clearance: Option<String>,
     #[serde(default, rename = "https://fideslayer.com/account_status")]
-    account_status: Option<String>,
+    account_status: AccountStatus,
     #[serde(default, rename = "https://fideslayer.com/mfa_verified")]
     mfa_verified: bool,
 }
