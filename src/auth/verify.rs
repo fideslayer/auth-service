@@ -4,7 +4,8 @@ use serde::Deserialize;
 use subtle::ConstantTimeEq;
 
 use super::{
-    jwks::jwk_by_key_id, jwks::load_jwks, AccountStatus, AuthenticatedPrincipal, JwksCache,
+    jwks::jwk_by_key_id, jwks::load_jwks, AccountStatus, AuthenticatedPrincipal, Clearance,
+    JwksCache,
 };
 use crate::{config::Settings, error::ServiceError};
 
@@ -23,7 +24,7 @@ struct JwtClaims {
     #[serde(default, rename = "https://fideslayer.com/plan")]
     plan: Option<String>,
     #[serde(default, rename = "https://fideslayer.com/clearance")]
-    clearance: Option<String>,
+    clearance: Option<Clearance>,
     #[serde(default, rename = "https://fideslayer.com/account_status")]
     account_status: AccountStatus,
     #[serde(default, rename = "https://fideslayer.com/mfa_verified")]

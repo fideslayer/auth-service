@@ -1,5 +1,5 @@
 use crate::{
-    auth::{AccountStatus, AuthenticatedPrincipal},
+    auth::{AccountStatus, AuthenticatedPrincipal, Clearance},
     authorization::decision::{allow, deny},
 };
 
@@ -33,28 +33,18 @@ pub fn evaluate(
         return deny("mfa_required");
     }
     if request.resource.environment == Some(Environment::Production)
-        && (subject.clearance.as_deref() != Some("restricted") || !subject.mfa_verified)
+        && (subject.clearance != Some(Clearance::Restricted) || !subject.mfa_verified)
     {
         return deny("production_change_requires_restricted_mfa");
     }
     if let Some(classification) = request.resource.classification {
-        let subject_clearance = subject.clearance.as_deref().unwrap_or("public");
-        if clearance_rank(subject_clearance) < clearance_rank(classification.as_str()) {
+        let subject_clearance = subject.clearance.unwrap_or(Clearance::Public);
+        if subject_clearance.rank() < classification.rank() {
             return deny("insufficient_clearance");
         }
     }
 
     allow()
-}
-
-fn clearance_rank(value: &str) -> u8 {
-    match value {
-        "public" => 0,
-        "internal" => 1,
-        "confidential" => 2,
-        "restricted" => 3,
-        _ => 0,
-    }
 }
 
 #[cfg(test)]

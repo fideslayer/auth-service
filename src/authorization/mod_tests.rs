@@ -1,6 +1,6 @@
 use super::resource::Classification;
 use super::*;
-use crate::auth::{AccountStatus, AuthenticatedPrincipal};
+use crate::auth::{AccountStatus, AuthenticatedPrincipal, Clearance};
 
 fn subject() -> AuthenticatedPrincipal {
     AuthenticatedPrincipal {
@@ -15,7 +15,7 @@ fn subject() -> AuthenticatedPrincipal {
         can_request_write: false,
         department: Some("security".to_string()),
         plan: Some("enterprise".to_string()),
-        clearance: Some("internal".to_string()),
+        clearance: Some(Clearance::Internal),
         account_status: AccountStatus::Active,
         mfa_verified: true,
     }
@@ -81,4 +81,30 @@ fn denies_production_without_restricted_clearance_and_mfa() {
         decision.reason_code,
         "production_change_requires_restricted_mfa"
     );
+}
+
+#[test]
+fn clearance_rank_enforces_each_boundary() {
+    let cases = [
+        (Clearance::Public, Classification::Public, true),
+        (Clearance::Public, Classification::Internal, false),
+        (Clearance::Internal, Classification::Internal, true),
+        (Clearance::Internal, Classification::Confidential, false),
+        (Clearance::Confidential, Classification::Confidential, true),
+        (Clearance::Confidential, Classification::Restricted, false),
+        (Clearance::Restricted, Classification::Restricted, true),
+    ];
+
+    for (subject_clearance, classification, allowed) in cases {
+        let mut subject = subject();
+        subject.clearance = Some(subject_clearance);
+        let mut request = request();
+        request.resource.classification = Some(classification);
+
+        let decision = evaluate(&subject, &request);
+        assert_eq!(
+            decision.allow, allowed,
+            "{subject_clearance:?} -> {classification:?}"
+        );
+    }
 }

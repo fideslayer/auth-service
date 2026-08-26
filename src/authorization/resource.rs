@@ -11,12 +11,12 @@ pub enum Classification {
 }
 
 impl Classification {
-    pub(crate) const fn as_str(self) -> &'static str {
+    pub(crate) const fn rank(self) -> u8 {
         match self {
-            Self::Public => "public",
-            Self::Internal => "internal",
-            Self::Confidential => "confidential",
-            Self::Restricted => "restricted",
+            Self::Public => 0,
+            Self::Internal => 1,
+            Self::Confidential => 2,
+            Self::Restricted => 3,
         }
     }
 }
