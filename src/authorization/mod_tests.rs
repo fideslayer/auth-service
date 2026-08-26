@@ -1,3 +1,4 @@
+use super::resource::Classification;
 use super::*;
 use crate::auth::AuthenticatedPrincipal;
 
@@ -27,7 +28,7 @@ fn request() -> AuthorizationRequest {
             resource_type: "flow".to_string(),
             resource_id: "flow_1".to_string(),
             workspace_id: "workspace_1".to_string(),
-            classification: Some("internal".to_string()),
+            classification: Some(Classification::Internal),
             environment: Some("staging".to_string()),
         },
         context: RequestContext::default(),
@@ -53,7 +54,7 @@ fn token_workspace_claim_does_not_decide_authorization() {
 #[test]
 fn denies_insufficient_clearance() {
     let mut request = request();
-    request.resource.classification = Some("restricted".to_string());
+    request.resource.classification = Some(Classification::Restricted);
     let decision = evaluate(&subject(), &request);
     assert!(!decision.allow);
     assert_eq!(decision.reason_code, "insufficient_clearance");
