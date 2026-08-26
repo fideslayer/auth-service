@@ -52,6 +52,20 @@ pub fn evaluate(
     allow()
 }
 
+pub(crate) fn workspace_action_allowed(
+    membership: Option<&crate::workspaces::WorkspaceMembership>,
+    action: &str,
+) -> bool {
+    let owner = membership.is_some_and(|membership| {
+        matches!(membership.role, crate::workspaces::WorkspaceRole::Owner)
+    });
+    match action {
+        "view" | "read" | "edit" | "write" | "run" => membership.is_some(),
+        "delete" | "manage_access" => owner,
+        _ => false,
+    }
+}
+
 fn clearance_rank(value: &str) -> u8 {
     match value {
         "public" => 0,

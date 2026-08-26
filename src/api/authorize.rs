@@ -17,14 +17,7 @@ pub(crate) async fn authorize(
         .workspace_repository
         .get_membership(&request.resource.workspace_id, &subject.user_id)
         .await?;
-    let owner = membership
-        .as_ref()
-        .is_some_and(|m| matches!(m.role, crate::workspaces::WorkspaceRole::Owner));
-    let allowed = match request.action.as_str() {
-        "view" | "read" | "edit" | "write" | "run" => membership.is_some(),
-        "delete" | "manage_access" => owner,
-        _ => false,
-    };
+    let allowed = authorization::workspace_action_allowed(membership.as_ref(), &request.action);
     Ok(Json(if allowed {
         decision
     } else {

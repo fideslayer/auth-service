@@ -14,19 +14,28 @@ pub(crate) async fn verify(
         &mut principal,
     )
     .await?;
-    let profile = state
-        .user_capability_repository
-        .get_profile(&principal.user_id)
-        .await?;
-    principal.requested_capabilities = profile
-        .requested_capabilities
-        .iter()
-        .map(|capability| capability.as_str().to_string())
+    let mut memberships = Vec::new();
+    for workspace_id in &principal.workspace_ids {
+        if let Some(membership) = state
+            .workspace_repository
+            .get_membership(workspace_id, &principal.user_id)
+            .await?
+        {
+            memberships.push(membership);
+        }
+    }
+    principal.effective_capabilities = ["read", "write"]
+        .into_iter()
+        .filter(|capability| {
+            memberships.iter().any(|membership| {
+                crate::authorization::workspace_action_allowed(Some(membership), capability)
+            })
+        })
+        .map(str::to_owned)
         .collect();
-    principal.effective_capabilities = profile.effective_for_scopes(&principal.scopes);
     principal.can_request_write = principal
-        .scopes
+        .effective_capabilities
         .iter()
-        .any(|scope| scope == "fideslayer:write");
+        .any(|capability| capability == "write");
     Ok(principal)
 }
