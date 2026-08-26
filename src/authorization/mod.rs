@@ -14,24 +14,17 @@ pub use context::RequestContext;
 pub use decision::AuthorizationDecision;
 pub use request::AuthorizationRequest;
 pub use resource::ResourceAttributes;
-pub(crate) use workspace_action::workspace_action_allowed;
+pub(crate) use workspace_action::{workspace_action_allowed, WorkspaceAction};
 
 pub fn evaluate(
     subject: &AuthenticatedPrincipal,
     request: &AuthorizationRequest,
 ) -> AuthorizationDecision {
-    if request.action.trim().is_empty()
-        || request.resource.resource_type.trim().is_empty()
+    if request.resource.resource_type.trim().is_empty()
         || request.resource.resource_id.trim().is_empty()
         || request.resource.workspace_id.trim().is_empty()
     {
         return deny("invalid_authorization_input");
-    }
-    if !matches!(
-        request.action.as_str(),
-        "view" | "read" | "edit" | "write" | "run" | "manage_access" | "delete"
-    ) {
-        return deny("unsupported_relationship_action");
     }
     if subject.account_status.as_deref().unwrap_or("active") != "active" {
         return deny("subject_inactive");

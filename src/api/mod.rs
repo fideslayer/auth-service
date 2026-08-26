@@ -70,6 +70,9 @@ pub(crate) fn router(
 }
 
 #[cfg(test)]
+#[path = "authorize_tests.rs"]
+mod authorize_tests;
+#[cfg(test)]
 #[path = "support_tests.rs"]
 mod support_tests;
 #[cfg(test)]

@@ -17,7 +17,7 @@ pub(crate) async fn authorize(
         .workspace_repository
         .get_membership(&request.resource.workspace_id, &subject.user_id)
         .await?;
-    let allowed = authorization::workspace_action_allowed(membership.as_ref(), &request.action);
+    let allowed = authorization::workspace_action_allowed(membership.as_ref(), request.action);
     Ok(Json(if allowed {
         decision
     } else {

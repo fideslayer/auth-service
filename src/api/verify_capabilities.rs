@@ -1,5 +1,7 @@
 use crate::{
-    auth::AuthenticatedPrincipal, authorization::workspace_action_allowed, error::ServiceError,
+    auth::AuthenticatedPrincipal,
+    authorization::{workspace_action_allowed, WorkspaceAction},
+    error::ServiceError,
     workspaces::DynWorkspaceRepository,
 };
 
@@ -17,13 +19,13 @@ pub(crate) async fn derive_mcp_capabilities(
             memberships.push(membership);
         }
     }
-    Ok(["read", "write"]
+    Ok([WorkspaceAction::Read, WorkspaceAction::Write]
         .into_iter()
-        .filter(|capability| {
+        .filter(|action| {
             memberships
                 .iter()
-                .any(|membership| workspace_action_allowed(Some(membership), capability))
+                .any(|membership| workspace_action_allowed(Some(membership), *action))
         })
-        .map(str::to_owned)
+        .map(|action| action.as_str().to_owned())
         .collect())
 }

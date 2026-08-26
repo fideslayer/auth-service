@@ -22,7 +22,7 @@ fn subject() -> AuthenticatedPrincipal {
 
 fn request() -> AuthorizationRequest {
     AuthorizationRequest {
-        action: "run".to_string(),
+        action: WorkspaceAction::Run,
         resource: ResourceAttributes {
             resource_type: "flow".to_string(),
             resource_id: "flow_1".to_string(),
@@ -68,17 +68,6 @@ fn denies_when_mfa_is_required() {
     let decision = evaluate(&subject, &request);
     assert!(!decision.allow);
     assert_eq!(decision.reason_code, "mfa_required");
-}
-
-#[test]
-fn rejects_actions_outside_the_supported_action_allowlist() {
-    let mut request = request();
-    request.action = "arbitrary_relation".to_string();
-
-    let decision = evaluate(&subject(), &request);
-
-    assert!(!decision.allow);
-    assert_eq!(decision.reason_code, "unsupported_relationship_action");
 }
 
 #[test]
