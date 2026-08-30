@@ -44,6 +44,27 @@ async fn verify_endpoint_rejects_missing_and_malformed_bearer_tokens() {
 }
 
 #[tokio::test]
+async fn verify_endpoint_returns_safe_error_body_for_authentication_failures() {
+    let requests = [
+        Request::post("/v1/verify").body(Body::empty()).unwrap(),
+        Request::post("/v1/verify")
+            .header("x-auth-service-key", SERVICE_KEY)
+            .header("authorization", "Bearer invalid")
+            .body(Body::empty())
+            .unwrap(),
+    ];
+
+    for request in requests {
+        let response = app().oneshot(request).await.unwrap();
+        assert_eq!(response.status(), StatusCode::UNAUTHORIZED);
+        assert_eq!(
+            response_body(response).await,
+            json!({"error": "unauthorized"})
+        );
+    }
+}
+
+#[tokio::test]
 async fn verify_endpoint_derives_mcp_capabilities_from_workspace_membership() {
     let app = app_with_seeded_memberships(
         &["workspace_1"],
