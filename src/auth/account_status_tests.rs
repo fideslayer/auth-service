@@ -75,6 +75,20 @@ async fn verified_token_projects_explicit_active_account_status() {
 }
 
 #[tokio::test]
+async fn verified_token_projects_explicit_suspended_account_status() {
+    let principal = verify_bearer(
+        &headers("suspended"),
+        &reqwest::Client::new(),
+        &settings(),
+        &JwksCache::default(),
+    )
+    .await
+    .expect("verified token");
+
+    assert_eq!(principal.account_status, AccountStatus::Suspended);
+}
+
+#[tokio::test]
 async fn verified_token_rejects_unknown_account_status() {
     assert!(matches!(
         verify_bearer(
