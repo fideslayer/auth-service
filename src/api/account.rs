@@ -112,4 +112,10 @@ mod tests {
             "google-oauth2%7Cabc%2Fdef"
         );
     }
+
+    #[test]
+    fn preserves_rfc3986_unreserved_bytes_and_encodes_utf8() {
+        assert_eq!(percent_encode("AZaz09-._~"), "AZaz09-._~");
+        assert_eq!(percent_encode("auth0|café"), "auth0%7Ccaf%C3%A9");
+    }
 }
