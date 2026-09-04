@@ -44,4 +44,14 @@ async fn private_endpoints_reject_wrong_method() {
             "path: {path}"
         );
     }
+
+    let response = app()
+        .oneshot(
+            Request::delete("/v1/me/custom-agent/capabilities")
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(response.status(), StatusCode::METHOD_NOT_ALLOWED);
 }
