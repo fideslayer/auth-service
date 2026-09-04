@@ -40,3 +40,12 @@ fn startup_rejects_empty_inline_jwks_without_a_jwks_url() {
         Err(ServiceError::Configuration(message)) if message.contains("AUTH0_JWKS_URL")
     ));
 }
+
+#[test]
+fn startup_accepts_remote_jwks_without_an_inline_override() {
+    let mut settings = settings();
+    settings.algorithm = "RS256".to_string();
+    settings.jwks_json = None;
+
+    assert!(settings.validate_for_startup().is_ok());
+}
