@@ -33,7 +33,7 @@ async fn health_endpoint_rejects_wrong_method() {
 
 #[tokio::test]
 async fn private_endpoints_reject_wrong_method() {
-    for path in ["/v1/verify", "/v1/authorize"] {
+    for path in ["/v1/verify", "/v1/authorize", "/v1/account"] {
         let response = app()
             .oneshot(Request::get(path).body(Body::empty()).unwrap())
             .await
