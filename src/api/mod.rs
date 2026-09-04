@@ -88,5 +88,8 @@ mod support_tests;
 #[path = "tokens_tests.rs"]
 mod tokens_tests;
 #[cfg(test)]
+#[path = "user_capabilities_tests.rs"]
+mod user_capabilities_tests;
+#[cfg(test)]
 #[path = "verify_tests.rs"]
 mod verify_tests;
