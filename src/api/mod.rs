@@ -76,6 +76,9 @@ mod account_status_tests;
 #[path = "authorize_tests.rs"]
 mod authorize_tests;
 #[cfg(test)]
+#[path = "health_tests.rs"]
+mod health_tests;
+#[cfg(test)]
 #[path = "openapi_tests.rs"]
 mod openapi_tests;
 #[cfg(test)]
