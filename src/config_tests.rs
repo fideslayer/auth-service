@@ -27,3 +27,16 @@ fn startup_rejects_non_rs256_even_with_inline_jwks() {
         Err(ServiceError::Configuration(message)) if message.contains("RS256")
     ));
 }
+
+#[test]
+fn startup_rejects_empty_inline_jwks_without_a_jwks_url() {
+    let mut settings = settings();
+    settings.algorithm = "RS256".to_string();
+    settings.jwks_json = Some(" \n\t ".to_string());
+    settings.jwks_url.clear();
+
+    assert!(matches!(
+        settings.validate_for_startup(),
+        Err(ServiceError::Configuration(message)) if message.contains("AUTH0_JWKS_URL")
+    ));
+}
