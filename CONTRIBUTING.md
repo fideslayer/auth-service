@@ -49,8 +49,10 @@ Run the required checks individually:
 
 ```sh
 cargo fmt --all -- --check
+linecheck --max-lines 150 src
 cargo nextest run --locked
 cargo clippy --all-targets --all-features -- -D warnings
+RUSTDOCFLAGS="-D warnings" cargo doc --no-deps --document-private-items
 ```
 
 The test suite uses the inline JWKS override where needed, so tests do not require live Auth0 credentials.
@@ -63,7 +65,7 @@ Enable the repository hook once per checkout:
 git config core.hooksPath .githooks
 ```
 
-The pre-push hook runs formatting, locked `cargo nextest` tests, and Clippy with warnings denied. CI runs the same Rust checks on pull requests and pushes to `main`. Install the test runner with `cargo install --locked cargo-nextest` if needed.
+The pre-push hook runs formatting, source-length checks, locked `cargo nextest` tests, and Clippy with warnings denied. CI additionally builds documentation with warnings denied on pull requests and pushes to `main`. Install the test runner with `cargo install --locked cargo-nextest` if needed.
 
 ## Container validation
 
