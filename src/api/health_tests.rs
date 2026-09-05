@@ -45,7 +45,7 @@ async fn private_endpoints_reject_wrong_method() {
         );
     }
 
-    for method in ["POST", "DELETE"] {
+    for method in ["POST", "PATCH", "DELETE"] {
         let response = app()
             .oneshot(
                 Request::builder()
