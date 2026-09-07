@@ -41,6 +41,18 @@ fn startup_rejects_an_empty_audience_list() {
 }
 
 #[test]
+fn startup_rejects_a_blank_issuer() {
+    let mut settings = settings();
+    settings.algorithm = "RS256".to_string();
+    settings.issuer = " \t\n".to_string();
+
+    assert!(matches!(
+        settings.validate_for_startup(),
+        Err(ServiceError::Configuration(message)) if message == "AUTH0_ISSUER is required"
+    ));
+}
+
+#[test]
 fn startup_rejects_an_empty_service_api_key() {
     let mut settings = settings();
     settings.algorithm = "RS256".to_string();
