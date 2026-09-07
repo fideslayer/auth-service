@@ -17,6 +17,10 @@ pub(super) fn audiences_from_env() -> Result<Vec<String>, ServiceError> {
         Ok(value) if !value.trim().is_empty() => value,
         _ => require_env("AUTH0_AUDIENCE")?,
     };
+    audiences_from_setting(&configured)
+}
+
+fn audiences_from_setting(configured: &str) -> Result<Vec<String>, ServiceError> {
     let audiences = configured
         .split(',')
         .map(str::trim)
@@ -60,4 +64,16 @@ pub(super) fn duration_from_env(
         )));
     }
     Ok(Duration::from_secs(seconds))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn audiences_from_setting_trims_and_ignores_empty_entries() {
+        let audiences = audiences_from_setting(" primary, ,\tsecondary\n, ").unwrap();
+
+        assert_eq!(audiences, ["primary", "secondary"]);
+    }
 }
