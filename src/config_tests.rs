@@ -41,6 +41,18 @@ fn startup_rejects_an_empty_audience_list() {
 }
 
 #[test]
+fn startup_rejects_an_empty_service_api_key() {
+    let mut settings = settings();
+    settings.algorithm = "RS256".to_string();
+    settings.service_api_key.clear();
+
+    assert!(matches!(
+        settings.validate_for_startup(),
+        Err(ServiceError::Configuration(message)) if message.contains("AUTH_SERVICE_API_KEY")
+    ));
+}
+
+#[test]
 fn startup_rejects_empty_inline_jwks_without_a_jwks_url() {
     let mut settings = settings();
     settings.algorithm = "RS256".to_string();
