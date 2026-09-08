@@ -55,6 +55,10 @@ pub(super) fn duration_from_env(
     fallback_seconds: u64,
 ) -> Result<Duration, ServiceError> {
     let value = env_or(key, &fallback_seconds.to_string());
+    duration_from_setting(key, &value)
+}
+
+fn duration_from_setting(key: &str, value: &str) -> Result<Duration, ServiceError> {
     let seconds = value
         .parse::<u64>()
         .map_err(|_| ServiceError::Configuration(format!("{key} must be a positive integer")))?;
@@ -75,5 +79,16 @@ mod tests {
         let audiences = audiences_from_setting(" primary, ,\tsecondary\n, ").unwrap();
 
         assert_eq!(audiences, ["primary", "secondary"]);
+    }
+
+    #[test]
+    fn duration_from_setting_rejects_zero_and_non_numeric_values() {
+        for value in ["0", "five"] {
+            assert!(matches!(
+                duration_from_setting("AUTH0_JWKS_CACHE_TTL_SECONDS", value),
+                Err(ServiceError::Configuration(message))
+                    if message.contains("AUTH0_JWKS_CACHE_TTL_SECONDS")
+            ));
+        }
     }
 }
