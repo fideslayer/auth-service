@@ -1,0 +1,31 @@
+use axum::{body::to_bytes, response::IntoResponse};
+
+use super::error::ServiceError;
+
+async fn error_response(error: ServiceError) -> (axum::http::StatusCode, serde_json::Value) {
+    let response = error.into_response();
+    let status = response.status();
+    let body = to_bytes(response.into_body(), usize::MAX).await.unwrap();
+    (status, serde_json::from_slice(&body).unwrap())
+}
+
+#[tokio::test]
+async fn client_errors_preserve_their_public_contract() {
+    let (status, body) =
+        error_response(ServiceError::BadRequest("invalid filter".to_string())).await;
+    assert_eq!(status, axum::http::StatusCode::BAD_REQUEST);
+    assert_eq!(body, serde_json::json!({"error": "invalid filter"}));
+
+    let (status, body) = error_response(ServiceError::Conflict("already exists".to_string())).await;
+    assert_eq!(status, axum::http::StatusCode::CONFLICT);
+    assert_eq!(body, serde_json::json!({"error": "already exists"}));
+}
+
+#[tokio::test]
+async fn internal_errors_are_redacted_from_public_responses() {
+    let (status, body) =
+        error_response(ServiceError::Configuration("secret value".to_string())).await;
+
+    assert_eq!(status, axum::http::StatusCode::INTERNAL_SERVER_ERROR);
+    assert_eq!(body, serde_json::json!({"error": "internal server error"}));
+}
