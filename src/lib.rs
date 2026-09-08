@@ -5,6 +5,8 @@ mod auth;
 mod authorization;
 mod config;
 mod error;
+#[cfg(test)]
+mod error_tests;
 
 mod telemetry;
 mod user_capabilities;
