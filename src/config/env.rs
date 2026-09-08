@@ -83,6 +83,15 @@ mod tests {
     }
 
     #[test]
+    fn audiences_from_setting_rejects_only_blank_entries() {
+        assert!(matches!(
+            audiences_from_setting(" ,\t,\n "),
+            Err(ServiceError::Configuration(message))
+                if message == "AUTH0_AUDIENCES must contain at least one audience"
+        ));
+    }
+
+    #[test]
     fn duration_from_setting_rejects_zero_and_non_numeric_values() {
         for value in ["0", "five"] {
             assert!(matches!(
