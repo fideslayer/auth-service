@@ -22,6 +22,31 @@ async fn client_errors_preserve_their_public_contract() {
 }
 
 #[tokio::test]
+async fn fixed_client_errors_preserve_their_public_contract() {
+    for (error, status, message) in [
+        (
+            ServiceError::Unauthorized,
+            axum::http::StatusCode::UNAUTHORIZED,
+            "unauthorized",
+        ),
+        (
+            ServiceError::Forbidden,
+            axum::http::StatusCode::FORBIDDEN,
+            "forbidden",
+        ),
+        (
+            ServiceError::NotFound,
+            axum::http::StatusCode::NOT_FOUND,
+            "not found",
+        ),
+    ] {
+        let (actual_status, body) = error_response(error).await;
+        assert_eq!(actual_status, status);
+        assert_eq!(body, serde_json::json!({"error": message}));
+    }
+}
+
+#[tokio::test]
 async fn internal_errors_are_redacted_from_public_responses() {
     let (status, body) =
         error_response(ServiceError::Configuration("secret value".to_string())).await;
