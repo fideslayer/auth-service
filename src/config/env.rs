@@ -60,6 +60,7 @@ pub(super) fn duration_from_env(
 
 fn duration_from_setting(key: &str, value: &str) -> Result<Duration, ServiceError> {
     let seconds = value
+        .trim()
         .parse::<u64>()
         .map_err(|_| ServiceError::Configuration(format!("{key} must be a positive integer")))?;
     if seconds == 0 {
@@ -95,6 +96,14 @@ mod tests {
     #[test]
     fn duration_from_setting_accepts_positive_seconds() {
         let duration = duration_from_setting("AUTH0_JWKS_REQUEST_TIMEOUT_SECONDS", "5").unwrap();
+
+        assert_eq!(duration, Duration::from_secs(5));
+    }
+
+    #[test]
+    fn duration_from_setting_accepts_surrounding_whitespace() {
+        let duration =
+            duration_from_setting("AUTH0_JWKS_REQUEST_TIMEOUT_SECONDS", " \t5\n").unwrap();
 
         assert_eq!(duration, Duration::from_secs(5));
     }
