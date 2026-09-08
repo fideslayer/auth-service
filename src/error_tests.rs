@@ -2,22 +2,32 @@ use axum::{body::to_bytes, response::IntoResponse};
 
 use super::error::ServiceError;
 
-async fn error_response(error: ServiceError) -> (axum::http::StatusCode, serde_json::Value) {
+async fn error_response(
+    error: ServiceError,
+) -> (axum::http::StatusCode, Option<String>, serde_json::Value) {
     let response = error.into_response();
     let status = response.status();
+    let content_type = response
+        .headers()
+        .get(axum::http::header::CONTENT_TYPE)
+        .and_then(|value| value.to_str().ok())
+        .map(str::to_owned);
     let body = to_bytes(response.into_body(), usize::MAX).await.unwrap();
-    (status, serde_json::from_slice(&body).unwrap())
+    (status, content_type, serde_json::from_slice(&body).unwrap())
 }
 
 #[tokio::test]
 async fn client_errors_preserve_their_public_contract() {
-    let (status, body) =
+    let (status, content_type, body) =
         error_response(ServiceError::BadRequest("invalid filter".to_string())).await;
     assert_eq!(status, axum::http::StatusCode::BAD_REQUEST);
+    assert_eq!(content_type.as_deref(), Some("application/json"));
     assert_eq!(body, serde_json::json!({"error": "invalid filter"}));
 
-    let (status, body) = error_response(ServiceError::Conflict("already exists".to_string())).await;
+    let (status, content_type, body) =
+        error_response(ServiceError::Conflict("already exists".to_string())).await;
     assert_eq!(status, axum::http::StatusCode::CONFLICT);
+    assert_eq!(content_type.as_deref(), Some("application/json"));
     assert_eq!(body, serde_json::json!({"error": "already exists"}));
 }
 
@@ -40,26 +50,29 @@ async fn fixed_client_errors_preserve_their_public_contract() {
             "not found",
         ),
     ] {
-        let (actual_status, body) = error_response(error).await;
+        let (actual_status, content_type, body) = error_response(error).await;
         assert_eq!(actual_status, status);
+        assert_eq!(content_type.as_deref(), Some("application/json"));
         assert_eq!(body, serde_json::json!({"error": message}));
     }
 }
 
 #[tokio::test]
 async fn internal_errors_are_redacted_from_public_responses() {
-    let (status, body) =
+    let (status, content_type, body) =
         error_response(ServiceError::Configuration("secret value".to_string())).await;
 
     assert_eq!(status, axum::http::StatusCode::INTERNAL_SERVER_ERROR);
+    assert_eq!(content_type.as_deref(), Some("application/json"));
     assert_eq!(body, serde_json::json!({"error": "internal server error"}));
 }
 
 #[tokio::test]
 async fn json_errors_are_redacted_from_public_responses() {
     let json_error = serde_json::from_str::<serde_json::Value>("{").unwrap_err();
-    let (status, body) = error_response(ServiceError::Json(json_error)).await;
+    let (status, content_type, body) = error_response(ServiceError::Json(json_error)).await;
 
     assert_eq!(status, axum::http::StatusCode::INTERNAL_SERVER_ERROR);
+    assert_eq!(content_type.as_deref(), Some("application/json"));
     assert_eq!(body, serde_json::json!({"error": "internal server error"}));
 }
