@@ -66,15 +66,17 @@ fn startup_rejects_a_blank_issuer() {
 }
 
 #[test]
-fn startup_rejects_an_empty_service_api_key() {
-    let mut settings = settings();
-    settings.algorithm = "RS256".to_string();
-    settings.service_api_key.clear();
+fn startup_rejects_an_empty_or_blank_service_api_key() {
+    for service_api_key in ["", " \t\n"] {
+        let mut settings = settings();
+        settings.algorithm = "RS256".to_string();
+        settings.service_api_key = service_api_key.to_string();
 
-    assert!(matches!(
-        settings.validate_for_startup(),
-        Err(ServiceError::Configuration(message)) if message.contains("AUTH_SERVICE_API_KEY")
-    ));
+        assert!(matches!(
+            settings.validate_for_startup(),
+            Err(ServiceError::Configuration(message)) if message.contains("AUTH_SERVICE_API_KEY")
+        ));
+    }
 }
 
 #[test]
