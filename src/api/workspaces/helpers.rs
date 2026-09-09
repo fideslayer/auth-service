@@ -40,7 +40,8 @@ pub(super) async fn require_relation(
         .workspace_repository
         .get_membership(workspace_id, user_id)
         .await?;
-    let allowed = m.is_some() && (relation == "member" || m.unwrap().role == WorkspaceRole::Owner);
+    let allowed =
+        m.is_some_and(|membership| relation == "member" || membership.role == WorkspaceRole::Owner);
     if !allowed {
         return Err(ServiceError::Forbidden);
     }
