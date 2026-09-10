@@ -93,10 +93,10 @@ The API integration suite exercises the real Axum `Router` and HTTP contract for
 
 The suite covers public health behavior, HTTP methods, service-key and bearer-token boundaries, JWT signature/issuer/audience/expiration/algorithm/required-claim failures, principal projection, malformed request validation, ABAC allow decisions, and baseline ABAC deny reasons.
 
-Run it with:
+Run the repository's locked test command with:
 
 ```bash
-cargo test --locked
+cargo nextest run --locked
 ```
 
 
