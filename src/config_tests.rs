@@ -29,6 +29,17 @@ fn startup_rejects_non_rs256_even_with_inline_jwks() {
 }
 
 #[test]
+fn startup_rejects_a_blank_jwt_algorithm() {
+    let mut settings = settings();
+    settings.algorithm = " \t\n".to_string();
+
+    assert!(matches!(
+        settings.validate_for_startup(),
+        Err(ServiceError::Configuration(message)) if message == "AUTH0_JWT_ALGORITHM must be RS256"
+    ));
+}
+
+#[test]
 fn startup_rejects_an_empty_audience_list() {
     let mut settings = settings();
     settings.audiences.clear();
