@@ -103,6 +103,15 @@ mod tests {
     }
 
     #[test]
+    fn duration_from_setting_rejects_whitespace_only_value() {
+        assert!(matches!(
+            duration_from_setting("AUTH0_JWKS_CACHE_TTL_SECONDS", " \t\n "),
+            Err(ServiceError::Configuration(message))
+                if message.contains("AUTH0_JWKS_CACHE_TTL_SECONDS")
+        ));
+    }
+
+    #[test]
     fn duration_from_setting_accepts_positive_seconds() {
         let duration = duration_from_setting("AUTH0_JWKS_REQUEST_TIMEOUT_SECONDS", "5").unwrap();
 
