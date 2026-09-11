@@ -43,11 +43,11 @@ pub(super) fn require_setting(key: &str, value: &str) -> Result<(), ServiceError
 }
 
 pub(super) fn env_first(keys: &[&str]) -> Option<String> {
-    keys.iter().find_map(|key| {
-        std::env::var(key)
-            .ok()
-            .filter(|value| !value.trim().is_empty())
-    })
+    first_non_blank(keys.iter().map(|key| std::env::var(key).ok()))
+}
+
+fn first_non_blank(values: impl Iterator<Item = Option<String>>) -> Option<String> {
+    values.flatten().find(|value| !value.trim().is_empty())
 }
 
 pub(super) fn duration_from_env(
@@ -124,5 +124,23 @@ mod tests {
             duration_from_setting("AUTH0_JWKS_REQUEST_TIMEOUT_SECONDS", " \t5\n").unwrap();
 
         assert_eq!(duration, Duration::from_secs(5));
+    }
+
+    #[test]
+    fn first_non_blank_skips_whitespace_only_value_for_later_non_blank_value() {
+        let values = [Some("   ".to_string()), Some("second".to_string())];
+        assert_eq!(first_non_blank(values.into_iter()), Some("second".into()));
+    }
+
+    #[test]
+    fn first_non_blank_returns_none_when_all_values_are_blank_or_missing() {
+        let values = [None, Some("".to_string()), Some("  \t\n".to_string())];
+        assert_eq!(first_non_blank(values.into_iter()), None);
+    }
+
+    #[test]
+    fn first_non_blank_returns_first_non_blank_value() {
+        let values = [Some("first".to_string()), Some("second".to_string())];
+        assert_eq!(first_non_blank(values.into_iter()), Some("first".into()));
     }
 }
