@@ -133,3 +133,15 @@ fn startup_accepts_remote_jwks_without_an_inline_override() {
 
     assert!(settings.validate_for_startup().is_ok());
 }
+
+#[test]
+fn algorithm_rejects_an_unsupported_value() {
+    let mut settings = settings();
+    settings.algorithm = "ES256".to_string();
+
+    assert!(matches!(
+        settings.algorithm(),
+        Err(ServiceError::Configuration(message))
+            if message == "unsupported AUTH0_JWT_ALGORITHM ES256"
+    ));
+}
