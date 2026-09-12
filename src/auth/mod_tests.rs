@@ -29,13 +29,16 @@ fn settings() -> Settings {
         management_audience: None,
         jwks_cache_ttl: StdDuration::from_secs(300),
         jwks_request_timeout: StdDuration::from_secs(5),
-
     }
 }
 
 fn jwt(audience: &str, lifetime: i64) -> String {
+    jwt_with_kid(audience, lifetime, KID)
+}
+
+fn jwt_with_kid(audience: &str, lifetime: i64, kid: &str) -> String {
     let mut header = Header::new(Algorithm::HS256);
-    header.kid = Some(KID.to_string());
+    header.kid = Some(kid.to_string());
     encode(
         &header,
         &json!({
@@ -116,20 +119,22 @@ async fn configured_mcp_audience_is_accepted() {
 }
 
 #[tokio::test]
-async fn invalid_token_is_rejected() {
-    let mut headers = HeaderMap::new();
-    headers.insert(
-        "authorization",
-        format!("Bearer {}", jwt("wrong-api", 300)).parse().unwrap(),
-    );
-    assert!(matches!(
-        verify_bearer(
-            &headers,
-            &reqwest::Client::new(),
-            &settings(),
-            &JwksCache::default(),
-        )
-        .await,
-        Err(ServiceError::Unauthorized)
-    ));
+async fn tokens_with_unknown_key_id_or_wrong_audience_are_rejected() {
+    for token in [
+        jwt_with_kid(AUDIENCE, 300, "unknown-key-id"),
+        jwt("wrong-api", 300),
+    ] {
+        let mut headers = HeaderMap::new();
+        headers.insert("authorization", format!("Bearer {token}").parse().unwrap());
+        assert!(matches!(
+            verify_bearer(
+                &headers,
+                &reqwest::Client::new(),
+                &settings(),
+                &JwksCache::default()
+            )
+            .await,
+            Err(ServiceError::Unauthorized)
+        ));
+    }
 }
