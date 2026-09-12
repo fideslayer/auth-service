@@ -120,3 +120,18 @@ fn bearer_token(headers: &HeaderMap) -> Result<&str, ServiceError> {
         .filter(|token| !token.is_empty())
         .ok_or(ServiceError::Unauthorized)
 }
+
+#[cfg(test)]
+mod tests {
+    use axum::http::HeaderMap;
+
+    use super::bearer_token;
+
+    #[test]
+    fn bearer_token_trims_surrounding_header_whitespace() {
+        let mut headers = HeaderMap::new();
+        headers.insert("authorization", " \tBearer token\t ".parse().unwrap());
+
+        assert_eq!(bearer_token(&headers).expect("bearer token"), "token");
+    }
+}
