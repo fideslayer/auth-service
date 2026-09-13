@@ -10,6 +10,8 @@ mod verify_capabilities;
 mod verify_controller;
 #[path = "verify.service.rs"]
 mod verify_service;
+#[cfg(test)]
+mod workspace_service_action_tests;
 mod workspaces;
 use crate::{
     config::Settings, user_capabilities::DynUserCapabilityRepository,
@@ -57,6 +59,10 @@ pub(crate) fn router(
         .route(
             "/v1/workspaces/{workspace_id}/memberships/{user_id}",
             patch(workspaces::update_membership).delete(workspaces::delete_membership),
+        )
+        .route(
+            "/v1/service/workspace-actions/check",
+            post(workspaces::check_workspace_action),
         )
         .route("/v1/account", delete(account::delete_account))
         .merge(openapi::ApiDoc::swagger())

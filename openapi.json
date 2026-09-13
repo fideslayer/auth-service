@@ -170,6 +170,44 @@
         ]
       }
     },
+    "/v1/service/workspace-actions/check": {
+      "post": {
+        "tags": [
+          "workspaces"
+        ],
+        "operationId": "check_workspace_action",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CheckWorkspaceActionRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkspaceActionDecision"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "service_key": []
+          }
+        ]
+      }
+    },
     "/v1/verify": {
       "post": {
         "tags": [
@@ -755,6 +793,29 @@
           }
         }
       },
+      "CheckWorkspaceActionRequest": {
+        "type": "object",
+        "description": "Requests a workspace action decision for a subject a trusted internal caller has\nalready cryptographically verified (no bearer token is available to forward).",
+        "required": [
+          "subject_id",
+          "workspace_id",
+          "action"
+        ],
+        "properties": {
+          "action": {
+            "$ref": "#/components/schemas/WorkspaceAction",
+            "description": "Workspace-scoped action being authorized."
+          },
+          "subject_id": {
+            "type": "string",
+            "description": "Subject identifier verified by the calling service, not by this request."
+          },
+          "workspace_id": {
+            "type": "string",
+            "description": "Workspace the action targets."
+          }
+        }
+      },
       "Classification": {
         "type": "string",
         "enum": [
@@ -1025,6 +1086,19 @@
           "manage_access",
           "delete"
         ]
+      },
+      "WorkspaceActionDecision": {
+        "type": "object",
+        "description": "Defines the outcome of a service-authenticated workspace action check.",
+        "required": [
+          "allow"
+        ],
+        "properties": {
+          "allow": {
+            "type": "boolean",
+            "description": "Whether the subject's membership grants the requested action."
+          }
+        }
       },
       "WorkspaceMembership": {
         "type": "object",

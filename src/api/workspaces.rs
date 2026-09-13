@@ -4,6 +4,7 @@ mod helpers;
 mod list;
 mod memberships;
 mod models;
+mod service_action;
 
 use axum::{
     extract::{Path, State},
@@ -21,6 +22,7 @@ pub(crate) use models::{
     CreateWorkspaceRequest, DefaultWorkspaceResponse, UpdateWorkspaceRequest,
     UpsertMembershipRequest,
 };
+pub(crate) use service_action::{CheckWorkspaceActionRequest, WorkspaceActionDecision};
 
 #[utoipa::path(get,path="/v1/workspaces",tag="workspaces",security(("service_key"=[]),("bearer_auth"=[])),responses((status=200,body=[Workspace])))]
 pub(crate) async fn list_workspaces(
@@ -111,4 +113,13 @@ pub(crate) async fn delete_membership(
     headers: HeaderMap,
 ) -> Result<Json<WorkspaceMembership>, ServiceError> {
     memberships::delete_membership(state, ids, headers).await
+}
+
+#[utoipa::path(post,path="/v1/service/workspace-actions/check",tag="workspaces",request_body=CheckWorkspaceActionRequest,security(("service_key"=[])),responses((status=200,body=WorkspaceActionDecision),(status=401)))]
+pub(crate) async fn check_workspace_action(
+    state: State<AppState>,
+    headers: HeaderMap,
+    request: Json<CheckWorkspaceActionRequest>,
+) -> Result<Json<WorkspaceActionDecision>, ServiceError> {
+    service_action::check_workspace_action(state, headers, request).await
 }
