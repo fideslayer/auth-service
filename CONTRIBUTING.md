@@ -18,7 +18,9 @@ Create a local environment file from the committed example:
 cp .env.example .env
 ```
 
-Set at least `AUTH_SERVICE_API_KEY` and `AUTH0_AUDIENCE`. The complete runtime contract is defined in `.env.example`:
+Set `AUTH_SERVICE_API_KEY`, `AUTH_SERVICE_DATABASE_URL`, `AUTH0_ISSUER`, one of
+`AUTH0_AUDIENCE` or `AUTH0_AUDIENCES`, and `AUTH0_JWKS_URL` before starting the
+service. The complete runtime contract is defined in `.env.example`:
 
 - `AUTH_SERVICE_BIND_ADDR`
 - `AUTH_SERVICE_API_KEY`
