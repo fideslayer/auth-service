@@ -1,3 +1,13 @@
+//! Internal workspace action decisions for already verified subjects.
+//!
+//! `POST /v1/service/workspace-actions/check` requires the internal service key;
+//! never expose it to browser or MCP clients. This is not external bearer
+//! verification: Registry first verifies the Gateway key and HMAC assertion.
+//! Subject IDs are Auth Service verification `user_id` values, not remapped IDs.
+//! Current persisted workspace/membership/role policy decides authorization:
+//! missing or archived workspaces and absent memberships deny. No caller role,
+//! scope or allow decision is trusted. Browser `/v1/authorize` remains unchanged.
+
 use crate::{
     api::state::AppState,
     auth,
