@@ -32,7 +32,7 @@ fn settings() -> Settings {
     }
 }
 
-fn jwt_with_account_status(account_status: &str) -> String {
+fn jwt_with_account_status(account_status: serde_json::Value) -> String {
     let mut header = Header::new(Algorithm::HS256);
     header.kid = Some(KID.to_string());
     encode(
@@ -49,7 +49,7 @@ fn jwt_with_account_status(account_status: &str) -> String {
     .expect("test jwt")
 }
 
-fn headers(account_status: &str) -> HeaderMap {
+fn headers(account_status: serde_json::Value) -> HeaderMap {
     let mut headers = HeaderMap::new();
     headers.insert(
         "authorization",
@@ -63,7 +63,7 @@ fn headers(account_status: &str) -> HeaderMap {
 #[tokio::test]
 async fn verified_token_projects_explicit_active_account_status() {
     let principal = verify_bearer(
-        &headers("active"),
+        &headers(json!("active")),
         &reqwest::Client::new(),
         &settings(),
         &JwksCache::default(),
@@ -77,7 +77,7 @@ async fn verified_token_projects_explicit_active_account_status() {
 #[tokio::test]
 async fn verified_token_projects_explicit_suspended_account_status() {
     let principal = verify_bearer(
-        &headers("suspended"),
+        &headers(json!("suspended")),
         &reqwest::Client::new(),
         &settings(),
         &JwksCache::default(),
@@ -92,7 +92,21 @@ async fn verified_token_projects_explicit_suspended_account_status() {
 async fn verified_token_rejects_unknown_account_status() {
     assert!(matches!(
         verify_bearer(
-            &headers("pending_review"),
+            &headers(json!("pending_review")),
+            &reqwest::Client::new(),
+            &settings(),
+            &JwksCache::default(),
+        )
+        .await,
+        Err(ServiceError::Unauthorized)
+    ));
+}
+
+#[tokio::test]
+async fn verified_token_rejects_null_account_status() {
+    assert!(matches!(
+        verify_bearer(
+            &headers(serde_json::Value::Null),
             &reqwest::Client::new(),
             &settings(),
             &JwksCache::default(),
