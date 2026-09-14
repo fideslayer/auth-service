@@ -115,3 +115,17 @@ async fn verified_token_rejects_null_account_status() {
         Err(ServiceError::Unauthorized)
     ));
 }
+
+#[tokio::test]
+async fn verified_token_rejects_boolean_account_status() {
+    assert!(matches!(
+        verify_bearer(
+            &headers(json!(true)),
+            &reqwest::Client::new(),
+            &settings(),
+            &JwksCache::default(),
+        )
+        .await,
+        Err(ServiceError::Unauthorized)
+    ));
+}
