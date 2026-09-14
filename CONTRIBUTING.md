@@ -67,7 +67,7 @@ Enable the repository hook once per checkout:
 git config core.hooksPath .githooks
 ```
 
-The pre-push hook runs formatting, source-length checks, locked `cargo nextest` tests, and Clippy with warnings denied. CI additionally builds documentation with warnings denied on pull requests and pushes to `main`. Install the test runner with `cargo install --locked cargo-nextest` if needed.
+The pre-push hook runs formatting, source-length checks, locked `cargo nextest` tests, Clippy, and documentation builds with warnings denied. CI runs the same Rust validation on pull requests and pushes to `main`. Install the test runner with `cargo install --locked cargo-nextest` if needed.
 
 ## Container validation
 
