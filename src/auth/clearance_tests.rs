@@ -4,7 +4,7 @@ use jsonwebtoken::{encode, Algorithm, EncodingKey, Header};
 use serde_json::json;
 use std::time::Duration as StdDuration;
 
-use super::{verify_bearer, JwksCache};
+use super::{verify_bearer, Clearance, JwksCache};
 use crate::{config::Settings, error::ServiceError};
 
 const ISSUER: &str = "https://fideslayer-test.auth0.com/";
@@ -27,6 +27,47 @@ fn settings() -> Settings {
         management_audience: None,
         jwks_cache_ttl: StdDuration::from_secs(300),
         jwks_request_timeout: StdDuration::from_secs(5),
+    }
+}
+
+fn headers(clearance: &str) -> HeaderMap {
+    let mut header = Header::new(Algorithm::HS256);
+    header.kid = Some(KID.to_string());
+    let token = encode(
+        &header,
+        &json!({
+            "sub": "auth0|ofek",
+            "aud": AUDIENCE,
+            "iss": ISSUER,
+            "exp": (Utc::now() + Duration::seconds(300)).timestamp(),
+            "https://fideslayer.com/clearance": clearance,
+        }),
+        &EncodingKey::from_secret(SECRET),
+    )
+    .expect("test jwt");
+    let mut headers = HeaderMap::new();
+    headers.insert("authorization", format!("Bearer {token}").parse().unwrap());
+    headers
+}
+
+#[tokio::test]
+async fn supported_clearance_claims_are_projected_during_token_verification() {
+    for (claim, expected) in [
+        ("public", Clearance::Public),
+        ("internal", Clearance::Internal),
+        ("confidential", Clearance::Confidential),
+        ("restricted", Clearance::Restricted),
+    ] {
+        let principal = verify_bearer(
+            &headers(claim),
+            &reqwest::Client::new(),
+            &settings(),
+            &JwksCache::default(),
+        )
+        .await
+        .expect("verified token");
+
+        assert_eq!(principal.clearance, Some(expected), "{claim} clearance");
     }
 }
 
