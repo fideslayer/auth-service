@@ -1,6 +1,6 @@
 use axum::{
     body::Body,
-    http::{Request, StatusCode},
+    http::{HeaderValue, Request, StatusCode},
 };
 use jsonwebtoken::Algorithm;
 use serde_json::json;
@@ -24,6 +24,19 @@ async fn verify_endpoint_rejects_missing_and_invalid_service_key() {
         let response = app().oneshot(request).await.unwrap();
         assert_eq!(response.status(), StatusCode::UNAUTHORIZED);
     }
+}
+
+#[tokio::test]
+async fn verify_endpoint_rejects_a_non_utf8_service_key() {
+    let mut request = Request::post("/v1/verify").body(Body::empty()).unwrap();
+    request.headers_mut().insert(
+        "x-auth-service-key",
+        HeaderValue::from_bytes(b"\xff").expect("header value"),
+    );
+
+    let response = app().oneshot(request).await.unwrap();
+
+    assert_eq!(response.status(), StatusCode::UNAUTHORIZED);
 }
 
 #[tokio::test]
