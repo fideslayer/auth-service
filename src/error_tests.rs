@@ -63,3 +63,11 @@ async fn json_errors_are_redacted_from_public_responses() {
     assert_eq!(status, axum::http::StatusCode::INTERNAL_SERVER_ERROR);
     assert_eq!(body, serde_json::json!({"error": "internal server error"}));
 }
+
+#[tokio::test]
+async fn database_errors_are_redacted_from_public_responses() {
+    let (status, body) = error_response(ServiceError::Database(sqlx::Error::RowNotFound)).await;
+
+    assert_eq!(status, axum::http::StatusCode::INTERNAL_SERVER_ERROR);
+    assert_eq!(body, serde_json::json!({"error": "internal server error"}));
+}
