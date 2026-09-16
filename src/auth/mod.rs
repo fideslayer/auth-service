@@ -19,3 +19,7 @@ mod clearance_tests;
 #[cfg(test)]
 #[path = "mod_tests.rs"]
 mod tests;
+
+#[cfg(test)]
+#[path = "service_key_tests.rs"]
+mod service_key_tests;
