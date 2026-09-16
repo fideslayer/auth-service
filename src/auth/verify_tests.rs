@@ -20,7 +20,7 @@ fn bearer_token_rejects_whitespace_only_token() {
 
 #[test]
 fn bearer_token_requires_the_case_sensitive_bearer_scheme() {
-    for value in ["bearer token", "Basic token"] {
+    for value in ["Bearer", "bearer token", "Basic token"] {
         let mut headers = HeaderMap::new();
         headers.insert("authorization", value.parse().unwrap());
 
