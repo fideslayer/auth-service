@@ -1,6 +1,6 @@
 use std::time::Duration;
 
-use axum::http::HeaderMap;
+use axum::http::{HeaderMap, HeaderValue};
 
 use super::require_service_key;
 use crate::config::Settings;
@@ -41,4 +41,15 @@ fn service_key_requires_an_exact_utf8_header_value() {
             "{provided:?}"
         );
     }
+}
+
+#[test]
+fn service_key_rejects_a_non_utf8_header_value() {
+    let mut headers = HeaderMap::new();
+    headers.insert(
+        "x-auth-service-key",
+        HeaderValue::from_bytes(&[0xff]).expect("valid header bytes"),
+    );
+
+    assert!(require_service_key(&headers, &settings()).is_err());
 }
