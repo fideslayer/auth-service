@@ -14,6 +14,9 @@ warnings = "deny"
 all = "deny"
 missing_crate_level_docs = "deny"
 
+[lints.clippy]
+missing_errors_doc = "deny"
+
 [dependencies]
 async-trait = "0.1"
 axum = "0.8"
