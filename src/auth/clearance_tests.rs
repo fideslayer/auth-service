@@ -101,3 +101,34 @@ async fn unknown_clearance_claim_is_rejected_during_token_verification() {
         Err(ServiceError::Unauthorized)
     ));
 }
+
+#[tokio::test]
+async fn non_string_clearance_claim_is_rejected_during_token_verification() {
+    let mut header = Header::new(Algorithm::HS256);
+    header.kid = Some(KID.to_string());
+    let token = encode(
+        &header,
+        &json!({
+            "sub": "auth0|ofek",
+            "aud": AUDIENCE,
+            "iss": ISSUER,
+            "exp": (Utc::now() + Duration::seconds(300)).timestamp(),
+            "https://fideslayer.com/clearance": true
+        }),
+        &EncodingKey::from_secret(SECRET),
+    )
+    .expect("test jwt");
+    let mut headers = HeaderMap::new();
+    headers.insert("authorization", format!("Bearer {token}").parse().unwrap());
+
+    assert!(matches!(
+        verify_bearer(
+            &headers,
+            &reqwest::Client::new(),
+            &settings(),
+            &JwksCache::default(),
+        )
+        .await,
+        Err(ServiceError::Unauthorized)
+    ));
+}
