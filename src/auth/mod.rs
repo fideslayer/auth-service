@@ -27,3 +27,7 @@ mod service_key_tests;
 #[cfg(test)]
 #[path = "scope_tests.rs"]
 mod scope_tests;
+
+#[cfg(test)]
+#[path = "workspace_ids_tests.rs"]
+mod workspace_ids_tests;
