@@ -5,7 +5,7 @@ use serde_json::json;
 use std::time::Duration as StdDuration;
 
 use super::{verify_bearer, JwksCache};
-use crate::config::Settings;
+use crate::{config::Settings, error::ServiceError};
 
 const ISSUER: &str = "https://fideslayer-test.auth0.com/";
 const AUDIENCE: &str = "fideslayer-api";
@@ -62,4 +62,35 @@ async fn verified_token_projects_whitespace_separated_scopes() {
         principal.scopes,
         ["fideslayer:read", "fideslayer:write", "profile"]
     );
+}
+
+#[tokio::test]
+async fn verify_bearer_rejects_a_non_string_scope_claim() {
+    let mut header = Header::new(Algorithm::HS256);
+    header.kid = Some(KID.to_string());
+    let token = encode(
+        &header,
+        &json!({
+            "sub": "auth0|ofek",
+            "aud": AUDIENCE,
+            "iss": ISSUER,
+            "exp": (Utc::now() + Duration::seconds(300)).timestamp(),
+            "scope": ["fideslayer:read", "fideslayer:write"]
+        }),
+        &EncodingKey::from_secret(SECRET),
+    )
+    .expect("test jwt");
+    let mut headers = HeaderMap::new();
+    headers.insert("authorization", format!("Bearer {token}").parse().unwrap());
+
+    let error = verify_bearer(
+        &headers,
+        &reqwest::Client::new(),
+        &settings(),
+        &JwksCache::default(),
+    )
+    .await
+    .expect_err("array scope claim must be rejected");
+
+    assert!(matches!(error, ServiceError::Unauthorized));
 }
