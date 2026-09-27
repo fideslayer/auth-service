@@ -17,4 +17,7 @@ cargo nextest run --locked
 printf '%s\n' '→ cargo clippy --all-targets --all-features -- -D warnings'
 cargo clippy --all-targets --all-features -- -D warnings
 
+printf '%s\n' '→ cargo doc --no-deps --document-private-items'
+RUSTDOCFLAGS='-D warnings' cargo doc --no-deps --document-private-items
+
 printf '%s\n' 'Pre-push validation passed.'

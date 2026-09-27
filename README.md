@@ -117,7 +117,7 @@ attachment. Passwordless Email remains the configured passwordless login experie
 - `src/` — executable service code organized by responsibility; see [ARCHITECTURE.md](ARCHITECTURE.md).
 - `infra/` — Auth0/OpenTofu and deployment-facing infrastructure contracts.
 - `Dockerfile` — container runtime entrypoint; the canonical local Compose stack is maintained in the infrastructure repository at `deploy/compose/compose.yaml`.
-- `.github/` — CI and release workflows.
+- `.github/` — image build and release workflows.
 
 For local setup, tests, Compose, container validation, Auth0 integration details, and
 deployment conventions, see [CONTRIBUTING.md](CONTRIBUTING.md).
