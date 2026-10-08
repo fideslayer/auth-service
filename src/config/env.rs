@@ -143,7 +143,9 @@ mod tests {
 
     #[test]
     fn first_non_blank_returns_first_non_blank_value() {
-        let values = [Some("first".to_string()), Some("second".to_string())];
-        assert_eq!(first_non_blank(values.into_iter()), Some("first".into()));
+        for first in ["first", " \tfirst\n "] {
+            let values = [None, Some(first.to_string()), Some("second".to_string())];
+            assert_eq!(first_non_blank(values.into_iter()), Some(first.into()));
+        }
     }
 }
