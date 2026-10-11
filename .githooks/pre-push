@@ -8,8 +8,8 @@ printf '%s\n' 'Running pre-push validation...'
 printf '%s\n' '→ cargo fmt --all -- --check'
 cargo fmt --all -- --check
 
-printf '%s\n' '→ linecheck --max-lines 150 src'
-linecheck --max-lines 150 src
+printf '%s\n' '→ linecheck .'
+linecheck .
 
 printf '%s\n' '→ cargo nextest run --locked'
 cargo nextest run --locked

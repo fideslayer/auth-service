@@ -51,7 +51,7 @@ Run the required checks individually:
 
 ```sh
 cargo fmt --all -- --check
-linecheck --max-lines 150 src
+linecheck .
 cargo nextest run --locked
 cargo clippy --all-targets --all-features -- -D warnings
 RUSTDOCFLAGS="-D warnings" cargo doc --no-deps --document-private-items
