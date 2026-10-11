@@ -44,6 +44,8 @@ fn startup_rejects_a_blank_jwt_algorithm() {
 #[test]
 fn startup_rejects_an_empty_audience_list() {
     let mut settings = settings();
+    settings.algorithm = "RS256".to_string();
+    assert!(settings.validate_for_startup().is_ok());
     settings.audiences.clear();
 
     assert!(matches!(
