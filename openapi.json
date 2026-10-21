@@ -84,7 +84,9 @@
               }
             }
           },
-          "401": {}
+          "401": {
+            "description": "Missing or invalid credentials"
+          }
         },
         "security": [
           {
@@ -105,6 +107,7 @@
         "operationId": "get_profile",
         "responses": {
           "200": {
+            "description": "Successful response",
             "content": {
               "application/json": {
                 "schema": {
@@ -113,7 +116,9 @@
               }
             }
           },
-          "401": {}
+          "401": {
+            "description": "Missing or invalid credentials"
+          }
         },
         "security": [
           {
@@ -139,6 +144,7 @@
         },
         "responses": {
           "200": {
+            "description": "Successful response",
             "content": {
               "application/json": {
                 "schema": {
@@ -147,9 +153,15 @@
               }
             }
           },
-          "400": {},
-          "401": {},
-          "422": {}
+          "400": {
+            "description": "Invalid request"
+          },
+          "401": {
+            "description": "Missing or invalid credentials"
+          },
+          "422": {
+            "description": "Request failed validation"
+          }
         },
         "security": [
           {
@@ -176,6 +188,7 @@
         },
         "responses": {
           "200": {
+            "description": "Successful response",
             "content": {
               "application/json": {
                 "schema": {
@@ -184,7 +197,9 @@
               }
             }
           },
-          "401": {}
+          "401": {
+            "description": "Missing or invalid credentials"
+          }
         },
         "security": [
           {
@@ -235,6 +250,7 @@
         "operationId": "list_workspaces",
         "responses": {
           "200": {
+            "description": "Successful response",
             "content": {
               "application/json": {
                 "schema": {
@@ -273,6 +289,7 @@
         },
         "responses": {
           "200": {
+            "description": "Successful response",
             "content": {
               "application/json": {
                 "schema": {
@@ -300,6 +317,7 @@
         "operationId": "provision_default_workspace",
         "responses": {
           "200": {
+            "description": "Successful response",
             "content": {
               "application/json": {
                 "schema": {
@@ -337,6 +355,7 @@
         ],
         "responses": {
           "200": {
+            "description": "Successful response",
             "content": {
               "application/json": {
                 "schema": {
@@ -345,8 +364,12 @@
               }
             }
           },
-          "403": {},
-          "404": {}
+          "403": {
+            "description": "Caller lacks access to this workspace"
+          },
+          "404": {
+            "description": "Requested resource not found"
+          }
         },
         "security": [
           {
@@ -384,6 +407,7 @@
         },
         "responses": {
           "200": {
+            "description": "Successful response",
             "content": {
               "application/json": {
                 "schema": {
@@ -421,6 +445,7 @@
         ],
         "responses": {
           "200": {
+            "description": "Successful response",
             "content": {
               "application/json": {
                 "schema": {
@@ -461,6 +486,7 @@
         ],
         "responses": {
           "200": {
+            "description": "Successful response",
             "content": {
               "application/json": {
                 "schema": {
@@ -509,6 +535,7 @@
         },
         "responses": {
           "200": {
+            "description": "Successful response",
             "content": {
               "application/json": {
                 "schema": {
@@ -554,6 +581,7 @@
         ],
         "responses": {
           "200": {
+            "description": "Successful response",
             "content": {
               "application/json": {
                 "schema": {
@@ -607,6 +635,7 @@
         },
         "responses": {
           "200": {
+            "description": "Successful response",
             "content": {
               "application/json": {
                 "schema": {
