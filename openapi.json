@@ -85,7 +85,7 @@
             }
           },
           "401": {
-            "description": ""
+            "description": "Missing or invalid credentials"
           }
         },
         "security": [
@@ -107,7 +107,7 @@
         "operationId": "get_profile",
         "responses": {
           "200": {
-            "description": "",
+            "description": "Successful response",
             "content": {
               "application/json": {
                 "schema": {
@@ -117,7 +117,7 @@
             }
           },
           "401": {
-            "description": ""
+            "description": "Missing or invalid credentials"
           }
         },
         "security": [
@@ -144,7 +144,7 @@
         },
         "responses": {
           "200": {
-            "description": "",
+            "description": "Successful response",
             "content": {
               "application/json": {
                 "schema": {
@@ -154,13 +154,13 @@
             }
           },
           "400": {
-            "description": ""
+            "description": "Invalid request"
           },
           "401": {
-            "description": ""
+            "description": "Missing or invalid credentials"
           },
           "422": {
-            "description": ""
+            "description": "Request failed validation"
           }
         },
         "security": [
@@ -188,7 +188,7 @@
         },
         "responses": {
           "200": {
-            "description": "",
+            "description": "Successful response",
             "content": {
               "application/json": {
                 "schema": {
@@ -198,7 +198,7 @@
             }
           },
           "401": {
-            "description": ""
+            "description": "Missing or invalid credentials"
           }
         },
         "security": [
@@ -250,7 +250,7 @@
         "operationId": "list_workspaces",
         "responses": {
           "200": {
-            "description": "",
+            "description": "Successful response",
             "content": {
               "application/json": {
                 "schema": {
@@ -289,7 +289,7 @@
         },
         "responses": {
           "200": {
-            "description": "",
+            "description": "Successful response",
             "content": {
               "application/json": {
                 "schema": {
@@ -317,7 +317,7 @@
         "operationId": "provision_default_workspace",
         "responses": {
           "200": {
-            "description": "",
+            "description": "Successful response",
             "content": {
               "application/json": {
                 "schema": {
@@ -355,7 +355,7 @@
         ],
         "responses": {
           "200": {
-            "description": "",
+            "description": "Successful response",
             "content": {
               "application/json": {
                 "schema": {
@@ -365,10 +365,10 @@
             }
           },
           "403": {
-            "description": ""
+            "description": "Caller lacks access to this workspace"
           },
           "404": {
-            "description": ""
+            "description": "Requested resource not found"
           }
         },
         "security": [
@@ -407,7 +407,7 @@
         },
         "responses": {
           "200": {
-            "description": "",
+            "description": "Successful response",
             "content": {
               "application/json": {
                 "schema": {
@@ -445,7 +445,7 @@
         ],
         "responses": {
           "200": {
-            "description": "",
+            "description": "Successful response",
             "content": {
               "application/json": {
                 "schema": {
@@ -486,7 +486,7 @@
         ],
         "responses": {
           "200": {
-            "description": "",
+            "description": "Successful response",
             "content": {
               "application/json": {
                 "schema": {
@@ -535,7 +535,7 @@
         },
         "responses": {
           "200": {
-            "description": "",
+            "description": "Successful response",
             "content": {
               "application/json": {
                 "schema": {
@@ -581,7 +581,7 @@
         ],
         "responses": {
           "200": {
-            "description": "",
+            "description": "Successful response",
             "content": {
               "application/json": {
                 "schema": {
@@ -635,7 +635,7 @@
         },
         "responses": {
           "200": {
-            "description": "",
+            "description": "Successful response",
             "content": {
               "application/json": {
                 "schema": {
@@ -694,10 +694,10 @@
           "clearance": {
             "oneOf": [
               {
-                "type": "null"
+                "$ref": "#/components/schemas/Clearance"
               },
               {
-                "$ref": "#/components/schemas/Clearance"
+                "type": "null"
               }
             ]
           },
@@ -925,20 +925,20 @@
           "classification": {
             "oneOf": [
               {
-                "type": "null"
+                "$ref": "#/components/schemas/Classification"
               },
               {
-                "$ref": "#/components/schemas/Classification"
+                "type": "null"
               }
             ]
           },
           "environment": {
             "oneOf": [
               {
-                "type": "null"
+                "$ref": "#/components/schemas/Environment"
               },
               {
-                "$ref": "#/components/schemas/Environment"
+                "type": "null"
               }
             ]
           },
