@@ -84,9 +84,7 @@
               }
             }
           },
-          "401": {
-            "description": ""
-          }
+          "401": {}
         },
         "security": [
           {
@@ -107,7 +105,6 @@
         "operationId": "get_profile",
         "responses": {
           "200": {
-            "description": "",
             "content": {
               "application/json": {
                 "schema": {
@@ -116,9 +113,7 @@
               }
             }
           },
-          "401": {
-            "description": ""
-          }
+          "401": {}
         },
         "security": [
           {
@@ -144,7 +139,6 @@
         },
         "responses": {
           "200": {
-            "description": "",
             "content": {
               "application/json": {
                 "schema": {
@@ -153,15 +147,9 @@
               }
             }
           },
-          "400": {
-            "description": ""
-          },
-          "401": {
-            "description": ""
-          },
-          "422": {
-            "description": ""
-          }
+          "400": {},
+          "401": {},
+          "422": {}
         },
         "security": [
           {
@@ -188,7 +176,6 @@
         },
         "responses": {
           "200": {
-            "description": "",
             "content": {
               "application/json": {
                 "schema": {
@@ -197,9 +184,7 @@
               }
             }
           },
-          "401": {
-            "description": ""
-          }
+          "401": {}
         },
         "security": [
           {
@@ -250,7 +235,6 @@
         "operationId": "list_workspaces",
         "responses": {
           "200": {
-            "description": "",
             "content": {
               "application/json": {
                 "schema": {
@@ -289,7 +273,6 @@
         },
         "responses": {
           "200": {
-            "description": "",
             "content": {
               "application/json": {
                 "schema": {
@@ -317,7 +300,6 @@
         "operationId": "provision_default_workspace",
         "responses": {
           "200": {
-            "description": "",
             "content": {
               "application/json": {
                 "schema": {
@@ -355,7 +337,6 @@
         ],
         "responses": {
           "200": {
-            "description": "",
             "content": {
               "application/json": {
                 "schema": {
@@ -364,12 +345,8 @@
               }
             }
           },
-          "403": {
-            "description": ""
-          },
-          "404": {
-            "description": ""
-          }
+          "403": {},
+          "404": {}
         },
         "security": [
           {
@@ -407,7 +384,6 @@
         },
         "responses": {
           "200": {
-            "description": "",
             "content": {
               "application/json": {
                 "schema": {
@@ -445,7 +421,6 @@
         ],
         "responses": {
           "200": {
-            "description": "",
             "content": {
               "application/json": {
                 "schema": {
@@ -486,7 +461,6 @@
         ],
         "responses": {
           "200": {
-            "description": "",
             "content": {
               "application/json": {
                 "schema": {
@@ -535,7 +509,6 @@
         },
         "responses": {
           "200": {
-            "description": "",
             "content": {
               "application/json": {
                 "schema": {
@@ -581,7 +554,6 @@
         ],
         "responses": {
           "200": {
-            "description": "",
             "content": {
               "application/json": {
                 "schema": {
@@ -635,7 +607,6 @@
         },
         "responses": {
           "200": {
-            "description": "",
             "content": {
               "application/json": {
                 "schema": {
@@ -694,10 +665,10 @@
           "clearance": {
             "oneOf": [
               {
-                "type": "null"
+                "$ref": "#/components/schemas/Clearance"
               },
               {
-                "$ref": "#/components/schemas/Clearance"
+                "type": "null"
               }
             ]
           },
@@ -925,20 +896,20 @@
           "classification": {
             "oneOf": [
               {
-                "type": "null"
+                "$ref": "#/components/schemas/Classification"
               },
               {
-                "$ref": "#/components/schemas/Classification"
+                "type": "null"
               }
             ]
           },
           "environment": {
             "oneOf": [
               {
-                "type": "null"
+                "$ref": "#/components/schemas/Environment"
               },
               {
-                "$ref": "#/components/schemas/Environment"
+                "type": "null"
               }
             ]
           },
