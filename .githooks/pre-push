@@ -17,6 +17,13 @@ cargo nextest run --locked
 printf '%s\n' '→ cargo clippy --all-targets --all-features -- -D warnings'
 cargo clippy --all-targets --all-features -- -D warnings
 
+printf '%s\n' '→ cargo deny check advisories'
+if ! command -v cargo-deny >/dev/null 2>&1; then
+  printf '%s\n' 'cargo-deny is not installed. Install it with: cargo install cargo-deny --locked' >&2
+  exit 1
+fi
+cargo deny check advisories
+
 printf '%s\n' '→ cargo doc --no-deps --document-private-items'
 RUSTDOCFLAGS='-D warnings' cargo doc --no-deps --document-private-items
 
