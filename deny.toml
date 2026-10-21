@@ -1,7 +1,2 @@
 # Advisory policy only. License and ban checks are not enforced here.
 [advisories]
-ignore = [
-  { id = "RUSTSEC-2026-0367", reason = "zip 3.0.0 via utoipa-swagger-ui 9.0.2 (build dep). Fix is zip >=9.0.0 through utoipa-swagger-ui 10 (major upgrade). Tracked by the utoipa-swagger-ui 10 upgrade; remove this entry when it lands." },
-  { id = "RUSTSEC-2026-0368", reason = "zip 3.0.0 via utoipa-swagger-ui 9.0.2 (build dep). Fix is zip >=9.0.0 through utoipa-swagger-ui 10 (major upgrade). Tracked by the utoipa-swagger-ui 10 upgrade; remove this entry when it lands." },
-  { id = "RUSTSEC-2026-0369", reason = "zip 3.0.0 via utoipa-swagger-ui 9.0.2 (build dep). Fix is zip >=9.0.0 through utoipa-swagger-ui 10 (major upgrade). Tracked by the utoipa-swagger-ui 10 upgrade; remove this entry when it lands." },
-]
