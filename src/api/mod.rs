@@ -1,5 +1,6 @@
 mod account;
 mod authorize;
+mod github_actions;
 mod health;
 pub(crate) mod openapi;
 mod server;
@@ -34,6 +35,10 @@ pub(crate) fn router(
         .route(
             "/v1/me/custom-agent/capabilities",
             get(user_capabilities::get_profile).put(user_capabilities::replace_profile),
+        )
+        .route(
+            "/v1/github-actions/verify",
+            post(github_actions::verify_github_actions),
         )
         .route("/v1/authorize", post(authorize::authorize))
         .route(
@@ -70,6 +75,7 @@ pub(crate) fn router(
             settings,
             client,
             cache: crate::auth::JwksCache::default(),
+            github_cache: crate::auth::JwksCache::default(),
             workspace_repository,
             user_capability_repository,
         })
@@ -81,6 +87,9 @@ mod account_status_tests;
 #[cfg(test)]
 #[path = "authorize_tests.rs"]
 mod authorize_tests;
+#[cfg(test)]
+#[path = "github_actions_tests.rs"]
+mod github_actions_tests;
 #[cfg(test)]
 #[path = "health_tests.rs"]
 mod health_tests;
