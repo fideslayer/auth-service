@@ -98,6 +98,40 @@
         ]
       }
     },
+    "/v1/github-actions/verify": {
+      "post": {
+        "tags": [
+          "auth"
+        ],
+        "operationId": "verify_github_actions",
+        "responses": {
+          "200": {
+            "description": "Verified GitHub Actions run claims",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GithubActionsClaims"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid service key or GitHub OIDC token"
+          },
+          "500": {
+            "description": "Verification service failure"
+          }
+        },
+        "security": [
+          {
+            "service_key": []
+          },
+          {
+            "bearer_auth": []
+          }
+        ]
+      }
+    },
     "/v1/me/custom-agent/capabilities": {
       "get": {
         "tags": [
@@ -875,6 +909,50 @@
           "production",
           "staging"
         ]
+      },
+      "GithubActionsClaims": {
+        "type": "object",
+        "description": "Verified claims of a GitHub Actions OIDC ID token.",
+        "required": [
+          "repository",
+          "repository_id",
+          "repository_owner",
+          "repository_owner_id",
+          "sha",
+          "ref",
+          "event_name",
+          "workflow_ref",
+          "run_id"
+        ],
+        "properties": {
+          "event_name": {
+            "type": "string"
+          },
+          "ref": {
+            "type": "string"
+          },
+          "repository": {
+            "type": "string"
+          },
+          "repository_id": {
+            "type": "string"
+          },
+          "repository_owner": {
+            "type": "string"
+          },
+          "repository_owner_id": {
+            "type": "string"
+          },
+          "run_id": {
+            "type": "string"
+          },
+          "sha": {
+            "type": "string"
+          },
+          "workflow_ref": {
+            "type": "string"
+          }
+        }
       },
       "HealthResponse": {
         "type": "object",
