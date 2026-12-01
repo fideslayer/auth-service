@@ -1,0 +1,80 @@
+use async_trait::async_trait;
+
+use super::InMemoryWorkspaceRepository;
+use crate::error::ServiceError;
+use crate::workspaces::{
+    CreateWorkspaceInput, ProvisionedWorkspace, UpdateWorkspaceInput, Workspace,
+    WorkspaceMembership, WorkspaceRepository, WorkspaceRole,
+};
+
+#[async_trait]
+impl WorkspaceRepository for InMemoryWorkspaceRepository {
+    async fn get_workspace(&self, id: &str) -> Result<Option<Workspace>, ServiceError> {
+        self.get_workspace_inner(id).await
+    }
+    async fn get_workspaces(&self, ids: &[String]) -> Result<Vec<Workspace>, ServiceError> {
+        self.get_workspaces_inner(ids).await
+    }
+    async fn list_user_workspaces(&self, user: &str) -> Result<Vec<Workspace>, ServiceError> {
+        InMemoryWorkspaceRepository::list_user_workspaces(self, user).await
+    }
+    async fn get_membership(
+        &self,
+        workspace: &str,
+        user: &str,
+    ) -> Result<Option<WorkspaceMembership>, ServiceError> {
+        InMemoryWorkspaceRepository::get_membership(self, workspace, user).await
+    }
+    async fn list_memberships(
+        &self,
+        workspace: &str,
+    ) -> Result<Vec<WorkspaceMembership>, ServiceError> {
+        InMemoryWorkspaceRepository::list_memberships(self, workspace).await
+    }
+    async fn upsert_membership(
+        &self,
+        membership: WorkspaceMembership,
+    ) -> Result<WorkspaceMembership, ServiceError> {
+        InMemoryWorkspaceRepository::upsert_membership(self, membership).await
+    }
+    async fn update_membership(
+        &self,
+        workspace: &str,
+        user: &str,
+        role: WorkspaceRole,
+    ) -> Result<Option<WorkspaceMembership>, ServiceError> {
+        InMemoryWorkspaceRepository::update_membership(self, workspace, user, role).await
+    }
+    async fn delete_membership(
+        &self,
+        workspace: &str,
+        user: &str,
+    ) -> Result<Option<WorkspaceMembership>, ServiceError> {
+        InMemoryWorkspaceRepository::delete_membership(self, workspace, user).await
+    }
+    async fn create_workspace(
+        &self,
+        input: CreateWorkspaceInput,
+    ) -> Result<Workspace, ServiceError> {
+        self.create_workspace_inner(input).await
+    }
+    async fn delete_workspace(&self, id: &str) -> Result<(), ServiceError> {
+        self.delete_workspace_inner(id).await
+    }
+    async fn provision_default_workspace(
+        &self,
+        input: CreateWorkspaceInput,
+    ) -> Result<ProvisionedWorkspace, ServiceError> {
+        self.provision_default_workspace_inner(input).await
+    }
+    async fn update_workspace(
+        &self,
+        id: &str,
+        input: UpdateWorkspaceInput,
+    ) -> Result<Option<Workspace>, ServiceError> {
+        self.update_workspace_inner(id, input).await
+    }
+    async fn archive_workspace(&self, id: &str) -> Result<Option<Workspace>, ServiceError> {
+        self.archive_workspace_inner(id).await
+    }
+}

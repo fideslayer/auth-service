@@ -4,16 +4,18 @@ use std::time::Duration;
 
 use axum::http::Request;
 use opentelemetry::{global, trace::TracerProvider as _};
+use opentelemetry_appender_tracing::layer::OpenTelemetryTracingBridge;
 use opentelemetry_http::HeaderExtractor;
 use opentelemetry_otlp::{Protocol, WithExportConfig};
-use opentelemetry_sdk::{trace::SdkTracerProvider, Resource};
+use opentelemetry_sdk::{logs::SdkLoggerProvider, trace::SdkTracerProvider, Resource};
 use tracing::{debug, info_span, Span};
 use tracing_opentelemetry::OpenTelemetrySpanExt;
-use tracing_subscriber::{layer::SubscriberExt, util::SubscriberInitExt, EnvFilter};
+use tracing_subscriber::{layer::SubscriberExt, util::SubscriberInitExt, EnvFilter, Layer};
 
-/// Owns the process-wide provider and flushes pending spans on drop.
+/// Owns the process-wide providers and flushes pending spans and logs on drop.
 pub struct TelemetryGuard {
     provider: Option<SdkTracerProvider>,
+    logger_provider: Option<SdkLoggerProvider>,
 }
 
 impl Drop for TelemetryGuard {
@@ -21,6 +23,11 @@ impl Drop for TelemetryGuard {
         if let Some(provider) = self.provider.take() {
             if let Err(error) = provider.shutdown() {
                 eprintln!("OpenTelemetry shutdown failed: {error}");
+            }
+        }
+        if let Some(logger_provider) = self.logger_provider.take() {
+            if let Err(error) = logger_provider.shutdown() {
+                eprintln!("OpenTelemetry log shutdown failed: {error}");
             }
         }
     }
@@ -45,7 +52,7 @@ pub(crate) fn request_span<B>(request: &Request<B>) -> Span {
     span
 }
 
-/// Initializes structured logs and optional OTLP tracing.
+/// Initializes structured logs and optional OTLP tracing and log export.
 ///
 /// OTLP is enabled only when a standard OTLP endpoint variable is configured.
 /// The service does not depend on Grafana, a collector vendor, or a hosted
@@ -63,25 +70,44 @@ pub fn init(service_name: &'static str) -> Result<TelemetryGuard, Box<dyn std::e
             .with_timeout(Duration::from_secs(5))
             .build()?;
         let provider = SdkTracerProvider::builder()
-            .with_resource(resource)
+            .with_resource(resource.clone())
             .with_batch_exporter(exporter)
             .build();
+        let log_exporter = opentelemetry_otlp::LogExporter::builder()
+            .with_http()
+            .with_protocol(Protocol::HttpBinary)
+            .with_timeout(Duration::from_secs(5))
+            .build()?;
+        let logger_provider = SdkLoggerProvider::builder()
+            .with_resource(resource)
+            .with_batch_exporter(log_exporter)
+            .build();
+        // The exporter's own HTTP and OpenTelemetry logs must not be exported,
+        // or a failing export would feed itself.
+        let log_layer = OpenTelemetryTracingBridge::new(&logger_provider).with_filter(
+            EnvFilter::new("info,opentelemetry=off,opentelemetry_sdk=off,opentelemetry_otlp=off,reqwest=off,hyper=off,hyper_util=off,h2=off"),
+        );
         let tracer = provider.tracer(service_name);
         global::set_tracer_provider(provider.clone());
         tracing_subscriber::registry()
             .with(filter)
             .with(fmt_layer)
             .with(tracing_opentelemetry::layer().with_tracer(tracer))
+            .with(log_layer)
             .try_init()?;
         Ok(TelemetryGuard {
             provider: Some(provider),
+            logger_provider: Some(logger_provider),
         })
     } else {
         tracing_subscriber::registry()
             .with(filter)
             .with(fmt_layer)
             .try_init()?;
-        Ok(TelemetryGuard { provider: None })
+        Ok(TelemetryGuard {
+            provider: None,
+            logger_provider: None,
+        })
     }
 }
 

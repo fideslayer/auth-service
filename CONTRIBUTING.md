@@ -18,7 +18,9 @@ Create a local environment file from the committed example:
 cp .env.example .env
 ```
 
-Set at least `AUTH_SERVICE_API_KEY` and `AUTH0_AUDIENCE`. The complete runtime contract is defined in `.env.example`:
+Set `AUTH_SERVICE_API_KEY`, `AUTH_SERVICE_DATABASE_URL`, `AUTH0_ISSUER`, one of
+`AUTH0_AUDIENCE` or `AUTH0_AUDIENCES`, and `AUTH0_JWKS_URL` before starting the
+service. The complete runtime contract is defined in `.env.example`:
 
 - `AUTH_SERVICE_BIND_ADDR`
 - `AUTH_SERVICE_API_KEY`
@@ -49,8 +51,10 @@ Run the required checks individually:
 
 ```sh
 cargo fmt --all -- --check
+linecheck .
 cargo nextest run --locked
 cargo clippy --all-targets --all-features -- -D warnings
+RUSTDOCFLAGS="-D warnings" cargo doc --no-deps --document-private-items
 ```
 
 The test suite uses the inline JWKS override where needed, so tests do not require live Auth0 credentials.
@@ -63,7 +67,7 @@ Enable the repository hook once per checkout:
 git config core.hooksPath .githooks
 ```
 
-The pre-push hook runs formatting, locked `cargo nextest` tests, and Clippy with warnings denied. CI runs the same Rust checks on pull requests and pushes to `main`. Install the test runner with `cargo install --locked cargo-nextest` if needed.
+The pre-push hook runs formatting, source-length checks, locked `cargo nextest` tests, Clippy, and documentation, all with warnings denied. GitHub Actions only builds images; it runs no tests, so the hook is the only gate. Install the test runner with `cargo install --locked cargo-nextest` if needed.
 
 ## Container validation
 
@@ -108,7 +112,7 @@ For Auth0 infrastructure work, see [infra/README.md](infra/README.md) and [infra
 - Use a long random service key and coordinate key rotation across both services.
 - Keep production Auth0 validation on `RS256` with remote JWKS.
 
-The CI workflow validates formatting, tests, Clippy, and the container build. Version tags publish the container image to `ghcr.io/fideslayer/auth-service`.
+The staging image workflow builds and pushes the container on every merge to `develop`. Version tags publish the container image to `ghcr.io/fideslayer/auth-service`.
 
 ## Change guidelines
 

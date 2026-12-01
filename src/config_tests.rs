@@ -17,29 +17,8 @@ fn settings() -> Settings {
         management_audience: None,
         jwks_cache_ttl: Duration::from_secs(300),
         jwks_request_timeout: Duration::from_secs(5),
-        openfga_api_url: None,
-        openfga_store_id: None,
-        openfga_authorization_model_id: None,
+        github_oidc: crate::config::GithubOidcSettings::default(),
     }
-}
-
-#[test]
-fn runtime_config_file_supplies_complete_pinned_openfga_identity() {
-    let path = std::env::temp_dir().join(format!(
-        "auth-service-openfga-runtime-config-{}.json",
-        std::process::id()
-    ));
-    std::fs::write(
-        &path,
-        r#"{"api_url":"http://openfga:8080","store_id":"store-123","authorization_model_id":"model-456"}"#,
-    )
-    .expect("runtime config");
-
-    let runtime = load_openfga_runtime_config(&path).expect("valid runtime config");
-    assert_eq!(runtime.api_url, "http://openfga:8080");
-    assert_eq!(runtime.store_id, "store-123");
-    assert_eq!(runtime.authorization_model_id, "model-456");
-    std::fs::remove_file(path).expect("cleanup runtime config");
 }
 
 #[test]
@@ -47,5 +26,123 @@ fn startup_rejects_non_rs256_even_with_inline_jwks() {
     assert!(matches!(
         settings().validate_for_startup(),
         Err(ServiceError::Configuration(message)) if message.contains("RS256")
+    ));
+}
+
+#[test]
+fn startup_rejects_a_blank_jwt_algorithm() {
+    let mut settings = settings();
+    settings.algorithm = " \t\n".to_string();
+
+    assert!(matches!(
+        settings.validate_for_startup(),
+        Err(ServiceError::Configuration(message)) if message == "AUTH0_JWT_ALGORITHM must be RS256"
+    ));
+}
+
+#[test]
+fn startup_rejects_an_empty_audience_list() {
+    let mut settings = settings();
+    settings.audiences.clear();
+
+    assert!(matches!(
+        settings.validate_for_startup(),
+        Err(ServiceError::Configuration(message))
+            if message == "AUTH0_AUDIENCES must contain at least one audience"
+    ));
+}
+
+#[test]
+fn startup_rejects_a_blank_database_url() {
+    let mut settings = settings();
+    settings.algorithm = "RS256".to_string();
+    settings.database_url = " \t\n".to_string();
+
+    assert!(matches!(
+        settings.validate_for_startup(),
+        Err(ServiceError::Configuration(message))
+            if message == "AUTH_SERVICE_DATABASE_URL is required"
+    ));
+}
+
+#[test]
+fn startup_rejects_a_blank_issuer() {
+    let mut settings = settings();
+    settings.algorithm = "RS256".to_string();
+    settings.issuer = " \t\n".to_string();
+
+    assert!(matches!(
+        settings.validate_for_startup(),
+        Err(ServiceError::Configuration(message)) if message == "AUTH0_ISSUER is required"
+    ));
+}
+
+#[test]
+fn startup_rejects_an_empty_or_blank_service_api_key() {
+    for service_api_key in ["", " \t\n"] {
+        let mut settings = settings();
+        settings.algorithm = "RS256".to_string();
+        settings.service_api_key = service_api_key.to_string();
+
+        assert!(matches!(
+            settings.validate_for_startup(),
+            Err(ServiceError::Configuration(message)) if message.contains("AUTH_SERVICE_API_KEY")
+        ));
+    }
+}
+
+#[test]
+fn startup_rejects_empty_inline_jwks_without_a_jwks_url() {
+    let mut settings = settings();
+    settings.algorithm = "RS256".to_string();
+    settings.jwks_json = Some(" \n\t ".to_string());
+    settings.jwks_url.clear();
+
+    assert!(matches!(
+        settings.validate_for_startup(),
+        Err(ServiceError::Configuration(message)) if message.contains("AUTH0_JWKS_URL")
+    ));
+}
+
+#[test]
+fn startup_rejects_a_blank_remote_jwks_url() {
+    let mut settings = settings();
+    settings.algorithm = "RS256".to_string();
+    settings.jwks_json = None;
+    settings.jwks_url = " \n\t ".to_string();
+
+    assert!(matches!(
+        settings.validate_for_startup(),
+        Err(ServiceError::Configuration(message)) if message == "AUTH0_JWKS_URL is required"
+    ));
+}
+
+#[test]
+fn startup_accepts_valid_inline_jwks_without_a_jwks_url() {
+    let mut settings = settings();
+    settings.algorithm = "RS256".to_string();
+    settings.jwks_url.clear();
+
+    assert!(settings.validate_for_startup().is_ok());
+}
+
+#[test]
+fn startup_accepts_remote_jwks_without_an_inline_override() {
+    let mut settings = settings();
+    settings.algorithm = "RS256".to_string();
+    settings.jwks_json = None;
+
+    assert!(settings.validate_for_startup().is_ok());
+}
+
+#[test]
+fn algorithm_rejects_an_unsupported_value() {
+    let mut settings = settings();
+    settings.algorithm = "ES256".to_string();
+
+    assert!(matches!(
+        settings.algorithm(),
+        Err(ServiceError::Configuration(message))
+            if message == "unsupported AUTH0_JWT_ALGORITHM ES256"
     ));
 }

@@ -39,6 +39,14 @@ pub(super) async fn provision_default_workspace(
     .execute(&mut *tx)
     .await?;
     if inserted.rows_affected() == 1 {
+        sqlx::query(
+            "INSERT INTO workspace_memberships (workspace_id, user_id, role) VALUES ($1, $2, $3)",
+        )
+        .bind(&workspace_id)
+        .bind(&input.created_by)
+        .bind("owner")
+        .execute(&mut *tx)
+        .await?;
         tx.commit().await?;
         return Ok(ProvisionedWorkspace {
             workspace: Workspace::from(row),

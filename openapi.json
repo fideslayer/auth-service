@@ -75,7 +75,7 @@
         },
         "responses": {
           "200": {
-            "description": "ABAC authorization decision",
+            "description": "ABAC and workspace authorization decision",
             "content": {
               "application/json": {
                 "schema": {
@@ -86,6 +86,37 @@
           },
           "401": {
             "description": "Missing or invalid credentials"
+          }
+        },
+        "security": [
+          {
+            "service_key": []
+          },
+          {
+            "bearer_auth": []
+          }
+        ]
+      }
+    },
+    "/v1/github-actions/verify": {
+      "post": {
+        "tags": [
+          "auth"
+        ],
+        "operationId": "verify_github_actions",
+        "responses": {
+          "200": {
+            "description": "Verified GitHub Actions run claims",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GithubActionsClaims"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid service key or GitHub OIDC token"
           },
           "500": {
             "description": "Verification service failure"
@@ -110,7 +141,7 @@
         "operationId": "get_profile",
         "responses": {
           "200": {
-            "description": "",
+            "description": "Successful response",
             "content": {
               "application/json": {
                 "schema": {
@@ -120,7 +151,7 @@
             }
           },
           "401": {
-            "description": ""
+            "description": "Missing or invalid credentials"
           }
         },
         "security": [
@@ -147,7 +178,7 @@
         },
         "responses": {
           "200": {
-            "description": "",
+            "description": "Successful response",
             "content": {
               "application/json": {
                 "schema": {
@@ -157,13 +188,13 @@
             }
           },
           "400": {
-            "description": ""
+            "description": "Invalid request"
           },
           "401": {
-            "description": ""
+            "description": "Missing or invalid credentials"
           },
           "422": {
-            "description": ""
+            "description": "Request failed validation"
           }
         },
         "security": [
@@ -173,17 +204,17 @@
         ]
       }
     },
-    "/v1/resources/owner": {
+    "/v1/service/workspace-actions/check": {
       "post": {
         "tags": [
-          "auth"
+          "workspaces"
         ],
-        "operationId": "create_owner_relationship",
+        "operationId": "check_workspace_action",
         "requestBody": {
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/CreateOwnerRelationshipRequest"
+                "$ref": "#/components/schemas/CheckWorkspaceActionRequest"
               }
             }
           },
@@ -191,25 +222,22 @@
         },
         "responses": {
           "200": {
-            "description": "",
+            "description": "Successful response",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/RelationshipWriteResponse"
+                  "$ref": "#/components/schemas/WorkspaceActionDecision"
                 }
               }
             }
           },
           "401": {
-            "description": ""
+            "description": "Missing or invalid credentials"
           }
         },
         "security": [
           {
             "service_key": []
-          },
-          {
-            "bearer_auth": []
           }
         ]
       }
@@ -256,7 +284,7 @@
         "operationId": "list_workspaces",
         "responses": {
           "200": {
-            "description": "",
+            "description": "Successful response",
             "content": {
               "application/json": {
                 "schema": {
@@ -295,7 +323,7 @@
         },
         "responses": {
           "200": {
-            "description": "",
+            "description": "Successful response",
             "content": {
               "application/json": {
                 "schema": {
@@ -323,7 +351,7 @@
         "operationId": "provision_default_workspace",
         "responses": {
           "200": {
-            "description": "",
+            "description": "Successful response",
             "content": {
               "application/json": {
                 "schema": {
@@ -361,7 +389,7 @@
         ],
         "responses": {
           "200": {
-            "description": "",
+            "description": "Successful response",
             "content": {
               "application/json": {
                 "schema": {
@@ -371,10 +399,10 @@
             }
           },
           "403": {
-            "description": ""
+            "description": "Caller lacks access to this workspace"
           },
           "404": {
-            "description": ""
+            "description": "Requested resource not found"
           }
         },
         "security": [
@@ -413,7 +441,7 @@
         },
         "responses": {
           "200": {
-            "description": "",
+            "description": "Successful response",
             "content": {
               "application/json": {
                 "schema": {
@@ -451,7 +479,7 @@
         ],
         "responses": {
           "200": {
-            "description": "",
+            "description": "Successful response",
             "content": {
               "application/json": {
                 "schema": {
@@ -492,7 +520,7 @@
         ],
         "responses": {
           "200": {
-            "description": "",
+            "description": "Successful response",
             "content": {
               "application/json": {
                 "schema": {
@@ -541,7 +569,7 @@
         },
         "responses": {
           "200": {
-            "description": "",
+            "description": "Successful response",
             "content": {
               "application/json": {
                 "schema": {
@@ -587,7 +615,7 @@
         ],
         "responses": {
           "200": {
-            "description": "",
+            "description": "Successful response",
             "content": {
               "application/json": {
                 "schema": {
@@ -641,7 +669,7 @@
         },
         "responses": {
           "200": {
-            "description": "",
+            "description": "Successful response",
             "content": {
               "application/json": {
                 "schema": {
@@ -664,6 +692,14 @@
   },
   "components": {
     "schemas": {
+      "AccountStatus": {
+        "type": "string",
+        "description": "Account lifecycle state carried by a verified JWT.",
+        "enum": [
+          "active",
+          "suspended"
+        ]
+      },
       "AuthenticatedPrincipal": {
         "type": "object",
         "required": [
@@ -675,14 +711,12 @@
           "requested_capabilities",
           "effective_capabilities",
           "can_request_write",
+          "account_status",
           "mfa_verified"
         ],
         "properties": {
           "account_status": {
-            "type": [
-              "string",
-              "null"
-            ]
+            "$ref": "#/components/schemas/AccountStatus"
           },
           "auth0_sub": {
             "type": "string"
@@ -692,9 +726,13 @@
             "description": "Whether the verified bearer token can request the bounded write capability."
           },
           "clearance": {
-            "type": [
-              "string",
-              "null"
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Clearance"
+              },
+              {
+                "type": "null"
+              }
             ]
           },
           "department": {
@@ -779,7 +817,7 @@
         ],
         "properties": {
           "action": {
-            "type": "string"
+            "$ref": "#/components/schemas/WorkspaceAction"
           },
           "context": {
             "$ref": "#/components/schemas/RequestContext"
@@ -789,24 +827,47 @@
           }
         }
       },
-      "CreateOwnerRelationshipRequest": {
+      "CheckWorkspaceActionRequest": {
         "type": "object",
+        "description": "Requests a workspace action decision for a subject a trusted internal caller has\nalready cryptographically verified (no bearer token is available to forward).",
         "required": [
-          "resource_type",
-          "resource_id",
-          "workspace_id"
+          "subject_id",
+          "workspace_id",
+          "action"
         ],
         "properties": {
-          "resource_id": {
-            "type": "string"
+          "action": {
+            "$ref": "#/components/schemas/WorkspaceAction",
+            "description": "Workspace-scoped action being authorized."
           },
-          "resource_type": {
-            "type": "string"
+          "subject_id": {
+            "type": "string",
+            "description": "Subject identifier verified by the calling service, not by this request."
           },
           "workspace_id": {
-            "type": "string"
+            "type": "string",
+            "description": "Workspace the action targets."
           }
         }
+      },
+      "Classification": {
+        "type": "string",
+        "enum": [
+          "public",
+          "internal",
+          "confidential",
+          "restricted"
+        ]
+      },
+      "Clearance": {
+        "type": "string",
+        "description": "The closed hierarchy of data clearances recognized by Auth Service.",
+        "enum": [
+          "public",
+          "internal",
+          "confidential",
+          "restricted"
+        ]
       },
       "CreateWorkspaceRequest": {
         "type": "object",
@@ -842,6 +903,57 @@
           }
         }
       },
+      "Environment": {
+        "type": "string",
+        "enum": [
+          "production",
+          "staging"
+        ]
+      },
+      "GithubActionsClaims": {
+        "type": "object",
+        "description": "Verified claims of a GitHub Actions OIDC ID token.",
+        "required": [
+          "repository",
+          "repository_id",
+          "repository_owner",
+          "repository_owner_id",
+          "sha",
+          "ref",
+          "event_name",
+          "workflow_ref",
+          "run_id"
+        ],
+        "properties": {
+          "event_name": {
+            "type": "string"
+          },
+          "ref": {
+            "type": "string"
+          },
+          "repository": {
+            "type": "string"
+          },
+          "repository_id": {
+            "type": "string"
+          },
+          "repository_owner": {
+            "type": "string"
+          },
+          "repository_owner_id": {
+            "type": "string"
+          },
+          "run_id": {
+            "type": "string"
+          },
+          "sha": {
+            "type": "string"
+          },
+          "workflow_ref": {
+            "type": "string"
+          }
+        }
+      },
       "HealthResponse": {
         "type": "object",
         "required": [
@@ -854,17 +966,6 @@
           },
           "service": {
             "type": "string"
-          }
-        }
-      },
-      "RelationshipWriteResponse": {
-        "type": "object",
-        "required": [
-          "created"
-        ],
-        "properties": {
-          "created": {
-            "type": "boolean"
           }
         }
       },
@@ -900,15 +1001,23 @@
         ],
         "properties": {
           "classification": {
-            "type": [
-              "string",
-              "null"
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Classification"
+              },
+              {
+                "type": "null"
+              }
             ]
           },
           "environment": {
-            "type": [
-              "string",
-              "null"
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Environment"
+              },
+              {
+                "type": "null"
+              }
             ]
           },
           "resource_id": {
@@ -1044,6 +1153,31 @@
           }
         }
       },
+      "WorkspaceAction": {
+        "type": "string",
+        "enum": [
+          "view",
+          "read",
+          "edit",
+          "write",
+          "run",
+          "manage_access",
+          "delete"
+        ]
+      },
+      "WorkspaceActionDecision": {
+        "type": "object",
+        "description": "Defines the outcome of a service-authenticated workspace action check.",
+        "required": [
+          "allow"
+        ],
+        "properties": {
+          "allow": {
+            "type": "boolean",
+            "description": "Whether the subject's membership grants the requested action."
+          }
+        }
+      },
       "WorkspaceMembership": {
         "type": "object",
         "required": [
@@ -1094,7 +1228,7 @@
     },
     {
       "name": "workspaces",
-      "description": "Persisted workspace metadata with OpenFGA-authoritative memberships"
+      "description": "Persisted workspace metadata and PostgreSQL-backed memberships"
     }
   ]
 }

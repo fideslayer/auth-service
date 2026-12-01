@@ -12,8 +12,6 @@ pub(crate) async fn list_workspaces(
 ) -> Result<Json<Vec<Workspace>>, ServiceError> {
     let mut principal = principal(&state, &headers).await?;
     crate::workspaces::ensure_workspace_membership::ensure_workspace_membership(
-        &state.client,
-        &state.settings,
         &state.workspace_repository,
         &mut principal,
     )

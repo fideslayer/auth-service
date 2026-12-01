@@ -45,12 +45,11 @@ pub(super) fn settings() -> Settings {
         management_audience: None,
         jwks_cache_ttl: Duration::from_secs(300),
         jwks_request_timeout: Duration::from_secs(5),
-        openfga_api_url: None,
-        openfga_store_id: None,
-        openfga_authorization_model_id: None,
+        github_oidc: crate::config::GithubOidcSettings::default(),
     }
 }
 
+#[allow(dead_code)]
 pub(super) fn request_with_service_key(mut request: Request<Body>) -> Request<Body> {
     request
         .headers_mut()
@@ -58,6 +57,7 @@ pub(super) fn request_with_service_key(mut request: Request<Body>) -> Request<Bo
     request
 }
 
+#[allow(dead_code)]
 pub(super) async fn response_body(response: axum::response::Response) -> Value {
     let body = to_bytes(response.into_body(), usize::MAX)
         .await
@@ -65,6 +65,7 @@ pub(super) async fn response_body(response: axum::response::Response) -> Value {
     serde_json::from_slice(&body).expect("JSON response")
 }
 
+#[allow(dead_code)]
 pub(super) fn authorize_body() -> Body {
     Body::from(
         json!({
@@ -114,7 +115,13 @@ pub(super) fn app_with_seeded_memberships(
             updated_at: now,
         });
     }
-    let _ = memberships; // Membership fixtures are owned by OpenFGA, not this repository.
+    for (workspace_id, user_id, role) in memberships {
+        repository.seed_membership(crate::workspaces::WorkspaceMembership {
+            workspace_id: (*workspace_id).into(),
+            user_id: (*user_id).into(),
+            role: *role,
+        });
+    }
     app_with_repository(repository)
 }
 
@@ -127,6 +134,7 @@ pub(super) fn app_with_repository(repository: Arc<InMemoryWorkspaceRepository>) 
     )
 }
 
+#[allow(dead_code)]
 pub(super) fn merge_object(target: &mut Value, overrides: Value) {
     if let (Some(target), Some(overrides)) = (target.as_object_mut(), overrides.as_object()) {
         for (key, value) in overrides {

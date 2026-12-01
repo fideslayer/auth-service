@@ -29,15 +29,17 @@ fn settings() -> Settings {
         management_audience: None,
         jwks_cache_ttl: StdDuration::from_secs(300),
         jwks_request_timeout: StdDuration::from_secs(5),
-        openfga_api_url: None,
-        openfga_store_id: None,
-        openfga_authorization_model_id: None,
+        github_oidc: crate::config::GithubOidcSettings::default(),
     }
 }
 
 fn jwt(audience: &str, lifetime: i64) -> String {
+    jwt_with_kid(audience, lifetime, KID)
+}
+
+fn jwt_with_kid(audience: &str, lifetime: i64, kid: &str) -> String {
     let mut header = Header::new(Algorithm::HS256);
-    header.kid = Some(KID.to_string());
+    header.kid = Some(kid.to_string());
     encode(
         &header,
         &json!({
@@ -75,6 +77,30 @@ async fn verified_token_projects_principal() {
 }
 
 #[tokio::test]
+async fn verified_token_defaults_omitted_optional_claims() {
+    let mut headers = HeaderMap::new();
+    headers.insert(
+        "authorization",
+        format!("Bearer {}", jwt(AUDIENCE, 300)).parse().unwrap(),
+    );
+    let principal = verify_bearer(
+        &headers,
+        &reqwest::Client::new(),
+        &settings(),
+        &JwksCache::default(),
+    )
+    .await
+    .expect("verified token");
+
+    assert!(principal.scopes.is_empty());
+    assert!(!principal.mfa_verified);
+    assert!(principal.department.is_none());
+    assert!(principal.plan.is_none());
+    assert!(principal.clearance.is_none());
+    assert_eq!(principal.account_status, AccountStatus::Active);
+}
+
+#[tokio::test]
 async fn configured_mcp_audience_is_accepted() {
     let mut headers = HeaderMap::new();
     headers.insert(
@@ -94,20 +120,22 @@ async fn configured_mcp_audience_is_accepted() {
 }
 
 #[tokio::test]
-async fn invalid_token_is_rejected() {
-    let mut headers = HeaderMap::new();
-    headers.insert(
-        "authorization",
-        format!("Bearer {}", jwt("wrong-api", 300)).parse().unwrap(),
-    );
-    assert!(matches!(
-        verify_bearer(
-            &headers,
-            &reqwest::Client::new(),
-            &settings(),
-            &JwksCache::default(),
-        )
-        .await,
-        Err(ServiceError::Unauthorized)
-    ));
+async fn tokens_with_unknown_key_id_or_wrong_audience_are_rejected() {
+    for token in [
+        jwt_with_kid(AUDIENCE, 300, "unknown-key-id"),
+        jwt("wrong-api", 300),
+    ] {
+        let mut headers = HeaderMap::new();
+        headers.insert("authorization", format!("Bearer {token}").parse().unwrap());
+        assert!(matches!(
+            verify_bearer(
+                &headers,
+                &reqwest::Client::new(),
+                &settings(),
+                &JwksCache::default()
+            )
+            .await,
+            Err(ServiceError::Unauthorized)
+        ));
+    }
 }

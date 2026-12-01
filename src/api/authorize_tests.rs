@@ -121,19 +121,29 @@ async fn authorize_endpoint_returns_expected_abac_denials() {
 #[tokio::test]
 async fn authorize_endpoint_rejects_malformed_json_and_missing_resource_fields() {
     let requests = [
-        (Body::from("{not-json"), StatusCode::BAD_REQUEST),
+        ("{not-json", StatusCode::BAD_REQUEST),
         (
-            Body::from(json!({"action": "run", "resource": {"resource_type": "flow"}}).to_string()),
+            r#"{"action":"run","resource":{"resource_type":"flow"}}"#,
+            StatusCode::UNPROCESSABLE_ENTITY,
+        ),
+        (
+            r#"{"action":"arbitrary_relation","resource":{"resource_type":"flow","resource_id":"flow_1","workspace_id":"workspace_1"}}"#,
+            StatusCode::UNPROCESSABLE_ENTITY,
+        ),
+        (
+            r#"{"action":"run","resource":{"resource_type":"flow","resource_id":"flow_1","workspace_id":"workspace_1","environment":"preview"}}"#,
             StatusCode::UNPROCESSABLE_ENTITY,
         ),
     ];
 
     for (body, expected_status) in requests {
-        let request = Request::post("/v1/authorize")
-            .header("x-auth-service-key", SERVICE_KEY)
-            .header("content-type", "application/json")
-            .body(body)
-            .unwrap();
+        let request = request_with_service_key(
+            Request::post("/v1/authorize")
+                .header("authorization", format!("Bearer {}", token(valid_claims())))
+                .header("content-type", "application/json")
+                .body(Body::from(body))
+                .unwrap(),
+        );
         let response = app().oneshot(request).await.unwrap();
         assert_eq!(response.status(), expected_status);
     }
