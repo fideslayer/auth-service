@@ -4,6 +4,10 @@ use super::error::ServiceError;
 
 async fn error_response(error: ServiceError) -> (axum::http::StatusCode, serde_json::Value) {
     let response = error.into_response();
+    assert_eq!(
+        response.headers().get(axum::http::header::CONTENT_TYPE),
+        Some(&axum::http::HeaderValue::from_static("application/json"))
+    );
     let status = response.status();
     let body = to_bytes(response.into_body(), usize::MAX).await.unwrap();
     (status, serde_json::from_slice(&body).unwrap())
