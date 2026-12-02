@@ -32,25 +32,39 @@ async fn health_endpoint_rejects_wrong_method() {
 }
 
 #[tokio::test]
-async fn private_endpoints_reject_wrong_method() {
-    for path in ["/v1/verify", "/v1/authorize", "/v1/account"] {
-        let response = app()
-            .oneshot(Request::get(path).body(Body::empty()).unwrap())
-            .await
-            .unwrap();
-        assert_eq!(
-            response.status(),
-            StatusCode::METHOD_NOT_ALLOWED,
-            "path: {path}"
-        );
-    }
-
-    for method in ["POST", "PATCH", "DELETE"] {
+async fn private_endpoints_reject_wrong_methods() {
+    for (method, path) in [
+        ("GET", "/v1/verify"),
+        ("GET", "/v1/authorize"),
+        ("GET", "/v1/account"),
+        ("POST", "/v1/me/custom-agent/capabilities"),
+        ("PATCH", "/v1/me/custom-agent/capabilities"),
+        ("DELETE", "/v1/me/custom-agent/capabilities"),
+        ("DELETE", "/v1/workspaces"),
+        (
+            "POST",
+            "/v1/workspaces/00000000-0000-0000-0000-000000000000",
+        ),
+        ("GET", "/v1/workspaces/default"),
+        (
+            "GET",
+            "/v1/workspaces/00000000-0000-0000-0000-000000000000/archive",
+        ),
+        (
+            "DELETE",
+            "/v1/workspaces/00000000-0000-0000-0000-000000000000/memberships",
+        ),
+        (
+            "POST",
+            "/v1/workspaces/00000000-0000-0000-0000-000000000000/memberships/user_123",
+        ),
+        ("GET", "/v1/service/workspace-actions/check"),
+    ] {
         let response = app()
             .oneshot(
                 Request::builder()
                     .method(method)
-                    .uri("/v1/me/custom-agent/capabilities")
+                    .uri(path)
                     .body(Body::empty())
                     .unwrap(),
             )
@@ -59,7 +73,7 @@ async fn private_endpoints_reject_wrong_method() {
         assert_eq!(
             response.status(),
             StatusCode::METHOD_NOT_ALLOWED,
-            "method: {method}"
+            "method: {method}, path: {path}"
         );
     }
 }

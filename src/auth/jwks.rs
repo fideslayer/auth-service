@@ -1,9 +1,12 @@
 use std::{
     sync::{Arc, RwLock},
-    time::Instant,
+    time::{Duration, Instant},
 };
 
-use jsonwebtoken::jwk::{Jwk, JwkSet};
+use jsonwebtoken::{
+    jwk::{Jwk, JwkSet},
+    DecodingKey,
+};
 
 use crate::{config::Settings, error::ServiceError};
 
@@ -17,37 +20,59 @@ struct CachedJwks {
     value: JwkSet,
 }
 
+/// Where one issuer's signing keys come from.
+pub(crate) struct JwksSource<'a> {
+    pub(crate) url: &'a str,
+    pub(crate) json: Option<&'a str>,
+    pub(crate) cache_ttl: Duration,
+    pub(crate) request_timeout: Duration,
+}
+
+pub(crate) fn auth0_source(settings: &Settings) -> JwksSource<'_> {
+    JwksSource {
+        url: &settings.jwks_url,
+        json: settings.jwks_json.as_deref(),
+        cache_ttl: settings.jwks_cache_ttl,
+        request_timeout: settings.jwks_request_timeout,
+    }
+}
+
+pub(crate) fn github_source(settings: &Settings) -> JwksSource<'_> {
+    JwksSource {
+        url: &settings.github_oidc.jwks_url,
+        json: settings.github_oidc.jwks_json.as_deref(),
+        cache_ttl: settings.jwks_cache_ttl,
+        request_timeout: settings.jwks_request_timeout,
+    }
+}
+
 pub(crate) async fn load_jwks(
     client: &reqwest::Client,
-    settings: &Settings,
+    source: &JwksSource<'_>,
     cache: &JwksCache,
     force_refresh: bool,
 ) -> Result<JwkSet, ServiceError> {
-    if let Some(jwks_json) = settings
-        .jwks_json
-        .as_ref()
-        .filter(|value| !value.trim().is_empty())
-    {
+    if let Some(jwks_json) = source.json.filter(|value| !value.trim().is_empty()) {
         return serde_json::from_str(jwks_json).map_err(ServiceError::from);
     }
-    if settings.jwks_url.trim().is_empty() {
+    if source.url.trim().is_empty() {
         return Err(ServiceError::Configuration(
-            "AUTH0_JWKS_URL is required".to_string(),
+            "JWKS URL is required".to_string(),
         ));
     }
     if !force_refresh {
         if let Ok(guard) = cache.value.read() {
             if let Some(cached) = guard
                 .as_ref()
-                .filter(|entry| entry.loaded_at.elapsed() < settings.jwks_cache_ttl)
+                .filter(|entry| entry.loaded_at.elapsed() < source.cache_ttl)
             {
                 return Ok(cached.value.clone());
             }
         }
     }
     client
-        .get(&settings.jwks_url)
-        .timeout(settings.jwks_request_timeout)
+        .get(source.url)
+        .timeout(source.request_timeout)
         .send()
         .await?
         .error_for_status()?
@@ -64,7 +89,28 @@ pub(crate) async fn load_jwks(
         .map_err(ServiceError::from)
 }
 
-pub(super) fn jwk_by_key_id<'jwks>(jwks: &'jwks JwkSet, kid: &str) -> Option<&'jwks Jwk> {
+/// Returns the signing key for `kid`, refetching the JWKS once on a miss.
+pub(crate) async fn decoding_key_for_kid(
+    client: &reqwest::Client,
+    source: &JwksSource<'_>,
+    cache: &JwksCache,
+    kid: &str,
+) -> Result<DecodingKey, ServiceError> {
+    let jwks = load_jwks(client, source, cache, false).await?;
+    let jwk = match jwk_by_key_id(&jwks, kid) {
+        Some(jwk) => jwk.clone(),
+        None if source.json.is_none() => {
+            let refreshed = load_jwks(client, source, cache, true).await?;
+            jwk_by_key_id(&refreshed, kid)
+                .ok_or(ServiceError::Unauthorized)?
+                .clone()
+        }
+        None => return Err(ServiceError::Unauthorized),
+    };
+    DecodingKey::from_jwk(&jwk).map_err(|_| ServiceError::Unauthorized)
+}
+
+fn jwk_by_key_id<'jwks>(jwks: &'jwks JwkSet, kid: &str) -> Option<&'jwks Jwk> {
     jwks.keys
         .iter()
         .find(|jwk| jwk.common.key_id.as_deref() == Some(kid))
