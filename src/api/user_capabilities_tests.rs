@@ -90,6 +90,23 @@ async fn custom_agent_capability_profile_rejects_unsupported_and_duplicate_capab
 }
 
 #[tokio::test]
+async fn custom_agent_capability_profile_rejects_requests_missing_requested_capabilities() {
+    let missing_field = Request::put("/v1/me/custom-agent/capabilities")
+        .header("authorization", format!("Bearer {}", token(valid_claims())))
+        .header("content-type", "application/json")
+        .body(Body::from(json!({}).to_string()))
+        .expect("request");
+    assert_eq!(
+        app()
+            .oneshot(missing_field)
+            .await
+            .expect("response")
+            .status(),
+        StatusCode::UNPROCESSABLE_ENTITY
+    );
+}
+
+#[tokio::test]
 async fn custom_agent_capability_profile_rejects_unauthenticated_requests() {
     for method in ["GET", "PUT"] {
         let mut builder = Request::builder()

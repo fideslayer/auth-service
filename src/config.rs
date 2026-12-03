@@ -6,6 +6,10 @@ use crate::error::ServiceError;
 
 #[path = "config/env.rs"]
 mod env;
+#[path = "config/github_oidc.rs"]
+mod github_oidc;
+
+pub use github_oidc::GithubOidcSettings;
 
 use env::{audiences_from_env, duration_from_env, env_first, env_or, require_env, require_setting};
 
@@ -24,6 +28,7 @@ pub struct Settings {
     pub management_audience: Option<String>,
     pub jwks_cache_ttl: Duration,
     pub jwks_request_timeout: Duration,
+    pub github_oidc: GithubOidcSettings,
 }
 
 impl Settings {
@@ -42,6 +47,7 @@ impl Settings {
             management_audience: env_first(&["AUTH0_MANAGEMENT_AUDIENCE"]),
             jwks_cache_ttl: duration_from_env("AUTH0_JWKS_CACHE_TTL_SECONDS", 300)?,
             jwks_request_timeout: duration_from_env("AUTH0_JWKS_REQUEST_TIMEOUT_SECONDS", 5)?,
+            github_oidc: GithubOidcSettings::from_env(),
         };
         settings.validate_for_startup()?;
         Ok(settings)
@@ -62,6 +68,9 @@ impl Settings {
             .is_none_or(|value| value.trim().is_empty())
         {
             require_setting("AUTH0_JWKS_URL", &self.jwks_url)?;
+        }
+        if self.github_oidc.jwks_json.is_none() {
+            require_setting("GITHUB_OIDC_JWKS_URL", &self.github_oidc.jwks_url)?;
         }
         if self.algorithm != "RS256" {
             return Err(ServiceError::Configuration(
