@@ -1,0 +1,15 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/tupe12334/linecheck/main/schema/linecheck.schema.json
+
+rules:
+  - pattern: "src/**/*.rs"
+    warn: 130
+    error: 150
+    error_message: "Split this module by responsibility before merging"
+  - pattern: "**/*"
+    warn: 200
+    error: 400
+
+exclude:
+  - "target/**"
+  - "Cargo.lock"
+  - "openapi.json"

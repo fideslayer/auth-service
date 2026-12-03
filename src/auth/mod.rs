@@ -1,9 +1,11 @@
 mod account_status;
+mod github_oidc;
 mod jwks;
 mod principal;
 mod verify;
 
 pub use account_status::AccountStatus;
+pub use github_oidc::{verify_github_actions_token, GithubActionsClaims};
 pub(crate) use jwks::JwksCache;
 pub use principal::{AuthenticatedPrincipal, Clearance};
 pub use verify::{require_service_key, verify_bearer};
@@ -35,3 +37,7 @@ mod scope_tests;
 #[cfg(test)]
 #[path = "workspace_ids_tests.rs"]
 mod workspace_ids_tests;
+
+#[cfg(test)]
+#[path = "github_oidc_tests.rs"]
+pub(crate) mod github_oidc_tests;
