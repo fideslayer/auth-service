@@ -1,0 +1,61 @@
+use axum::{body::Body, http::Request, http::StatusCode, routing::get, Router};
+use opentelemetry::{trace::Status, trace::TracerProvider as _, Value};
+use opentelemetry_sdk::trace::{InMemorySpanExporter, SdkTracerProvider, SpanData};
+use tower::ServiceExt;
+use tower_http::trace::TraceLayer;
+use tracing_subscriber::layer::SubscriberExt;
+
+use super::telemetry::{record_response, request_span};
+
+async fn exported_request_span(path: &str) -> SpanData {
+    let exporter = InMemorySpanExporter::default();
+    let provider = SdkTracerProvider::builder()
+        .with_simple_exporter(exporter.clone())
+        .build();
+    let subscriber = tracing_subscriber::registry()
+        .with(tracing_opentelemetry::layer().with_tracer(provider.tracer("test")));
+    let _guard = tracing::subscriber::set_default(subscriber);
+    let app = Router::new()
+        .route("/ok", get(|| async { StatusCode::OK }))
+        .route("/fail", get(|| async { StatusCode::INTERNAL_SERVER_ERROR }))
+        .layer(
+            TraceLayer::new_for_http()
+                .make_span_with(request_span)
+                .on_response(record_response),
+        );
+    app.oneshot(Request::get(path).body(Body::empty()).unwrap())
+        .await
+        .unwrap();
+    provider.force_flush().unwrap();
+    let mut spans = exporter.get_finished_spans().unwrap();
+    assert_eq!(spans.len(), 1);
+    spans.remove(0)
+}
+
+fn attribute(span: &SpanData, key: &str) -> Option<Value> {
+    span.attributes
+        .iter()
+        .find(|kv| kv.key.as_str() == key)
+        .map(|kv| kv.value.clone())
+}
+
+#[tokio::test]
+async fn server_error_marks_request_span_as_error() {
+    let span = exported_request_span("/fail").await;
+    assert!(matches!(span.status, Status::Error { .. }));
+    assert_eq!(
+        attribute(&span, "http.response.status_code"),
+        Some(Value::I64(500))
+    );
+    assert_eq!(attribute(&span, "http.route"), Some(Value::from("/fail")));
+}
+
+#[tokio::test]
+async fn success_leaves_request_span_status_unset() {
+    let span = exported_request_span("/ok").await;
+    assert_eq!(span.status, Status::Unset);
+    assert_eq!(
+        attribute(&span, "http.response.status_code"),
+        Some(Value::I64(200))
+    );
+}
