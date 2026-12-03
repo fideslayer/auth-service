@@ -75,3 +75,12 @@ async fn database_errors_are_redacted_from_public_responses() {
     assert_eq!(status, axum::http::StatusCode::INTERNAL_SERVER_ERROR);
     assert_eq!(body, serde_json::json!({"error": "internal server error"}));
 }
+
+#[tokio::test]
+async fn migration_errors_are_redacted_from_public_responses() {
+    let error = sqlx::migrate::MigrateError::VersionMissing(42);
+    let (status, body) = error_response(ServiceError::Migration(error)).await;
+
+    assert_eq!(status, axum::http::StatusCode::INTERNAL_SERVER_ERROR);
+    assert_eq!(body, serde_json::json!({"error": "internal server error"}));
+}
