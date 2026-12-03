@@ -16,6 +16,9 @@ missing_crate_level_docs = "deny"
 
 [lints.clippy]
 missing_errors_doc = "deny"
+# Require a trailing `;` on the last statement of a `()`-returning block, so a
+# block that only runs statements never looks like it yields a value.
+semicolon_if_nothing_returned = "deny"
 
 [dependencies]
 async-trait = "0.1"
