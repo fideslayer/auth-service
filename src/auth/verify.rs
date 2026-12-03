@@ -1,9 +1,12 @@
 use axum::http::{header, HeaderMap};
-use jsonwebtoken::{decode, decode_header, DecodingKey, Validation};
+use jsonwebtoken::{decode, decode_header, Validation};
 use serde::Deserialize;
 use subtle::ConstantTimeEq;
 
-use super::{jwks::jwk_by_key_id, jwks::load_jwks, AuthenticatedPrincipal, JwksCache};
+use super::{
+    jwks::{auth0_source, decoding_key_for_kid},
+    AccountStatus, AuthenticatedPrincipal, Clearance, JwksCache,
+};
 use crate::{config::Settings, error::ServiceError};
 
 #[derive(Debug, Deserialize)]
@@ -21,9 +24,9 @@ struct JwtClaims {
     #[serde(default, rename = "https://fideslayer.com/plan")]
     plan: Option<String>,
     #[serde(default, rename = "https://fideslayer.com/clearance")]
-    clearance: Option<String>,
+    clearance: Option<Clearance>,
     #[serde(default, rename = "https://fideslayer.com/account_status")]
-    account_status: Option<String>,
+    account_status: AccountStatus,
     #[serde(default, rename = "https://fideslayer.com/mfa_verified")]
     mfa_verified: bool,
 }
@@ -61,18 +64,7 @@ pub async fn verify_bearer(
         return Err(ServiceError::Unauthorized);
     }
     let kid = token_header.kid.ok_or(ServiceError::Unauthorized)?;
-    let jwks = load_jwks(client, settings, cache, false).await?;
-    let jwk = match jwk_by_key_id(&jwks, &kid) {
-        Some(jwk) => jwk.clone(),
-        None if settings.jwks_json.is_none() => {
-            let refreshed = load_jwks(client, settings, cache, true).await?;
-            jwk_by_key_id(&refreshed, &kid)
-                .ok_or(ServiceError::Unauthorized)?
-                .clone()
-        }
-        None => return Err(ServiceError::Unauthorized),
-    };
-    let key = DecodingKey::from_jwk(&jwk).map_err(|_| ServiceError::Unauthorized)?;
+    let key = decoding_key_for_kid(client, &auth0_source(settings), cache, &kid).await?;
     let mut validation = Validation::new(algorithm);
     validation.set_required_spec_claims(&["exp", "iss", "aud", "sub"]);
     validation.validate_nbf = true;
@@ -105,7 +97,7 @@ pub async fn verify_bearer(
     })
 }
 
-fn bearer_token(headers: &HeaderMap) -> Result<&str, ServiceError> {
+pub(super) fn bearer_token(headers: &HeaderMap) -> Result<&str, ServiceError> {
     let value = headers
         .get(header::AUTHORIZATION)
         .and_then(|header_value| header_value.to_str().ok())
@@ -117,3 +109,7 @@ fn bearer_token(headers: &HeaderMap) -> Result<&str, ServiceError> {
         .filter(|token| !token.is_empty())
         .ok_or(ServiceError::Unauthorized)
 }
+
+#[cfg(test)]
+#[path = "verify_tests.rs"]
+mod tests;

@@ -1,5 +1,5 @@
 use super::{
-    account, authorize, health, relationships, user_capabilities, verify_controller, workspaces,
+    account, authorize, github_actions, health, user_capabilities, verify_controller, workspaces,
 };
 use crate::{
     auth, authorization,
@@ -13,7 +13,7 @@ use utoipa::{
 use utoipa_swagger_ui::SwaggerUi;
 
 #[derive(OpenApi)]
-#[openapi(paths(health::health,verify_controller::verify,authorize::authorize,relationships::create_owner_relationship,user_capabilities::get_profile,user_capabilities::replace_profile,workspaces::list_workspaces,workspaces::get_workspace,workspaces::create_workspace,workspaces::update_workspace,workspaces::archive_workspace,workspaces::provision_default_workspace,workspaces::list_memberships,workspaces::create_membership,workspaces::update_membership,workspaces::delete_membership,account::delete_account),components(schemas(health::HealthResponse,auth::AuthenticatedPrincipal,authorization::AuthorizationRequest,authorization::AuthorizationDecision,authorization::ResourceAttributes,authorization::RequestContext,UserCapabilityProfile,user_capabilities::ReplaceUserCapabilityProfileRequest,Workspace,WorkspaceMembership,WorkspaceRole,workspaces::CreateWorkspaceRequest,workspaces::UpdateWorkspaceRequest,workspaces::UpsertMembershipRequest,workspaces::DefaultWorkspaceResponse)),tags((name="auth",description="FidesLayer identity verification API"),(name="custom agent",description="Authenticated user Custom Agent capability profiles"),(name="workspaces",description="Persisted workspace metadata with OpenFGA-authoritative memberships")))]
+#[openapi(paths(health::health,verify_controller::verify,github_actions::verify_github_actions,authorize::authorize,user_capabilities::get_profile,user_capabilities::replace_profile,workspaces::list_workspaces,workspaces::get_workspace,workspaces::create_workspace,workspaces::update_workspace,workspaces::archive_workspace,workspaces::provision_default_workspace,workspaces::list_memberships,workspaces::create_membership,workspaces::update_membership,workspaces::delete_membership,workspaces::check_workspace_action,account::delete_account),components(schemas(health::HealthResponse,auth::AuthenticatedPrincipal,auth::GithubActionsClaims,auth::AccountStatus,authorization::AuthorizationRequest,authorization::AuthorizationDecision,authorization::ResourceAttributes,authorization::RequestContext,UserCapabilityProfile,user_capabilities::ReplaceUserCapabilityProfileRequest,Workspace,WorkspaceMembership,WorkspaceRole,workspaces::CreateWorkspaceRequest,workspaces::UpdateWorkspaceRequest,workspaces::UpsertMembershipRequest,workspaces::DefaultWorkspaceResponse,workspaces::CheckWorkspaceActionRequest,workspaces::WorkspaceActionDecision,authorization::WorkspaceAction)),tags((name="auth",description="FidesLayer identity verification API"),(name="custom agent",description="Authenticated user Custom Agent capability profiles"),(name="workspaces",description="Persisted workspace metadata and PostgreSQL-backed memberships")))]
 pub(crate) struct ApiDoc;
 impl ApiDoc {
     pub(crate) fn document() -> utoipa::openapi::OpenApi {

@@ -1,0 +1,24 @@
+name: linecheck
+
+on:
+  push:
+    branches: [develop]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: linecheck-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    name: Enforce per-file line limits
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: Install linecheck
+        run: cargo install linecheck --version 1.2.1 --locked
+      - name: Run linecheck
+        run: linecheck .

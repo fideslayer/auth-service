@@ -12,6 +12,7 @@ pub(crate) struct AppState {
     pub(crate) settings: Arc<Settings>,
     pub(crate) client: Client,
     pub(crate) cache: auth::JwksCache,
+    pub(crate) github_cache: auth::JwksCache,
     pub(crate) workspace_repository: DynWorkspaceRepository,
     pub(crate) user_capability_repository: DynUserCapabilityRepository,
 }

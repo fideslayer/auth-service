@@ -4,7 +4,10 @@ use async_trait::async_trait;
 
 use crate::error::ServiceError;
 
-use super::{CreateWorkspaceInput, ProvisionedWorkspace, UpdateWorkspaceInput, Workspace};
+use super::{
+    CreateWorkspaceInput, ProvisionedWorkspace, UpdateWorkspaceInput, Workspace,
+    WorkspaceMembership, WorkspaceRole,
+};
 
 #[async_trait]
 pub trait WorkspaceRepository: Send + Sync {
@@ -13,6 +16,31 @@ pub trait WorkspaceRepository: Send + Sync {
         &self,
         workspace_ids: &[String],
     ) -> Result<Vec<Workspace>, ServiceError>;
+    async fn list_user_workspaces(&self, user_id: &str) -> Result<Vec<Workspace>, ServiceError>;
+    async fn get_membership(
+        &self,
+        workspace_id: &str,
+        user_id: &str,
+    ) -> Result<Option<WorkspaceMembership>, ServiceError>;
+    async fn list_memberships(
+        &self,
+        workspace_id: &str,
+    ) -> Result<Vec<WorkspaceMembership>, ServiceError>;
+    async fn upsert_membership(
+        &self,
+        membership: WorkspaceMembership,
+    ) -> Result<WorkspaceMembership, ServiceError>;
+    async fn update_membership(
+        &self,
+        workspace_id: &str,
+        user_id: &str,
+        role: WorkspaceRole,
+    ) -> Result<Option<WorkspaceMembership>, ServiceError>;
+    async fn delete_membership(
+        &self,
+        workspace_id: &str,
+        user_id: &str,
+    ) -> Result<Option<WorkspaceMembership>, ServiceError>;
     async fn create_workspace(
         &self,
         input: CreateWorkspaceInput,

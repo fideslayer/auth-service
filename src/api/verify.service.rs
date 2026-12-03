@@ -10,25 +10,18 @@ pub(crate) async fn verify(
     auth::require_service_key(headers, &state.settings)?;
     let mut principal = state.authenticate(headers).await?;
     crate::workspaces::ensure_workspace_membership::ensure_workspace_membership(
-        &state.client,
-        &state.settings,
         &state.workspace_repository,
         &mut principal,
     )
     .await?;
-    let profile = state
-        .user_capability_repository
-        .get_profile(&principal.user_id)
-        .await?;
-    principal.requested_capabilities = profile
-        .requested_capabilities
-        .iter()
-        .map(|capability| capability.as_str().to_string())
-        .collect();
-    principal.effective_capabilities = profile.effective_for_scopes(&principal.scopes);
+    principal.effective_capabilities = super::verify_capabilities::derive_mcp_capabilities(
+        &state.workspace_repository,
+        &principal,
+    )
+    .await?;
     principal.can_request_write = principal
-        .scopes
+        .effective_capabilities
         .iter()
-        .any(|scope| scope == "fideslayer:write");
+        .any(|capability| capability == "write");
     Ok(principal)
 }
