@@ -1,0 +1,101 @@
+name: Production image
+
+# main is the production branch. Each push copies the image that the develop
+# commit already built for staging into the production registry, by digest.
+# Nothing is rebuilt, so production runs the exact bytes staging proved.
+
+# GitHub Actions only copies images here; it does not run tests or lints.
+# Those run locally in the pre-push hook before code reaches GitHub.
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+  packages: read
+  statuses: write
+
+concurrency:
+  group: production-image
+  cancel-in-progress: false
+
+env:
+  REGISTRY: us-east4-docker.pkg.dev/fideslayer-production/fideslayer
+  IMAGE: auth-service
+
+jobs:
+  copy:
+    name: Copy the staging-proven image to production
+    runs-on: ubuntu-latest
+    steps:
+      - name: Find the develop commit
+        id: develop
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          read -r tree parents last < <(gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA" --jq '[.commit.tree.sha, (.parents|length), .parents[-1].sha] | @tsv')
+          if [ "$parents" -eq 2 ]; then commit="$last"; else commit="$GITHUB_SHA"; fi
+          develop_tree=$(gh api "repos/$GITHUB_REPOSITORY/commits/$commit" --jq .commit.tree.sha)
+          if [ "$develop_tree" != "$tree" ]; then
+            echo "::error::Develop commit $commit has tree $develop_tree, main has $tree. Merge main into develop first."
+            exit 1
+          fi
+          echo "commit=$commit" >> "$GITHUB_OUTPUT"
+
+      - name: Log in to GitHub Container Registry
+        run: echo "$GH_TOKEN" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+        env:
+          GH_TOKEN: ${{ github.token }}
+
+      - uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093 # v3
+        with:
+          workload_identity_provider: projects/255157723255/locations/global/workloadIdentityPools/github/providers/github
+
+      - uses: google-github-actions/setup-gcloud@aa5489c8933f4cc7a4f7d45035b3b1440c9c10db # v3
+
+      - name: Configure Docker for the production registry
+        run: gcloud auth configure-docker us-east4-docker.pkg.dev --quiet
+
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4
+
+      - name: Copy by digest
+        id: copy
+        env:
+          COMMIT: ${{ steps.develop.outputs.commit }}
+        run: |
+          set -euo pipefail
+          if ! manifest=$(docker buildx imagetools inspect "ghcr.io/fideslayer/$IMAGE:$COMMIT" --format '{{json .Manifest}}'); then
+            echo "::error::No staging image for $COMMIT in ghcr.io/fideslayer/$IMAGE"
+            exit 1
+          fi
+          src=$(jq -r .digest <<<"$manifest")
+          docker buildx imagetools create --tag "$REGISTRY/$IMAGE:$GITHUB_SHA" "ghcr.io/fideslayer/$IMAGE@$src"
+          dst=$(docker buildx imagetools inspect "$REGISTRY/$IMAGE:$GITHUB_SHA" --format '{{json .Manifest}}' | jq -r .digest)
+          if [ "$dst" != "$src" ]; then
+            echo "::error::Production digest $dst differs from staging digest $src"
+            exit 1
+          fi
+          echo "digest=$src" >> "$GITHUB_OUTPUT"
+
+      - name: Record the production digest
+        env:
+          GH_TOKEN: ${{ github.token }}
+          COMMIT: ${{ steps.develop.outputs.commit }}
+          DIGEST: ${{ steps.copy.outputs.digest }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          set -euo pipefail
+          {
+            echo "### Production image"
+            echo "- Develop commit: \`$COMMIT\`"
+            echo "- Production image: \`$REGISTRY/$IMAGE@$DIGEST\`"
+          } >> "$GITHUB_STEP_SUMMARY"
+          gh api "repos/$GITHUB_REPOSITORY/statuses/$GITHUB_SHA" \
+            -f state=success \
+            -f context=production-image \
+            -f "description=$DIGEST" \
+            -f "target_url=$RUN_URL"
