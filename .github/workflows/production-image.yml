@@ -3,6 +3,8 @@ name: Production image
 # main is the production branch. Each push copies the image that the develop
 # commit already built for staging into the production registry, by digest.
 # Nothing is rebuilt, so production runs the exact bytes staging proved.
+# Promote develop to main with a merge commit (or a fast-forward), never a
+# squash: the copy needs the develop commit that main's tree comes from.
 
 # GitHub Actions only copies images here; it does not run tests or lints.
 # Those run locally in the pre-push hook before code reaches GitHub.
@@ -13,11 +15,15 @@ on:
   workflow_dispatch:
 
 permissions:
+  actions: read
   contents: read
   id-token: write
   packages: read
   statuses: write
 
+# GitHub keeps one pending run per group, so a quick second push to main can
+# skip a middle commit. That commit then has no production image and no
+# status; the promotion program waits for the status and fails without it.
 concurrency:
   group: production-image
   cancel-in-progress: false
@@ -37,14 +43,50 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          read -r tree parents last < <(gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA" --jq '[.commit.tree.sha, (.parents|length), .parents[-1].sha] | @tsv')
-          if [ "$parents" -eq 2 ]; then commit="$last"; else commit="$GITHUB_SHA"; fi
-          develop_tree=$(gh api "repos/$GITHUB_REPOSITORY/commits/$commit" --jq .commit.tree.sha)
+          main="$(gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA")"
+          tree="$(jq -r .commit.tree.sha <<<"$main")"
+          # A fast-forward puts a develop commit on main as it is; a merge
+          # commit brings develop in as its second parent.
+          on_develop="$(gh api "repos/$GITHUB_REPOSITORY/compare/develop...$GITHUB_SHA" --jq .status)"
+          if [ "$on_develop" = identical ] || [ "$on_develop" = behind ]; then
+            commit="$GITHUB_SHA"
+          elif [ "$(jq '.parents | length' <<<"$main")" -eq 2 ]; then
+            commit="$(jq -r '.parents[1].sha' <<<"$main")"
+          else
+            echo "::error::$GITHUB_SHA is neither on develop nor a merge of develop."
+            exit 1
+          fi
+          develop_tree="$(gh api "repos/$GITHUB_REPOSITORY/commits/$commit" --jq .commit.tree.sha)"
           if [ "$develop_tree" != "$tree" ]; then
             echo "::error::Develop commit $commit has tree $develop_tree, main has $tree. Merge main into develop first."
             exit 1
           fi
           echo "commit=$commit" >> "$GITHUB_OUTPUT"
+
+      # The trusted digest comes from the staging-image run of that commit on
+      # a develop push: GitHub sets the run's branch, event and workflow path,
+      # and only that run can hold its artifact. The GHCR tag is never trusted.
+      - name: Read the staging digest
+        id: staging
+        env:
+          GH_TOKEN: ${{ github.token }}
+          COMMIT: ${{ steps.develop.outputs.commit }}
+        run: |
+          set -euo pipefail
+          run_id="$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/staging-image.yml/runs?head_sha=$COMMIT&branch=develop&event=push&status=success" \
+            --jq '[.workflow_runs[] | select(.path == ".github/workflows/staging-image.yml")][0].id // empty')"
+          if [ -z "$run_id" ]; then
+            echo "::error::No successful develop staging-image run for $COMMIT"
+            exit 1
+          fi
+          gh run download "$run_id" --repo "$GITHUB_REPOSITORY" --name staging-digest --dir "$RUNNER_TEMP/staging"
+          digest="$(tr -d '[:space:]' < "$RUNNER_TEMP/staging/staging-digest.txt")"
+          if ! [[ "$digest" =~ ^sha256:[0-9a-f]{64}$ ]]; then
+            echo "::error::Staging run $run_id recorded no valid digest"
+            exit 1
+          fi
+          echo "digest=$digest" >> "$GITHUB_OUTPUT"
+          echo "run_id=$run_id" >> "$GITHUB_OUTPUT"
 
       - name: Log in to GitHub Container Registry
         run: echo "$GH_TOKEN" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
@@ -62,40 +104,36 @@ jobs:
 
       - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4
 
+      # Copy by the trusted digest: a digest names exact bytes, so a moved tag
+      # cannot change what is copied. One source keeps the digest unchanged.
       - name: Copy by digest
-        id: copy
         env:
-          COMMIT: ${{ steps.develop.outputs.commit }}
+          DIGEST: ${{ steps.staging.outputs.digest }}
         run: |
           set -euo pipefail
-          if ! manifest=$(docker buildx imagetools inspect "ghcr.io/fideslayer/$IMAGE-staging:$COMMIT" --format '{{json .Manifest}}'); then
-            echo "::error::No staging image for $COMMIT in ghcr.io/fideslayer/$IMAGE-staging"
+          docker buildx imagetools create --tag "$REGISTRY/$IMAGE:$GITHUB_SHA" "ghcr.io/fideslayer/$IMAGE-staging@$DIGEST"
+          dst="$(docker buildx imagetools inspect "$REGISTRY/$IMAGE:$GITHUB_SHA" --format '{{json .Manifest}}' | jq -r .digest)"
+          if [ "$dst" != "$DIGEST" ]; then
+            echo "::error::Production digest $dst differs from staging digest $DIGEST"
             exit 1
           fi
-          src=$(jq -r .digest <<<"$manifest")
-          docker buildx imagetools create --tag "$REGISTRY/$IMAGE:$GITHUB_SHA" "ghcr.io/fideslayer/$IMAGE-staging@$src"
-          dst=$(docker buildx imagetools inspect "$REGISTRY/$IMAGE:$GITHUB_SHA" --format '{{json .Manifest}}' | jq -r .digest)
-          if [ "$dst" != "$src" ]; then
-            echo "::error::Production digest $dst differs from staging digest $src"
-            exit 1
-          fi
-          echo "digest=$src" >> "$GITHUB_OUTPUT"
 
       - name: Record the production digest
         env:
           GH_TOKEN: ${{ github.token }}
           COMMIT: ${{ steps.develop.outputs.commit }}
-          DIGEST: ${{ steps.copy.outputs.digest }}
+          DIGEST: ${{ steps.staging.outputs.digest }}
+          STAGING_RUN: ${{ steps.staging.outputs.run_id }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
           set -euo pipefail
           {
             echo "### Production image"
-            echo "- Develop commit: \`$COMMIT\`"
+            echo "- Develop commit: \`$COMMIT\` (staging-image run $STAGING_RUN)"
             echo "- Production image: \`$REGISTRY/$IMAGE@$DIGEST\`"
           } >> "$GITHUB_STEP_SUMMARY"
           gh api "repos/$GITHUB_REPOSITORY/statuses/$GITHUB_SHA" \
             -f state=success \
             -f context=production-image \
             -f "description=$DIGEST" \
-            -f "target_url=$RUN_URL"
+            -f "target_url=$RUN_URL" >/dev/null
