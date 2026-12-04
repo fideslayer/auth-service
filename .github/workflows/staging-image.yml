@@ -50,6 +50,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
 
       - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7
+        id: build
         with:
           context: .
           push: true
@@ -59,10 +60,30 @@ jobs:
             ${{ env.REGISTRY }}/${{ env.IMAGE }}:${{ github.sha }}
             ghcr.io/fideslayer/${{ env.IMAGE }}-staging:${{ github.sha }}
 
+      # The production image workflow trusts this record, not the GHCR tag:
+      # only a develop push of this workflow writes it, and it holds the
+      # digest that this same build pushed to the staging registry.
+      - name: Record the staging digest
+        env:
+          DIGEST: ${{ steps.build.outputs.digest }}
+        run: echo "$DIGEST" > staging-digest.txt
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: staging-digest
+          path: staging-digest.txt
+          retention-days: 90
+          overwrite: true
+
+      # Each push makes about 3 versions (index, image, attestation), so 90
+      # versions keep the images of about the last 30 develop commits.
       - name: Keep the GHCR image count small
+        # A failed cleanup must not fail the run: production needs a
+        # successful run to trust its digest.
+        continue-on-error: true
         uses: actions/delete-package-versions@e5bc658cc4c965c472efe991f8beea3981499c55 # v5.0.0
         with:
           # Not the release package: release.yml publishes ghcr.io/fideslayer/auth-service.
           package-name: ${{ env.IMAGE }}-staging
           package-type: container
-          min-versions-to-keep: 30
+          min-versions-to-keep: 90
