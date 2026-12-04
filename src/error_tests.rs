@@ -4,6 +4,10 @@ use super::error::ServiceError;
 
 async fn error_response(error: ServiceError) -> (axum::http::StatusCode, serde_json::Value) {
     let response = error.into_response();
+    assert_eq!(
+        response.headers().get(axum::http::header::CONTENT_TYPE),
+        Some(&axum::http::HeaderValue::from_static("application/json"))
+    );
     let status = response.status();
     let body = to_bytes(response.into_body(), usize::MAX).await.unwrap();
     (status, serde_json::from_slice(&body).unwrap())
@@ -67,6 +71,15 @@ async fn json_errors_are_redacted_from_public_responses() {
 #[tokio::test]
 async fn database_errors_are_redacted_from_public_responses() {
     let (status, body) = error_response(ServiceError::Database(sqlx::Error::RowNotFound)).await;
+
+    assert_eq!(status, axum::http::StatusCode::INTERNAL_SERVER_ERROR);
+    assert_eq!(body, serde_json::json!({"error": "internal server error"}));
+}
+
+#[tokio::test]
+async fn migration_errors_are_redacted_from_public_responses() {
+    let error = sqlx::migrate::MigrateError::VersionMissing(42);
+    let (status, body) = error_response(ServiceError::Migration(error)).await;
 
     assert_eq!(status, axum::http::StatusCode::INTERNAL_SERVER_ERROR);
     assert_eq!(body, serde_json::json!({"error": "internal server error"}));
