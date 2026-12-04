@@ -68,12 +68,12 @@ jobs:
           COMMIT: ${{ steps.develop.outputs.commit }}
         run: |
           set -euo pipefail
-          if ! manifest=$(docker buildx imagetools inspect "ghcr.io/fideslayer/$IMAGE:$COMMIT" --format '{{json .Manifest}}'); then
-            echo "::error::No staging image for $COMMIT in ghcr.io/fideslayer/$IMAGE"
+          if ! manifest=$(docker buildx imagetools inspect "ghcr.io/fideslayer/$IMAGE-staging:$COMMIT" --format '{{json .Manifest}}'); then
+            echo "::error::No staging image for $COMMIT in ghcr.io/fideslayer/$IMAGE-staging"
             exit 1
           fi
           src=$(jq -r .digest <<<"$manifest")
-          docker buildx imagetools create --tag "$REGISTRY/$IMAGE:$GITHUB_SHA" "ghcr.io/fideslayer/$IMAGE@$src"
+          docker buildx imagetools create --tag "$REGISTRY/$IMAGE:$GITHUB_SHA" "ghcr.io/fideslayer/$IMAGE-staging@$src"
           dst=$(docker buildx imagetools inspect "$REGISTRY/$IMAGE:$GITHUB_SHA" --format '{{json .Manifest}}' | jq -r .digest)
           if [ "$dst" != "$src" ]; then
             echo "::error::Production digest $dst differs from staging digest $src"
