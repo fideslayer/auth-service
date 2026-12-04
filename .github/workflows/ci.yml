@@ -12,17 +12,17 @@ jobs:
   rust:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
-      - uses: dtolnay/rust-toolchain@stable
-        with:
-          components: rustfmt, clippy
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - name: Install Rust toolchain
+        run: rustup toolchain install stable --profile minimal --component rustfmt --component clippy
       - name: Install linecheck
         run: cargo install --locked linecheck
       - name: Check formatting
         run: cargo fmt --all -- --check
       - name: Check source file lengths
         run: linecheck --max-lines 150 src
-      - uses: taiki-e/install-action@nextest
+      - name: Install cargo-nextest
+        run: cargo install --locked cargo-nextest
       - name: Run tests
         run: cargo nextest run --locked
       - name: Run clippy
@@ -33,7 +33,7 @@ jobs:
   container:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - name: Build container
         run: docker build --tag fideslayer-auth-service:ci .
 
@@ -43,8 +43,8 @@ jobs:
       run:
         working-directory: infra/auth0
     steps:
-      - uses: actions/checkout@v7
-      - uses: opentofu/setup-opentofu@v1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: opentofu/setup-opentofu@9d84900f3238fab8cd84ce47d658d25dd008be2f # v1
       - name: Check formatting
         run: tofu fmt -check -recursive
       - name: Validate configuration
