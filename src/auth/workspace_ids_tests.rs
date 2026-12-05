@@ -1,5 +1,4 @@
 use axum::http::HeaderMap;
-use chrono::{Duration, Utc};
 use jsonwebtoken::{encode, Algorithm, EncodingKey, Header};
 use serde_json::json;
 use std::time::Duration as StdDuration;
@@ -41,7 +40,7 @@ async fn non_array_workspace_ids_claim_is_rejected_during_token_verification() {
             "sub": "auth0|ofek",
             "aud": AUDIENCE,
             "iss": ISSUER,
-            "exp": (Utc::now() + Duration::seconds(300)).timestamp(),
+            "exp": jiff::Timestamp::now().as_second() + 300,
             "https://fideslayer.com/workspace_ids": "workspace-main"
         }),
         &EncodingKey::from_secret(SECRET),
