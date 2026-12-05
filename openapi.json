@@ -276,6 +276,44 @@
         ]
       }
     },
+    "/v1/workspace-roles": {
+      "post": {
+        "tags": [
+          "auth"
+        ],
+        "operationId": "list_workspace_roles",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WorkspaceRolesRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Active workspace roles for the user",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkspaceRolesResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid service key"
+          }
+        },
+        "security": [
+          {
+            "service_key": []
+          }
+        ]
+      }
+    },
     "/v1/workspaces": {
       "get": {
         "tags": [
@@ -707,6 +745,7 @@
           "auth0_sub",
           "email_verified",
           "workspace_ids",
+          "workspace_roles",
           "scopes",
           "requested_capabilities",
           "effective_capabilities",
@@ -785,6 +824,16 @@
           "workspace_ids": {
             "type": "array",
             "items": {
+              "type": "string"
+            }
+          },
+          "workspace_roles": {
+            "type": "object",
+            "description": "Workspace roles from the verified token claim, keyed by workspace id.",
+            "additionalProperties": {
+              "type": "string"
+            },
+            "propertyNames": {
               "type": "string"
             }
           }
@@ -1203,6 +1252,36 @@
           "owner",
           "member"
         ]
+      },
+      "WorkspaceRolesRequest": {
+        "type": "object",
+        "required": [
+          "user_id"
+        ],
+        "properties": {
+          "user_id": {
+            "type": "string",
+            "description": "Auth0 subject of the user whose workspace roles are requested."
+          }
+        }
+      },
+      "WorkspaceRolesResponse": {
+        "type": "object",
+        "required": [
+          "workspace_roles"
+        ],
+        "properties": {
+          "workspace_roles": {
+            "type": "object",
+            "description": "Active workspace roles keyed by workspace id (`owner` or `member`).",
+            "additionalProperties": {
+              "type": "string"
+            },
+            "propertyNames": {
+              "type": "string"
+            }
+          }
+        }
       }
     },
     "securitySchemes": {
