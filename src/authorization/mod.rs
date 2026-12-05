@@ -12,7 +12,7 @@ pub(crate) mod grant_presets;
 // shortcut: no caller reads grants yet, the repository and wiring PR removes this
 #[cfg_attr(not(test), expect(dead_code))]
 pub(crate) mod grant_rules;
-// shortcut: no caller reads grants yet beyond the access check, the agent and grant routes PR removes this
+// shortcut: the grant routes PR calls the grant rules beyond the access check, then this goes
 #[cfg_attr(not(test), expect(dead_code))]
 pub(crate) mod grants;
 

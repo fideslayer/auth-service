@@ -5,8 +5,9 @@ CREATE TABLE workspace_grants (
     workspace_id TEXT NOT NULL REFERENCES workspaces(id) ON DELETE CASCADE,
     principal_kind TEXT NOT NULL CHECK (principal_kind IN ('person', 'agent', 'key')),
     principal_id TEXT NOT NULL,
-    -- The member a person or agent belongs to. Removing the membership removes
-    -- these rows. Keys belong to no member.
+    -- The member a person grant belongs to. Removing the membership removes these
+    -- rows. Agent and key rows store no person: agent_permission_modes is the only
+    -- agent-to-person link, and keys belong to no member.
     member_user_id TEXT,
     action TEXT NOT NULL CHECK (action IN ('view', 'create', 'edit', 'delete', 'approve')),
     resource_type TEXT NOT NULL CHECK (resource_type IN ('runs', 'flows', 'systems', 'reports', 'access')),
@@ -22,7 +23,8 @@ CREATE TABLE workspace_grants (
     created_by TEXT NOT NULL,
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     CHECK (action <> 'approve' OR resource_type = 'runs'),
-    CHECK (principal_kind = 'key' OR member_user_id IS NOT NULL),
+    CHECK (principal_kind <> 'person' OR member_user_id IS NOT NULL),
+    CHECK (principal_kind = 'person' OR member_user_id IS NULL),
     CHECK (principal_kind <> 'person' OR principal_id = member_user_id),
     FOREIGN KEY (workspace_id, member_user_id)
         REFERENCES workspace_memberships (workspace_id, user_id) ON DELETE CASCADE,
@@ -66,6 +68,22 @@ CREATE TABLE agent_permission_modes (
     FOREIGN KEY (workspace_id, person_user_id)
         REFERENCES workspace_memberships (workspace_id, user_id) ON DELETE CASCADE
 );
+
+-- Removing an agent's mode row (directly, or through the person's membership
+-- cascade) removes that agent's grant rows too.
+CREATE FUNCTION agent_permission_modes_cleanup() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+    DELETE FROM workspace_grants
+    WHERE workspace_id = OLD.workspace_id
+      AND principal_kind = 'agent'
+      AND principal_id = OLD.agent_principal_id;
+    RETURN OLD;
+END
+$$;
+
+CREATE TRIGGER agent_permission_modes_cleanup
+    AFTER DELETE ON agent_permission_modes
+    FOR EACH ROW EXECUTE FUNCTION agent_permission_modes_cleanup();
 
 -- A membership is DefaultFull until its first grant is set. Then it is Custom.
 ALTER TABLE workspace_memberships

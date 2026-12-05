@@ -17,10 +17,10 @@ fn query(
     }
 }
 
-fn narrow_staging() -> Vec<Grant> {
+fn narrow_staging(resource: GrantResource) -> Vec<Grant> {
     vec![Grant {
         action: GrantAction::View,
-        resource: GrantResource::Access,
+        resource,
         systems: SystemScope::All,
         environments: vec![Environment::Staging],
     }]
@@ -41,28 +41,53 @@ fn sole_member_is_allowed_on_reports_without_environment_or_system() {
 }
 
 #[test]
-fn custom_member_with_narrow_environment_grant_is_denied_without_environment() {
-    let q = query(GrantAction::View, GrantResource::Access, None);
+fn custom_member_with_narrow_run_grant_is_denied_without_environment() {
+    let q = query(GrantAction::View, GrantResource::Runs, None);
 
     assert!(!person_allows(
         PermissionsMode::Custom,
-        &narrow_staging(),
+        &narrow_staging(GrantResource::Runs),
         false,
         &q
     ));
 }
 
 #[test]
+fn custom_member_is_allowed_on_access_without_environment_by_action_and_resource() {
+    let grants = narrow_staging(GrantResource::Access);
+
+    assert!(person_allows(
+        PermissionsMode::Custom,
+        &grants,
+        false,
+        &query(GrantAction::View, GrantResource::Access, None)
+    ));
+    assert!(!person_allows(
+        PermissionsMode::Custom,
+        &grants,
+        false,
+        &query(GrantAction::Edit, GrantResource::Access, None)
+    ));
+}
+
+#[test]
+fn custom_key_is_allowed_on_reports_without_environment() {
+    let q = query(GrantAction::View, GrantResource::Reports, None);
+
+    assert!(key_allows(&narrow_staging(GrantResource::Reports), &q));
+}
+
+#[test]
 fn custom_member_with_narrow_environment_grant_is_allowed_on_that_environment() {
     let q = query(
         GrantAction::View,
-        GrantResource::Access,
+        GrantResource::Runs,
         Some(Environment::Staging),
     );
 
     assert!(person_allows(
         PermissionsMode::Custom,
-        &narrow_staging(),
+        &narrow_staging(GrantResource::Runs),
         false,
         &q
     ));

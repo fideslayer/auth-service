@@ -92,13 +92,20 @@ pub(crate) struct GrantQuery<'a> {
 
 /// One grant row covers the query. Approve on non-runs never reaches here: the
 /// database CHECK and the preset builder never create such a row.
+/// Access and reports have no environment, so a grant matches them by action and
+/// resource only. Runs, flows and systems stay environment-bound and fail closed.
+fn environment_free(resource: GrantResource) -> bool {
+    matches!(resource, GrantResource::Access | GrantResource::Reports)
+}
+
 fn covers(grant: &Grant, query: &GrantQuery<'_>) -> bool {
     grant.action == query.action
         && grant.resource == query.resource
         && grant.systems.includes(query.system_id)
-        && query
-            .environment
-            .is_some_and(|env| grant.environments.contains(&env))
+        && (environment_free(query.resource)
+            || query
+                .environment
+                .is_some_and(|env| grant.environments.contains(&env)))
 }
 
 /// True when one of the grants covers the query.
