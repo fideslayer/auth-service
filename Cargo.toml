@@ -24,6 +24,7 @@ semicolon_if_nothing_returned = "deny"
 async-trait = "0.1"
 axum = "0.8"
 chrono = { version = "0.4", features = ["serde"] }
+jiff = "0.2"
 jsonwebtoken = "9"
 percent-encoding = "2"
 reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls"] }
