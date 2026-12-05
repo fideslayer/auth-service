@@ -3,8 +3,8 @@ name: Production image
 # main is the production branch. Each push copies the image that the develop
 # commit already built for staging into the production registry, by digest.
 # Nothing is rebuilt, so production runs the exact bytes staging proved.
-# Promote develop to main with a merge commit (or a fast-forward), never a
-# squash: the copy needs the develop commit that main's tree comes from.
+# Any promotion method works (fast-forward, merge commit or squash), as long
+# as main's tree equals the tree of a develop commit with a staging image.
 
 # GitHub Actions only copies images here; it does not run tests or lints.
 # Those run locally in the pre-push hook before code reaches GitHub.
@@ -37,46 +37,32 @@ jobs:
     name: Copy the staging-proven image to production
     runs-on: ubuntu-latest
     steps:
-      - name: Find the develop commit
-        id: develop
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          set -euo pipefail
-          main="$(gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA")"
-          tree="$(jq -r .commit.tree.sha <<<"$main")"
-          # A fast-forward puts a develop commit on main as it is; a merge
-          # commit brings develop in as its second parent.
-          on_develop="$(gh api "repos/$GITHUB_REPOSITORY/compare/develop...$GITHUB_SHA" --jq .status)"
-          if [ "$on_develop" = identical ] || [ "$on_develop" = behind ]; then
-            commit="$GITHUB_SHA"
-          elif [ "$(jq '.parents | length' <<<"$main")" -eq 2 ]; then
-            commit="$(jq -r '.parents[1].sha' <<<"$main")"
-          else
-            echo "::error::$GITHUB_SHA is neither on develop nor a merge of develop."
-            exit 1
-          fi
-          develop_tree="$(gh api "repos/$GITHUB_REPOSITORY/commits/$commit" --jq .commit.tree.sha)"
-          if [ "$develop_tree" != "$tree" ]; then
-            echo "::error::Develop commit $commit has tree $develop_tree, main has $tree. Merge main into develop first."
-            exit 1
-          fi
-          echo "commit=$commit" >> "$GITHUB_OUTPUT"
-
-      # The trusted digest comes from the staging-image run of that commit on
-      # a develop push: GitHub sets the run's branch, event and workflow path,
-      # and only that run can hold its artifact. The GHCR tag is never trusted.
-      - name: Read the staging digest
+      # The trusted digest comes from the staging-image run of a develop
+      # commit with main's exact tree, on a develop push: GitHub sets the
+      # run's branch, event and workflow path, and only that run can hold its
+      # artifact. The GHCR tag is never trusted.
+      - name: Find the develop commit and its staging digest
         id: staging
         env:
           GH_TOKEN: ${{ github.token }}
-          COMMIT: ${{ steps.develop.outputs.commit }}
         run: |
           set -euo pipefail
-          run_id="$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/staging-image.yml/runs?head_sha=$COMMIT&branch=develop&event=push&status=success" \
-            --jq '[.workflow_runs[] | select(.path == ".github/workflows/staging-image.yml")][0].id // empty')"
+          tree="$(gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA" --jq .commit.tree.sha)"
+          candidates="$(gh api "repos/$GITHUB_REPOSITORY/commits?sha=develop&per_page=100" \
+            --jq "[.[] | select(.commit.tree.sha == \"$tree\") | .sha] | .[]")"
+          if [ -z "$candidates" ]; then
+            echo "::error::Main's code (tree $tree) is not a develop commit. Merge main into develop first."
+            exit 1
+          fi
+          commit=""
+          run_id=""
+          for c in $candidates; do
+            run_id="$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/staging-image.yml/runs?head_sha=$c&branch=develop&event=push&status=success" \
+              --jq '[.workflow_runs[] | select(.path == ".github/workflows/staging-image.yml")][0].id // empty')"
+            if [ -n "$run_id" ]; then commit="$c"; break; fi
+          done
           if [ -z "$run_id" ]; then
-            echo "::error::No successful develop staging-image run for $COMMIT"
+            echo "::error::No develop commit with tree $tree has a successful staging-image run"
             exit 1
           fi
           gh run download "$run_id" --repo "$GITHUB_REPOSITORY" --name staging-digest --dir "$RUNNER_TEMP/staging"
@@ -85,8 +71,11 @@ jobs:
             echo "::error::Staging run $run_id recorded no valid digest"
             exit 1
           fi
-          echo "digest=$digest" >> "$GITHUB_OUTPUT"
-          echo "run_id=$run_id" >> "$GITHUB_OUTPUT"
+          {
+            echo "commit=$commit"
+            echo "digest=$digest"
+            echo "run_id=$run_id"
+          } >> "$GITHUB_OUTPUT"
 
       - name: Log in to GitHub Container Registry
         run: echo "$GH_TOKEN" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
@@ -121,7 +110,7 @@ jobs:
       - name: Record the production digest
         env:
           GH_TOKEN: ${{ github.token }}
-          COMMIT: ${{ steps.develop.outputs.commit }}
+          COMMIT: ${{ steps.staging.outputs.commit }}
           DIGEST: ${{ steps.staging.outputs.digest }}
           STAGING_RUN: ${{ steps.staging.outputs.run_id }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
