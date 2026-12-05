@@ -114,6 +114,8 @@ For Auth0 infrastructure work, see [infra/README.md](infra/README.md) and [infra
 
 The staging image workflow builds and pushes the container on every merge to `develop`. Version tags publish the container image to `ghcr.io/fideslayer/auth-service`.
 
+The production image workflow runs on every push to `main`. It copies the staging-proven image for the matching `develop` commit into the production registry by digest, without rebuilding it.
+
 ## Change guidelines
 
 Keep authentication and product authorization separate. Changes in this repository should remain focused on issuer/audience/JWKS/token validation, trusted-principal projection, and the internal verification boundary. Add or update tests for validation behavior and run the full check set before opening a pull request.

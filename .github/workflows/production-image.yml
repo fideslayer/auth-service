@@ -1,0 +1,128 @@
+name: Production image
+
+# main is the production branch. Each push copies the image that the develop
+# commit already built for staging into the production registry, by digest.
+# Nothing is rebuilt, so production runs the exact bytes staging proved.
+# Any promotion method works (fast-forward, merge commit or squash), as long
+# as main's tree equals the tree of a develop commit with a staging image.
+
+# GitHub Actions only copies images here; it does not run tests or lints.
+# Those run locally in the pre-push hook before code reaches GitHub.
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  actions: read
+  contents: read
+  id-token: write
+  packages: read
+  statuses: write
+
+# GitHub keeps one pending run per group, so a quick second push to main can
+# skip a middle commit. That commit then has no production image and no
+# status; the promotion program waits for the status and fails without it.
+concurrency:
+  group: production-image
+  cancel-in-progress: false
+
+env:
+  REGISTRY: us-east4-docker.pkg.dev/fideslayer-production/fideslayer
+  IMAGE: auth-service
+
+jobs:
+  copy:
+    name: Copy the staging-proven image to production
+    runs-on: ubuntu-latest
+    steps:
+      # The trusted digest comes from the staging-image run of a develop
+      # commit with main's exact tree, on a develop push: GitHub sets the
+      # run's branch, event and workflow path, and only that run can hold its
+      # artifact. The GHCR tag is never trusted.
+      - name: Find the develop commit and its staging digest
+        id: staging
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          tree="$(gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA" --jq .commit.tree.sha)"
+          candidates="$(gh api "repos/$GITHUB_REPOSITORY/commits?sha=develop&per_page=100" \
+            --jq "[.[] | select(.commit.tree.sha == \"$tree\") | .sha] | .[]")"
+          if [ -z "$candidates" ]; then
+            echo "::error::Main's code (tree $tree) is not a develop commit. Merge main into develop first."
+            exit 1
+          fi
+          commit=""
+          run_id=""
+          for c in $candidates; do
+            run_id="$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/staging-image.yml/runs?head_sha=$c&branch=develop&event=push&status=success" \
+              --jq '[.workflow_runs[] | select(.path == ".github/workflows/staging-image.yml")][0].id // empty')"
+            if [ -n "$run_id" ]; then commit="$c"; break; fi
+          done
+          if [ -z "$run_id" ]; then
+            echo "::error::No develop commit with tree $tree has a successful staging-image run"
+            exit 1
+          fi
+          gh run download "$run_id" --repo "$GITHUB_REPOSITORY" --name staging-digest --dir "$RUNNER_TEMP/staging"
+          digest="$(tr -d '[:space:]' < "$RUNNER_TEMP/staging/staging-digest.txt")"
+          if ! [[ "$digest" =~ ^sha256:[0-9a-f]{64}$ ]]; then
+            echo "::error::Staging run $run_id recorded no valid digest"
+            exit 1
+          fi
+          {
+            echo "commit=$commit"
+            echo "digest=$digest"
+            echo "run_id=$run_id"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Log in to GitHub Container Registry
+        run: echo "$GH_TOKEN" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+        env:
+          GH_TOKEN: ${{ github.token }}
+
+      - uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093 # v3
+        with:
+          workload_identity_provider: projects/255157723255/locations/global/workloadIdentityPools/github/providers/github
+
+      - uses: google-github-actions/setup-gcloud@aa5489c8933f4cc7a4f7d45035b3b1440c9c10db # v3
+
+      - name: Configure Docker for the production registry
+        run: gcloud auth configure-docker us-east4-docker.pkg.dev --quiet
+
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4
+
+      # Copy by the trusted digest: a digest names exact bytes, so a moved tag
+      # cannot change what is copied. One source keeps the digest unchanged.
+      - name: Copy by digest
+        env:
+          DIGEST: ${{ steps.staging.outputs.digest }}
+        run: |
+          set -euo pipefail
+          docker buildx imagetools create --tag "$REGISTRY/$IMAGE:$GITHUB_SHA" "ghcr.io/fideslayer/$IMAGE-staging@$DIGEST"
+          dst="$(docker buildx imagetools inspect "$REGISTRY/$IMAGE:$GITHUB_SHA" --format '{{json .Manifest}}' | jq -r .digest)"
+          if [ "$dst" != "$DIGEST" ]; then
+            echo "::error::Production digest $dst differs from staging digest $DIGEST"
+            exit 1
+          fi
+
+      - name: Record the production digest
+        env:
+          GH_TOKEN: ${{ github.token }}
+          COMMIT: ${{ steps.staging.outputs.commit }}
+          DIGEST: ${{ steps.staging.outputs.digest }}
+          STAGING_RUN: ${{ steps.staging.outputs.run_id }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          set -euo pipefail
+          {
+            echo "### Production image"
+            echo "- Develop commit: \`$COMMIT\` (staging-image run $STAGING_RUN)"
+            echo "- Production image: \`$REGISTRY/$IMAGE@$DIGEST\`"
+          } >> "$GITHUB_STEP_SUMMARY"
+          gh api "repos/$GITHUB_REPOSITORY/statuses/$GITHUB_SHA" \
+            -f state=success \
+            -f context=production-image \
+            -f "description=$DIGEST" \
+            -f "target_url=$RUN_URL" >/dev/null
