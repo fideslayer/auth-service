@@ -1,4 +1,3 @@
-use chrono::{Duration, Utc};
 use jsonwebtoken::{encode, Algorithm, EncodingKey, Header};
 use serde_json::json;
 use std::time::Duration as StdDuration;
@@ -29,6 +28,7 @@ fn settings() -> Settings {
         management_audience: None,
         jwks_cache_ttl: StdDuration::from_secs(300),
         jwks_request_timeout: StdDuration::from_secs(5),
+        github_oidc: crate::config::GithubOidcSettings::default(),
     }
 }
 
@@ -45,7 +45,7 @@ fn jwt_with_kid(audience: &str, lifetime: i64, kid: &str) -> String {
             "sub": "auth0|ofek",
             "aud": audience,
             "iss": ISSUER,
-            "exp": (Utc::now() + Duration::seconds(lifetime)).timestamp(),
+            "exp": jiff::Timestamp::now().as_second() + lifetime,
             "email": "ofek@example.com",
             "email_verified": true,
             "https://fideslayer.com/workspace_ids": ["workspace-main"]

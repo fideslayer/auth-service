@@ -20,6 +20,7 @@ fn settings() -> Settings {
         management_audience: None,
         jwks_cache_ttl: Duration::from_secs(300),
         jwks_request_timeout: Duration::from_secs(5),
+        github_oidc: crate::config::GithubOidcSettings::default(),
     }
 }
 

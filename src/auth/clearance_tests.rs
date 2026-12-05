@@ -1,5 +1,4 @@
 use axum::http::HeaderMap;
-use chrono::{Duration, Utc};
 use jsonwebtoken::{encode, Algorithm, EncodingKey, Header};
 use serde_json::json;
 use std::time::Duration as StdDuration;
@@ -27,6 +26,7 @@ fn settings() -> Settings {
         management_audience: None,
         jwks_cache_ttl: StdDuration::from_secs(300),
         jwks_request_timeout: StdDuration::from_secs(5),
+        github_oidc: crate::config::GithubOidcSettings::default(),
     }
 }
 
@@ -39,7 +39,7 @@ fn headers(clearance: &str) -> HeaderMap {
             "sub": "auth0|ofek",
             "aud": AUDIENCE,
             "iss": ISSUER,
-            "exp": (Utc::now() + Duration::seconds(300)).timestamp(),
+            "exp": jiff::Timestamp::now().as_second() + 300,
             "https://fideslayer.com/clearance": clearance,
         }),
         &EncodingKey::from_secret(SECRET),
@@ -81,7 +81,7 @@ async fn unknown_clearance_claim_is_rejected_during_token_verification() {
             "sub": "auth0|ofek",
             "aud": AUDIENCE,
             "iss": ISSUER,
-            "exp": (Utc::now() + Duration::seconds(300)).timestamp(),
+            "exp": jiff::Timestamp::now().as_second() + 300,
             "https://fideslayer.com/clearance": "top_secret"
         }),
         &EncodingKey::from_secret(SECRET),
@@ -112,7 +112,7 @@ async fn non_string_clearance_claim_is_rejected_during_token_verification() {
             "sub": "auth0|ofek",
             "aud": AUDIENCE,
             "iss": ISSUER,
-            "exp": (Utc::now() + Duration::seconds(300)).timestamp(),
+            "exp": jiff::Timestamp::now().as_second() + 300,
             "https://fideslayer.com/clearance": true
         }),
         &EncodingKey::from_secret(SECRET),

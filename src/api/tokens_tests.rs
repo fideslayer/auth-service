@@ -1,4 +1,3 @@
-use chrono::{Duration as ChronoDuration, Utc};
 use jsonwebtoken::{encode, Algorithm, EncodingKey, Header};
 use serde_json::{json, Value};
 
@@ -13,7 +12,7 @@ pub(super) fn token(mut claims: Value) -> String {
     object.entry("iss").or_insert_with(|| json!(ISSUER));
     object
         .entry("exp")
-        .or_insert_with(|| json!((Utc::now() + ChronoDuration::minutes(5)).timestamp()));
+        .or_insert_with(|| json!(jiff::Timestamp::now().as_second() + 300));
     let mut header = Header::new(Algorithm::HS256);
     header.kid = Some(KID.to_string());
     encode(&header, &claims, &EncodingKey::from_secret(SECRET)).expect("integration JWT")
@@ -23,7 +22,7 @@ pub(super) fn token_without_sub() -> String {
     let claims = json!({
         "aud": AUDIENCE,
         "iss": ISSUER,
-        "exp": (Utc::now() + ChronoDuration::minutes(5)).timestamp()
+        "exp": jiff::Timestamp::now().as_second() + 300
     });
     encode(
         &Header {
@@ -70,6 +69,6 @@ fn with_defaults(mut claims: Value) -> Value {
     object.entry("iss").or_insert_with(|| json!(ISSUER));
     object
         .entry("exp")
-        .or_insert_with(|| json!((Utc::now() + ChronoDuration::minutes(5)).timestamp()));
+        .or_insert_with(|| json!(jiff::Timestamp::now().as_second() + 300));
     claims
 }

@@ -1,5 +1,5 @@
 use async_trait::async_trait;
-use chrono::{DateTime, Utc};
+use jiff::Timestamp;
 use sqlx::PgPool;
 
 use crate::{
@@ -20,7 +20,7 @@ impl PostgresUserCapabilityRepository {
 #[async_trait]
 impl UserCapabilityRepository for PostgresUserCapabilityRepository {
     async fn get_profile(&self, user_id: &str) -> Result<UserCapabilityProfile, ServiceError> {
-        let rows = sqlx::query_as::<_, (String, DateTime<Utc>)>(
+        let rows = sqlx::query_as::<_, (String, jiff_sqlx::Timestamp)>(
             "SELECT capability, profile.updated_at
              FROM user_custom_agent_capabilities capability
              JOIN user_custom_agent_capability_profiles profile ON profile.user_id = capability.user_id
@@ -30,7 +30,7 @@ impl UserCapabilityRepository for PostgresUserCapabilityRepository {
         .bind(user_id)
         .fetch_all(&self.pool)
         .await?;
-        let updated_at = rows.first().map(|(_, updated_at)| *updated_at);
+        let updated_at = rows.first().map(|(_, updated_at)| updated_at.to_jiff());
         let requested_capabilities = rows
             .into_iter()
             .map(|(capability, _)| match capability.as_str() {
@@ -53,14 +53,14 @@ impl UserCapabilityRepository for PostgresUserCapabilityRepository {
         profile: UserCapabilityProfile,
     ) -> Result<UserCapabilityProfile, ServiceError> {
         let mut transaction = self.pool.begin().await?;
-        let updated_at = Utc::now();
+        let updated_at = Timestamp::now();
         sqlx::query(
             "INSERT INTO user_custom_agent_capability_profiles (user_id, updated_at)
              VALUES ($1, $2)
              ON CONFLICT (user_id) DO UPDATE SET updated_at = EXCLUDED.updated_at",
         )
         .bind(user_id)
-        .bind(updated_at)
+        .bind(jiff_sqlx::Timestamp::from(updated_at))
         .execute(&mut *transaction)
         .await?;
         sqlx::query("DELETE FROM user_custom_agent_capabilities WHERE user_id = $1")

@@ -45,6 +45,7 @@ pub(super) fn settings() -> Settings {
         management_audience: None,
         jwks_cache_ttl: Duration::from_secs(300),
         jwks_request_timeout: Duration::from_secs(5),
+        github_oidc: crate::config::GithubOidcSettings::default(),
     }
 }
 
@@ -103,7 +104,7 @@ pub(super) fn app_with_seeded_memberships(
     memberships: &[(&str, &str, WorkspaceRole)],
 ) -> axum::Router {
     let repository = Arc::new(InMemoryWorkspaceRepository::new());
-    let now = chrono::Utc::now();
+    let now = jiff::Timestamp::now();
     for workspace_id in workspace_ids {
         repository.seed_workspace(Workspace {
             id: (*workspace_id).to_string(),

@@ -3,12 +3,15 @@
 mod api;
 mod auth;
 mod authorization;
+mod clock;
 mod config;
 mod error;
 #[cfg(test)]
 mod error_tests;
 
 mod telemetry;
+#[cfg(test)]
+mod telemetry_tests;
 mod user_capabilities;
 #[allow(dead_code)]
 mod workspaces;
@@ -52,6 +55,10 @@ pub async fn run() -> Result<(), Box<dyn std::error::Error>> {
         workspace_repository,
         user_capability_repository,
     )
-    .layer(TraceLayer::new_for_http().make_span_with(telemetry::request_span));
+    .layer(
+        TraceLayer::new_for_http()
+            .make_span_with(telemetry::request_span)
+            .on_response(telemetry::record_response),
+    );
     api::serve(app, bind_addr).await
 }

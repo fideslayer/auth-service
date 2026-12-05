@@ -1,5 +1,4 @@
 use axum::http::HeaderMap;
-use chrono::{Duration, Utc};
 use jsonwebtoken::{encode, Algorithm, EncodingKey, Header};
 use serde_json::json;
 use std::time::Duration as StdDuration;
@@ -27,6 +26,7 @@ fn settings() -> Settings {
         management_audience: None,
         jwks_cache_ttl: StdDuration::from_secs(300),
         jwks_request_timeout: StdDuration::from_secs(5),
+        github_oidc: crate::config::GithubOidcSettings::default(),
     }
 }
 
@@ -40,7 +40,7 @@ async fn verified_token_projects_whitespace_separated_scopes() {
             "sub": "auth0|ofek",
             "aud": AUDIENCE,
             "iss": ISSUER,
-            "exp": (Utc::now() + Duration::seconds(300)).timestamp(),
+            "exp": jiff::Timestamp::now().as_second() + 300,
             "scope": "fideslayer:read\tfideslayer:write\nprofile"
         }),
         &EncodingKey::from_secret(SECRET),
@@ -74,7 +74,7 @@ async fn verify_bearer_rejects_a_non_string_scope_claim() {
             "sub": "auth0|ofek",
             "aud": AUDIENCE,
             "iss": ISSUER,
-            "exp": (Utc::now() + Duration::seconds(300)).timestamp(),
+            "exp": jiff::Timestamp::now().as_second() + 300,
             "scope": ["fideslayer:read", "fideslayer:write"]
         }),
         &EncodingKey::from_secret(SECRET),

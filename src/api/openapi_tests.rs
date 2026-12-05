@@ -19,6 +19,17 @@ fn checked_in_openapi_artifact_matches_the_generated_contract() {
 }
 
 #[test]
+fn github_actions_verify_documents_the_unauthorized_response() {
+    let document = serde_json::to_value(ApiDoc::document()).expect("OpenAPI document");
+
+    assert!(
+        document["paths"]["/v1/github-actions/verify"]["post"]["responses"]
+            .get("401")
+            .is_some()
+    );
+}
+
+#[test]
 fn archive_workspace_documents_the_last_active_workspace_conflict() {
     let document = serde_json::to_value(ApiDoc::document()).expect("OpenAPI document");
 
