@@ -26,6 +26,7 @@ impl Classification {
 pub enum Environment {
     Production,
     Staging,
+    Preview,
 }
 
 #[derive(Debug, Clone, Deserialize, ToSchema)]

@@ -956,7 +956,8 @@
         "type": "string",
         "enum": [
           "production",
-          "staging"
+          "staging",
+          "preview"
         ]
       },
       "GithubActionsClaims": {

@@ -6,6 +6,12 @@ use crate::{
 pub mod context;
 pub mod decision;
 
+// shortcut: grants are not loaded from workspace_grants yet and evaluate() does not read them, the repository and wiring PR removes this allow.
+#[allow(dead_code)]
+pub(crate) mod grant_presets;
+#[allow(dead_code)]
+pub(crate) mod grants;
+
 pub mod request;
 pub mod resource;
 mod workspace_action;
