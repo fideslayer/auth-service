@@ -1,5 +1,4 @@
 use axum::http::HeaderMap;
-use chrono::{Duration, Utc};
 use jsonwebtoken::{encode, Algorithm, EncodingKey, Header};
 use serde_json::json;
 use std::time::Duration as StdDuration;
@@ -42,7 +41,7 @@ fn jwt_with_account_status(account_status: serde_json::Value) -> String {
             "sub": "auth0|ofek",
             "aud": AUDIENCE,
             "iss": ISSUER,
-            "exp": (Utc::now() + Duration::seconds(300)).timestamp(),
+            "exp": jiff::Timestamp::now().as_second() + 300,
             "https://fideslayer.com/account_status": account_status,
         }),
         &EncodingKey::from_secret(SECRET),
