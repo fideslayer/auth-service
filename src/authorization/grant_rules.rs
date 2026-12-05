@@ -18,3 +18,7 @@ pub(crate) fn agent_allows(
 ) -> bool {
     person_allows(person, sole_member, query) && (agent.is_empty() || allows(agent, query))
 }
+
+#[cfg(test)]
+#[path = "grant_rule_tests.rs"]
+mod tests;
