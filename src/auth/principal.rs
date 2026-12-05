@@ -1,3 +1,5 @@
+use std::collections::BTreeMap;
+
 use serde::{Deserialize, Serialize};
 use utoipa::ToSchema;
 
@@ -35,6 +37,8 @@ pub struct AuthenticatedPrincipal {
     pub email: Option<String>,
     pub email_verified: bool,
     pub workspace_ids: Vec<String>,
+    /// Workspace roles from the verified token claim, keyed by workspace id.
+    pub workspace_roles: BTreeMap<String, String>,
     pub scopes: Vec<String>,
     /// Capabilities explicitly requested for the user's Custom Agent.
     pub requested_capabilities: Vec<String>,

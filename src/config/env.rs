@@ -92,8 +92,8 @@ mod tests {
     }
 
     #[test]
-    fn duration_from_setting_rejects_zero_and_non_numeric_values() {
-        for value in ["0", "five"] {
+    fn duration_from_setting_rejects_invalid_seconds() {
+        for value in ["0", "five", "-1", "1.5", "18446744073709551616"] {
             assert!(matches!(
                 duration_from_setting("AUTH0_JWKS_CACHE_TTL_SECONDS", value),
                 Err(ServiceError::Configuration(message))
