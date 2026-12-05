@@ -15,20 +15,28 @@ pub(crate) enum PermissionsMode {
     Custom,
 }
 
-/// A person's access. A sole member of a workspace always has full access.
+/// Full access by action and resource type only. Environment and System do not
+/// narrow it, so a route with no environment (access, reports) still allows a
+/// full member. Approve on non-runs is still refused by the preset.
+fn full_access_allows(query: &GrantQuery<'_>) -> bool {
+    preset_grants(WorkspacePreset::MemberFull)
+        .iter()
+        .any(|grant| grant.action == query.action && grant.resource == query.resource)
+}
+
+/// A person's access. A sole member of a workspace and a DefaultFull member have
+/// full access. A Custom member is narrowed by its rows, and fails closed when
+/// the query lacks an environment or System that a row needs.
 pub(crate) fn person_allows(
     mode: PermissionsMode,
     explicit: &[Grant],
     sole_member: bool,
     query: &GrantQuery<'_>,
 ) -> bool {
-    if sole_member {
-        return true;
+    if sole_member || mode == PermissionsMode::DefaultFull {
+        return full_access_allows(query);
     }
-    match mode {
-        PermissionsMode::DefaultFull => allows(&preset_grants(WorkspacePreset::MemberFull), query),
-        PermissionsMode::Custom => allows(explicit, query),
-    }
+    allows(explicit, query)
 }
 
 /// An agent's access. Its mode works like a member's: DefaultFull means its
@@ -58,3 +66,7 @@ pub(crate) fn key_allows(grants: &[Grant], query: &GrantQuery<'_>) -> bool {
 #[cfg(test)]
 #[path = "grant_rule_tests.rs"]
 mod tests;
+
+#[cfg(test)]
+#[path = "grant_env_tests.rs"]
+mod env_tests;

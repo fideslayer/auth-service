@@ -12,7 +12,7 @@ CREATE TABLE workspace_grants (
     resource_type TEXT NOT NULL CHECK (resource_type IN ('runs', 'flows', 'systems', 'reports', 'access')),
     systems JSONB NOT NULL DEFAULT '"*"' CHECK (
         systems = '"*"'::jsonb
-        OR (jsonb_typeof(systems) = 'array' AND NOT (systems @? '$[*] ? (@.type() != "string")'))
+        OR (jsonb_typeof(systems) = 'array' AND systems <> '[]'::jsonb AND NOT (systems @? '$[*] ? (@.type() != "string")'))
     ),
     environments JSONB NOT NULL CHECK (
         jsonb_typeof(environments) = 'array'
@@ -54,6 +54,18 @@ $$;
 CREATE TRIGGER workspace_grants_normalize_scope
     BEFORE INSERT OR UPDATE ON workspace_grants
     FOR EACH ROW EXECUTE FUNCTION workspace_grants_normalize();
+
+-- An agent's mode: default follows its person's access, custom uses its rows.
+-- Removing the person's membership removes the agent mode too.
+CREATE TABLE agent_permission_modes (
+    workspace_id TEXT NOT NULL,
+    agent_principal_id TEXT NOT NULL,
+    person_user_id TEXT NOT NULL,
+    mode TEXT NOT NULL CHECK (mode IN ('default', 'custom')),
+    PRIMARY KEY (workspace_id, agent_principal_id),
+    FOREIGN KEY (workspace_id, person_user_id)
+        REFERENCES workspace_memberships (workspace_id, user_id) ON DELETE CASCADE
+);
 
 -- A membership is DefaultFull until its first grant is set. Then it is Custom.
 ALTER TABLE workspace_memberships
