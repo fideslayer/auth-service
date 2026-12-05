@@ -30,6 +30,16 @@ impl Clearance {
     }
 }
 
+/// How the verified bearer token was issued. Additive: absent when unknown.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize, Serialize, ToSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum CredentialType {
+    /// Issued to the configured browser web app client.
+    Session,
+    /// Issued to a machine or any other API client.
+    ApiToken,
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, ToSchema)]
 pub struct AuthenticatedPrincipal {
     pub user_id: String,
@@ -51,4 +61,10 @@ pub struct AuthenticatedPrincipal {
     pub clearance: Option<Clearance>,
     pub account_status: AccountStatus,
     pub mfa_verified: bool,
+    /// The verified token's Auth0 `azp` client id, when it has safe characters.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub client_id: Option<String>,
+    /// Session for the web app client; api_token for machine or other clients.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub credential_type: Option<CredentialType>,
 }

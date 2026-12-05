@@ -111,6 +111,9 @@ mod tokens_tests;
 #[path = "user_capabilities_tests.rs"]
 mod user_capabilities_tests;
 #[cfg(test)]
+#[path = "verify_credential_type_tests.rs"]
+mod verify_credential_type_tests;
+#[cfg(test)]
 #[path = "verify_tests.rs"]
 mod verify_tests;
 #[cfg(test)]

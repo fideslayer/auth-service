@@ -774,6 +774,24 @@
               }
             ]
           },
+          "client_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The verified token's Auth0 `azp` client id, when it has safe characters."
+          },
+          "credential_type": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/CredentialType",
+                "description": "Session for the web app client; api_token for machine or other clients."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "department": {
             "type": [
               "string",
@@ -928,6 +946,14 @@
             "type": "string"
           }
         }
+      },
+      "CredentialType": {
+        "type": "string",
+        "description": "How the verified bearer token was issued. Additive: absent when unknown.",
+        "enum": [
+          "session",
+          "api_token"
+        ]
       },
       "CustomAgentCapability": {
         "type": "string",

@@ -6,6 +6,7 @@ use serde::Deserialize;
 use subtle::ConstantTimeEq;
 
 use super::{
+    client_identity::{credential_type, safe_client_id},
     jwks::{auth0_source, decoding_key_for_kid},
     AccountStatus, AuthenticatedPrincipal, Clearance, JwksCache,
 };
@@ -33,6 +34,8 @@ struct JwtClaims {
     account_status: AccountStatus,
     #[serde(default, rename = "https://fideslayer.com/mfa_verified")]
     mfa_verified: bool,
+    azp: Option<String>,
+    gty: Option<String>,
 }
 
 pub fn require_service_key(headers: &HeaderMap, settings: &Settings) -> Result<(), ServiceError> {
@@ -78,7 +81,15 @@ pub async fn verify_bearer(
         tracing::warn!(error = %error, "jwt verification failed");
         ServiceError::Unauthorized
     })?;
+    let client_id = safe_client_id(data.claims.azp.as_deref());
+    let credential_type = credential_type(
+        data.claims.gty.as_deref(),
+        data.claims.azp.as_deref(),
+        settings.web_client_id.as_deref(),
+    );
     Ok(AuthenticatedPrincipal {
+        client_id,
+        credential_type,
         user_id: data.claims.sub.clone(),
         auth0_sub: data.claims.sub,
         email: data.claims.email,
