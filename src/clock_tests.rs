@@ -1,7 +1,7 @@
 use jiff::Timestamp;
 use serde::{Deserialize, Serialize};
 
-use super::{format_rfc3339, option_rfc3339, rfc3339};
+use super::{format_rfc3339, option_rfc3339, rfc3339, to_rfc3339};
 
 fn at(seconds: i64, nanos: i32) -> Timestamp {
     Timestamp::new(seconds, nanos).expect("valid timestamp")
@@ -64,5 +64,17 @@ fn format_rfc3339_keeps_fraction_positive_before_epoch() {
     assert_eq!(
         format_rfc3339(at(-1, -500_000_000)),
         "1969-12-31T23:59:58.500Z"
+    );
+}
+
+#[test]
+fn to_rfc3339_matches_chrono_offset_form() {
+    assert_eq!(
+        to_rfc3339(at(1_700_000_000, 0)),
+        "2023-11-14T22:13:20+00:00"
+    );
+    assert_eq!(
+        to_rfc3339(at(1_700_000_000, 123_000_000)),
+        "2023-11-14T22:13:20.123+00:00"
     );
 }
