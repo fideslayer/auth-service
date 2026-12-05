@@ -1,6 +1,6 @@
 use std::{collections::HashMap, sync::RwLock};
 
-use chrono::Utc;
+use jiff::Timestamp;
 
 use async_trait::async_trait;
 
@@ -34,7 +34,7 @@ impl UserCapabilityRepository for InMemoryUserCapabilityRepository {
         user_id: &str,
         mut profile: UserCapabilityProfile,
     ) -> Result<UserCapabilityProfile, ServiceError> {
-        profile.updated_at = Some(Utc::now());
+        profile.updated_at = Some(Timestamp::now());
         self.profiles
             .write()
             .expect("capability profile write lock")

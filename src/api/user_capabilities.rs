@@ -32,7 +32,7 @@ impl UserCapabilityProfileResponse {
         Self {
             effective_capabilities: profile.effective_for_scopes(scopes),
             can_request_write: scopes.iter().any(|scope| scope == "fideslayer:write"),
-            updated_at: profile.updated_at.map(|updated_at| updated_at.to_rfc3339()),
+            updated_at: profile.updated_at.map(crate::clock::to_rfc3339),
             requested_capabilities: profile.requested_capabilities,
         }
     }
