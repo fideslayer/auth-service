@@ -1,5 +1,4 @@
 use axum::http::HeaderMap;
-use chrono::{Duration, Utc};
 use jsonwebtoken::{encode, Algorithm, EncodingKey, Header};
 use serde_json::{json, Value};
 
@@ -47,8 +46,8 @@ pub(crate) fn claims() -> Value {
         "iss": ISSUER,
         "aud": AUDIENCE,
         "sub": "repo:fideslayer/auth-service:pull_request",
-        "exp": (Utc::now() + Duration::seconds(300)).timestamp(),
-        "nbf": (Utc::now() - Duration::seconds(10)).timestamp(),
+        "exp": jiff::Timestamp::now().as_second() + 300,
+        "nbf": jiff::Timestamp::now().as_second() - 10,
         "repository": "fideslayer/auth-service",
         "repository_id": "1001",
         "repository_owner": "fideslayer",
@@ -111,7 +110,7 @@ async fn wrong_issuer_is_rejected() {
 
 #[tokio::test]
 async fn expired_token_is_rejected() {
-    let expired = (Utc::now() - Duration::seconds(600)).timestamp();
+    let expired = jiff::Timestamp::now().as_second() - 600;
     assert_rejected(|c| c["exp"] = json!(expired)).await;
 }
 
