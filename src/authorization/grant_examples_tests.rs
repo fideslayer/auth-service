@@ -29,8 +29,8 @@ fn can(
         &GrantQuery {
             action,
             resource,
-            system_id: system,
-            environment: env,
+            system_id: Some(system),
+            environment: Some(env),
         },
     )
 }
@@ -50,13 +50,14 @@ fn agent_writes_everything_but_cannot_delete() {
         agent_allows(
             &agent,
             PermissionsMode::Custom,
+            PermissionsMode::Custom,
             &owner,
             false,
             &GrantQuery {
                 action,
                 resource,
-                system_id: system,
-                environment: env,
+                system_id: Some(system),
+                environment: Some(env),
             },
         )
     };

@@ -31,20 +31,23 @@ pub(crate) fn person_allows(
     }
 }
 
-/// An agent's access: its own grants (none means no narrowing) and its person's
-/// access. An agent with no grants gets exactly its person's access.
+/// An agent's access. Its mode works like a member's: DefaultFull means its
+/// person's access (no grants ever set); Custom means its rows are the whole
+/// agent access, so no rows means no access. An agent is narrowed from its
+/// person, never wider.
 ///
 /// Owner words (2026-12-05): "every person have its own user, its mcp user i.e.
 /// its agent" and "the agent of ofek can write all but not delete anything".
-/// An agent is narrowed from its person, never wider.
 pub(crate) fn agent_allows(
     agent: &[Grant],
-    mode: PermissionsMode,
+    agent_mode: PermissionsMode,
+    person_mode: PermissionsMode,
     person: &[Grant],
     sole_member: bool,
     query: &GrantQuery<'_>,
 ) -> bool {
-    person_allows(mode, person, sole_member, query) && (agent.is_empty() || allows(agent, query))
+    person_allows(person_mode, person, sole_member, query)
+        && (agent_mode == PermissionsMode::DefaultFull || allows(agent, query))
 }
 
 /// A workspace key acts only through its grant rows. No rows means no access.

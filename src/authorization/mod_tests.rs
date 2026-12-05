@@ -31,6 +31,7 @@ fn request() -> AuthorizationRequest {
             workspace_id: "workspace_1".to_string(),
             classification: Some(Classification::Internal),
             environment: Some(Environment::Staging),
+            system_id: None,
         },
         context: RequestContext::default(),
     }
@@ -121,4 +122,18 @@ fn preview_is_treated_as_non_production() {
     let decision = evaluate(&subject, &request);
     assert!(decision.allow);
     assert_eq!(decision.reason_code, "policy_allowed");
+}
+
+#[test]
+fn production_still_needs_restricted_clearance_and_mfa_but_preview_does_not() {
+    let mut restricted_without_mfa = subject();
+    restricted_without_mfa.clearance = Some(Clearance::Restricted);
+    restricted_without_mfa.mfa_verified = false;
+    let mut production = request();
+    production.resource.environment = Some(Environment::Production);
+    let mut preview = request();
+    preview.resource.environment = Some(Environment::Preview);
+
+    assert!(!evaluate(&restricted_without_mfa, &production).allow);
+    assert!(evaluate(&restricted_without_mfa, &preview).allow);
 }

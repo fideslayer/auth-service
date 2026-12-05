@@ -1,7 +1,10 @@
 use super::*;
 use crate::authorization::{
     grant_presets::{preset_grants, WorkspacePreset},
-    grants::{Grant, GrantAction, GrantQuery, GrantResource, SystemScope, ALL_ENVIRONMENTS},
+    grants::{
+        legacy_actions, Grant, GrantAction, GrantQuery, GrantResource, SystemScope,
+        ALL_ENVIRONMENTS,
+    },
     resource::Environment,
 };
 
@@ -11,8 +14,8 @@ fn query(action: GrantAction, resource: GrantResource) -> GrantQuery<'static> {
     GrantQuery {
         action,
         resource,
-        system_id: SYSTEM_A,
-        environment: Environment::Staging,
+        system_id: Some(SYSTEM_A),
+        environment: Some(Environment::Staging),
     }
 }
 
@@ -72,7 +75,14 @@ fn agent_with_no_grants_gets_exactly_its_persons_access() {
         for resource in [GrantResource::Runs, GrantResource::Systems] {
             let q = query(action, resource);
             assert_eq!(
-                agent_allows(&[], PermissionsMode::Custom, &person, false, &q),
+                agent_allows(
+                    &[],
+                    PermissionsMode::DefaultFull,
+                    PermissionsMode::Custom,
+                    &person,
+                    false,
+                    &q
+                ),
                 person_allows(PermissionsMode::Custom, &person, false, &q),
                 "{action:?} {resource:?}"
             );
@@ -96,4 +106,42 @@ fn member_full_includes_delete_and_access_management() {
         &member_full,
         &query(GrantAction::Delete, GrantResource::Access)
     ));
+}
+
+#[test]
+fn unknown_resource_type_has_no_grant_resource() {
+    assert_eq!(
+        GrantResource::from_resource_type("flow"),
+        Some(GrantResource::Flows)
+    );
+    assert_eq!(
+        GrantResource::from_resource_type("runs"),
+        Some(GrantResource::Runs)
+    );
+    assert_eq!(GrantResource::from_resource_type("widget"), None);
+}
+
+#[test]
+fn custom_agent_with_all_grants_removed_has_no_access() {
+    let q = query(GrantAction::View, GrantResource::Runs);
+
+    assert!(!agent_allows(
+        &[],
+        PermissionsMode::Custom,
+        PermissionsMode::DefaultFull,
+        &[],
+        false,
+        &q
+    ));
+}
+
+#[test]
+fn legacy_edit_and_write_need_edit_and_create() {
+    use crate::authorization::workspace_action::WorkspaceAction;
+    for action in [WorkspaceAction::Edit, WorkspaceAction::Write] {
+        assert_eq!(
+            legacy_actions(action),
+            &[GrantAction::Edit, GrantAction::Create]
+        );
+    }
 }

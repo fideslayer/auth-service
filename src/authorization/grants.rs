@@ -10,6 +10,21 @@ pub(crate) enum GrantResource {
     Access,
 }
 
+impl GrantResource {
+    /// Parses a request resource_type, singular or plural. Unknown names give None.
+    #[cfg_attr(not(test), expect(dead_code))] // shortcut: the wiring PR calls it, then this goes
+    pub(crate) fn from_resource_type(value: &str) -> Option<Self> {
+        match value {
+            "run" | "runs" => Some(Self::Runs),
+            "flow" | "flows" => Some(Self::Flows),
+            "system" | "systems" => Some(Self::Systems),
+            "report" | "reports" => Some(Self::Reports),
+            "access" => Some(Self::Access),
+            _ => None,
+        }
+    }
+}
+
 /// An action on a resource. `Approve` is valid for runs only.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum GrantAction {
@@ -50,10 +65,10 @@ pub(crate) enum SystemScope {
 }
 
 impl SystemScope {
-    fn includes(&self, system_id: &str) -> bool {
+    fn includes(&self, system_id: Option<&str>) -> bool {
         match self {
             Self::All => true,
-            Self::Only(ids) => ids.iter().any(|id| id == system_id),
+            Self::Only(ids) => system_id.is_some_and(|system| ids.iter().any(|id| id == system)),
         }
     }
 }
@@ -71,8 +86,8 @@ pub(crate) struct Grant {
 pub(crate) struct GrantQuery<'a> {
     pub(crate) action: GrantAction,
     pub(crate) resource: GrantResource,
-    pub(crate) system_id: &'a str,
-    pub(crate) environment: Environment,
+    pub(crate) system_id: Option<&'a str>,
+    pub(crate) environment: Option<Environment>,
 }
 
 /// One grant row covers the query. Approve on non-runs never reaches here: the
@@ -81,7 +96,9 @@ fn covers(grant: &Grant, query: &GrantQuery<'_>) -> bool {
     grant.action == query.action
         && grant.resource == query.resource
         && grant.systems.includes(query.system_id)
-        && grant.environments.contains(&query.environment)
+        && query
+            .environment
+            .is_some_and(|env| grant.environments.contains(&env))
 }
 
 /// True when one of the grants covers the query.
