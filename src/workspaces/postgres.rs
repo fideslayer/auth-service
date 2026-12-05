@@ -5,7 +5,11 @@ use super::{
     CreateWorkspaceInput, ProvisionedWorkspace, UpdateWorkspaceInput, Workspace,
     WorkspaceMembership, WorkspaceRepository, WorkspaceRole,
 };
-use crate::{authorization::grant_rules::MemberAccess, config::Settings, error::ServiceError};
+use crate::{
+    authorization::grant_rules::{AgentAccess, MemberAccess},
+    config::Settings,
+    error::ServiceError,
+};
 use async_trait::async_trait;
 use sqlx::{postgres::PgPoolOptions, PgPool};
 use uuid::Uuid;
@@ -37,6 +41,13 @@ fn membership(row: (String, String, String)) -> WorkspaceMembership {
 }
 #[async_trait]
 impl WorkspaceRepository for PostgresWorkspaceRepository {
+    async fn get_agent_access(
+        &self,
+        w: &str,
+        agent: &str,
+    ) -> Result<Option<AgentAccess>, ServiceError> {
+        member_access::get_agent_access(&self.pool, w, agent).await
+    }
     async fn get_member_access(&self, w: &str, u: &str) -> Result<MemberAccess, ServiceError> {
         member_access::get_member_access(&self.pool, w, u).await
     }

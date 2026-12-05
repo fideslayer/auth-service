@@ -5,7 +5,7 @@ mod workspaces;
 use std::{collections::HashMap, sync::RwLock};
 
 use super::{Workspace, WorkspaceMembership};
-use crate::authorization::grant_rules::MemberAccess;
+use crate::authorization::grant_rules::{AgentAccess, MemberAccess};
 
 #[derive(Default)]
 pub struct InMemoryWorkspaceRepository {
@@ -18,6 +18,7 @@ pub(super) struct InMemoryWorkspaceState {
     pub(super) defaults: HashMap<String, String>,
     pub(super) memberships: HashMap<(String, String), WorkspaceMembership>,
     pub(super) member_access: HashMap<(String, String), MemberAccess>,
+    pub(super) agent_access: HashMap<(String, String), AgentAccess>,
 }
 
 impl InMemoryWorkspaceRepository {
@@ -31,6 +32,14 @@ impl InMemoryWorkspaceRepository {
             .unwrap()
             .workspaces
             .insert(workspace.id.clone(), workspace);
+    }
+
+    pub fn seed_agent_access(&self, workspace: &str, agent: &str, access: AgentAccess) {
+        self.state
+            .write()
+            .unwrap()
+            .agent_access
+            .insert((workspace.into(), agent.into()), access);
     }
 
     pub fn seed_member_access(&self, workspace: &str, user: &str, access: MemberAccess) {

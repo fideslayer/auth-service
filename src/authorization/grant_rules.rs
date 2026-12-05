@@ -40,6 +40,13 @@ impl Default for MemberAccess {
     }
 }
 
+/// A stored agent row: the mode and the only link from the agent to its person.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct AgentAccess {
+    pub(crate) person_user_id: String,
+    pub(crate) mode: PermissionsMode,
+}
+
 /// A person's access. A sole member of a workspace and a DefaultFull member have
 /// full access. A Custom member is narrowed by its rows, and fails closed when
 /// the query lacks an environment or System that a row needs.

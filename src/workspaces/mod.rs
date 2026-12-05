@@ -38,6 +38,32 @@ mod membership_tests {
     }
 
     #[tokio::test]
+    async fn agent_mode_and_person_are_read_from_the_stored_agent_row() {
+        use crate::authorization::grant_rules::{AgentAccess, PermissionsMode};
+        let repository = InMemoryWorkspaceRepository::new();
+        repository.seed_agent_access(
+            "workspace_1",
+            "agent_1",
+            AgentAccess {
+                person_user_id: "maya".into(),
+                mode: PermissionsMode::Custom,
+            },
+        );
+        let access = repository
+            .get_agent_access("workspace_1", "agent_1")
+            .await
+            .expect("read")
+            .expect("stored agent row");
+        assert_eq!(access.person_user_id, "maya");
+        assert_eq!(access.mode, PermissionsMode::Custom);
+        assert!(repository
+            .get_agent_access("workspace_1", "unknown")
+            .await
+            .expect("read")
+            .is_none());
+    }
+
+    #[tokio::test]
     async fn membership_updates_change_relational_authorization_role() {
         let repository = InMemoryWorkspaceRepository::new();
         let workspace = repository

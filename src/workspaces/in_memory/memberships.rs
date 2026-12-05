@@ -1,9 +1,23 @@
 use super::InMemoryWorkspaceRepository;
-use crate::authorization::grant_rules::MemberAccess;
+use crate::authorization::grant_rules::{AgentAccess, MemberAccess};
 use crate::error::ServiceError;
 use crate::workspaces::{WorkspaceMembership, WorkspaceRole};
 
 impl InMemoryWorkspaceRepository {
+    pub(super) async fn get_agent_access(
+        &self,
+        workspace: &str,
+        agent: &str,
+    ) -> Result<Option<AgentAccess>, ServiceError> {
+        Ok(self
+            .state
+            .read()
+            .unwrap()
+            .agent_access
+            .get(&(workspace.into(), agent.into()))
+            .cloned())
+    }
+
     pub(super) async fn get_member_access(
         &self,
         workspace: &str,

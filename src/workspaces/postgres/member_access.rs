@@ -2,7 +2,7 @@ use sqlx::PgPool;
 
 use crate::{
     authorization::{
-        grant_rules::{MemberAccess, PermissionsMode},
+        grant_rules::{AgentAccess, MemberAccess, PermissionsMode},
         grants::{Grant, GrantAction, GrantResource, SystemScope},
         resource::Environment,
     },
@@ -82,4 +82,36 @@ fn grant_from_row(row: GrantRow) -> Result<Grant, ServiceError> {
         systems,
         environments,
     })
+}
+
+/// Reads the stored agent row. Its person comes only from this row.
+pub(super) async fn get_agent_access(
+    pool: &PgPool,
+    workspace: &str,
+    agent: &str,
+) -> Result<Option<AgentAccess>, ServiceError> {
+    let row: Option<(String, String)> = sqlx::query_as(
+        "SELECT person_user_id, mode FROM agent_permission_modes \
+         WHERE workspace_id = $1 AND agent_principal_id = $2",
+    )
+    .bind(workspace)
+    .bind(agent)
+    .fetch_optional(pool)
+    .await?;
+    row.map(|(person_user_id, mode)| {
+        let mode = match mode.as_str() {
+            "default" => PermissionsMode::DefaultFull,
+            "custom" => PermissionsMode::Custom,
+            other => {
+                return Err(ServiceError::Configuration(format!(
+                    "unknown agent mode {other}"
+                )))
+            }
+        };
+        Ok(AgentAccess {
+            person_user_id,
+            mode,
+        })
+    })
+    .transpose()
 }
