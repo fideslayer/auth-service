@@ -12,7 +12,6 @@ pub(crate) enum GrantResource {
 
 impl GrantResource {
     /// Parses a request resource_type, singular or plural. Unknown names give None.
-    #[cfg_attr(not(test), expect(dead_code))] // shortcut: the wiring PR calls it, then this goes
     pub(crate) fn from_resource_type(value: &str) -> Option<Self> {
         match value {
             "run" | "runs" => Some(Self::Runs),

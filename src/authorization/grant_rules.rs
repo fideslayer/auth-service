@@ -24,6 +24,22 @@ fn full_access_allows(query: &GrantQuery<'_>) -> bool {
         .any(|grant| grant.action == query.action && grant.resource == query.resource)
 }
 
+/// The access state of one membership: its mode and its person grant rows.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct MemberAccess {
+    pub(crate) mode: PermissionsMode,
+    pub(crate) grants: Vec<Grant>,
+}
+
+impl Default for MemberAccess {
+    fn default() -> Self {
+        Self {
+            mode: PermissionsMode::DefaultFull,
+            grants: Vec::new(),
+        }
+    }
+}
+
 /// A person's access. A sole member of a workspace and a DefaultFull member have
 /// full access. A Custom member is narrowed by its rows, and fails closed when
 /// the query lacks an environment or System that a row needs.
