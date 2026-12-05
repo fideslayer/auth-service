@@ -1,7 +1,7 @@
 use super::state::AppState;
 use crate::{auth, authorization, error::ServiceError};
 use axum::{extract::State, http::HeaderMap, Json};
-#[utoipa::path(post,path="/v1/authorize",tag="auth",request_body=authorization::AuthorizationRequest,security(("service_key"=[]),("bearer_auth"=[])),responses((status=200,description="ABAC and workspace authorization decision",body=authorization::AuthorizationDecision),(status=401)))]
+#[utoipa::path(post,path="/v1/authorize",tag="auth",request_body=authorization::AuthorizationRequest,security(("service_key"=[]),("bearer_auth"=[])),responses((status=200,description="ABAC and workspace authorization decision",body=authorization::AuthorizationDecision),(status=401, description = "Missing or invalid credentials")))]
 pub(crate) async fn authorize(
     State(state): State<AppState>,
     headers: HeaderMap,

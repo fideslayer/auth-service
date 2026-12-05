@@ -1,11 +1,11 @@
 use axum::http::{header, HeaderMap};
-use jsonwebtoken::{decode, decode_header, DecodingKey, Validation};
+use jsonwebtoken::{decode, decode_header, Validation};
 use serde::Deserialize;
 use subtle::ConstantTimeEq;
 
 use super::{
-    jwks::jwk_by_key_id, jwks::load_jwks, AccountStatus, AuthenticatedPrincipal, Clearance,
-    JwksCache,
+    jwks::{auth0_source, decoding_key_for_kid},
+    AccountStatus, AuthenticatedPrincipal, Clearance, JwksCache,
 };
 use crate::{config::Settings, error::ServiceError};
 
@@ -64,18 +64,7 @@ pub async fn verify_bearer(
         return Err(ServiceError::Unauthorized);
     }
     let kid = token_header.kid.ok_or(ServiceError::Unauthorized)?;
-    let jwks = load_jwks(client, settings, cache, false).await?;
-    let jwk = match jwk_by_key_id(&jwks, &kid) {
-        Some(jwk) => jwk.clone(),
-        None if settings.jwks_json.is_none() => {
-            let refreshed = load_jwks(client, settings, cache, true).await?;
-            jwk_by_key_id(&refreshed, &kid)
-                .ok_or(ServiceError::Unauthorized)?
-                .clone()
-        }
-        None => return Err(ServiceError::Unauthorized),
-    };
-    let key = DecodingKey::from_jwk(&jwk).map_err(|_| ServiceError::Unauthorized)?;
+    let key = decoding_key_for_kid(client, &auth0_source(settings), cache, &kid).await?;
     let mut validation = Validation::new(algorithm);
     validation.set_required_spec_claims(&["exp", "iss", "aud", "sub"]);
     validation.validate_nbf = true;
@@ -108,7 +97,7 @@ pub async fn verify_bearer(
     })
 }
 
-fn bearer_token(headers: &HeaderMap) -> Result<&str, ServiceError> {
+pub(super) fn bearer_token(headers: &HeaderMap) -> Result<&str, ServiceError> {
     let value = headers
         .get(header::AUTHORIZATION)
         .and_then(|header_value| header_value.to_str().ok())
