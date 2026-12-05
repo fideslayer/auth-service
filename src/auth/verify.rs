@@ -84,7 +84,7 @@ pub async fn verify_bearer(
     let client_id = safe_client_id(data.claims.azp.as_deref());
     let credential_type = credential_type(
         data.claims.gty.as_deref(),
-        data.claims.azp.as_deref(),
+        client_id.as_deref(),
         settings.web_client_id.as_deref(),
     );
     Ok(AuthenticatedPrincipal {

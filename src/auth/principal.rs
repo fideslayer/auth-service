@@ -36,7 +36,7 @@ impl Clearance {
 pub enum CredentialType {
     /// Issued to the configured browser web app client.
     Session,
-    /// Issued to a machine or any other API client.
+    /// Issued to a machine (client-credentials) client.
     ApiToken,
 }
 
@@ -64,7 +64,7 @@ pub struct AuthenticatedPrincipal {
     /// The verified token's Auth0 `azp` client id, when it has safe characters.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub client_id: Option<String>,
-    /// Session for the web app client; api_token for machine or other clients.
+    /// Session for the web app client; api_token for client-credentials tokens. Absent when unknown.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub credential_type: Option<CredentialType>,
 }

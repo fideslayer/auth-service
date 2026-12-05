@@ -11,17 +11,17 @@ pub(super) fn safe_client_id(azp: Option<&str>) -> Option<String> {
     .map(str::to_owned)
 }
 
+/// Takes the cleaned client id, so an unsafe azp never gets a type.
 pub(super) fn credential_type(
     gty: Option<&str>,
-    azp: Option<&str>,
+    client_id: Option<&str>,
     web_client_id: Option<&str>,
 ) -> Option<CredentialType> {
     if gty == Some("client-credentials") {
         return Some(CredentialType::ApiToken);
     }
-    match (azp, web_client_id) {
-        (Some(azp), Some(web)) if azp == web => Some(CredentialType::Session),
-        (Some(_), Some(_)) => Some(CredentialType::ApiToken),
+    match (client_id, web_client_id) {
+        (Some(id), Some(web)) if id == web => Some(CredentialType::Session),
         _ => None,
     }
 }

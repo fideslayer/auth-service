@@ -71,3 +71,42 @@ async fn verify_endpoint_omits_client_fields_when_azp_is_absent() {
     assert!(body.get("credential_type").is_none());
     assert_eq!(body["user_id"], json!("auth0|integration"));
 }
+
+#[tokio::test]
+async fn verify_endpoint_omits_credential_type_for_another_interactive_client() {
+    let mut claims = valid_claims();
+    claims["azp"] = json!("other-app");
+
+    let body = verify_with_claims(app_with_web_client_id(), claims).await;
+
+    assert_eq!(body["client_id"], json!("other-app"));
+    assert!(body.get("credential_type").is_none());
+}
+
+#[tokio::test]
+async fn verify_endpoint_omits_credential_type_when_web_client_id_is_unset() {
+    let mut claims = valid_claims();
+    claims["azp"] = json!(WEB_CLIENT_ID);
+    let app = router(
+        Arc::new(settings()),
+        reqwest::Client::new(),
+        Arc::new(InMemoryWorkspaceRepository::new()),
+        Arc::new(InMemoryUserCapabilityRepository::default()),
+    );
+
+    let body = verify_with_claims(app, claims).await;
+
+    assert_eq!(body["client_id"], json!(WEB_CLIENT_ID));
+    assert!(body.get("credential_type").is_none());
+}
+
+#[tokio::test]
+async fn verify_endpoint_omits_client_id_for_unsafe_azp() {
+    let mut claims = valid_claims();
+    claims["azp"] = json!("bad client<script>");
+
+    let body = verify_with_claims(app_with_web_client_id(), claims).await;
+
+    assert!(body.get("client_id").is_none());
+    assert!(body.get("credential_type").is_none());
+}

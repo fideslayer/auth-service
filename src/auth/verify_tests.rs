@@ -44,10 +44,7 @@ fn credential_type_splits_web_session_from_machine_and_other_clients() {
         credential_type(Some("client-credentials"), Some("machine"), web),
         Some(CredentialType::ApiToken)
     );
-    assert_eq!(
-        credential_type(None, Some("other-app"), web),
-        Some(CredentialType::ApiToken)
-    );
+    assert_eq!(credential_type(None, Some("other-app"), web), None);
     assert_eq!(credential_type(None, None, web), None);
     assert_eq!(credential_type(None, Some("web-app"), None), None);
 }
