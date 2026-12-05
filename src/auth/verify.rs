@@ -1,3 +1,5 @@
+use std::collections::BTreeMap;
+
 use axum::http::{header, HeaderMap};
 use jsonwebtoken::{decode, decode_header, Validation};
 use serde::Deserialize;
@@ -19,6 +21,8 @@ struct JwtClaims {
     scope: String,
     #[serde(default, rename = "https://fideslayer.com/workspace_ids")]
     workspace_ids: Vec<String>,
+    #[serde(default, rename = "https://fideslayer.com/workspace_roles")]
+    workspace_roles: BTreeMap<String, String>,
     #[serde(default, rename = "https://fideslayer.com/department")]
     department: Option<String>,
     #[serde(default, rename = "https://fideslayer.com/plan")]
@@ -80,6 +84,7 @@ pub async fn verify_bearer(
         email: data.claims.email,
         email_verified: data.claims.email_verified,
         workspace_ids: data.claims.workspace_ids,
+        workspace_roles: data.claims.workspace_roles,
         scopes: data
             .claims
             .scope
