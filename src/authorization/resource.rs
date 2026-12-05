@@ -26,6 +26,8 @@ impl Classification {
 pub enum Environment {
     Production,
     Staging,
+    /// Non-production. `/authorize` checks it like Staging: the production-only
+    /// clearance and MFA rule does not apply.
     Preview,
 }
 

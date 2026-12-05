@@ -5,6 +5,8 @@ use crate::authorization::grants::{
 /// Role presets that a membership expands to.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum WorkspacePreset {
+    /// The access a member with no explicit grants has: full access.
+    MemberFull,
     Owner,
     Manager,
     Viewer,
@@ -19,12 +21,15 @@ pub(crate) fn preset_grants(preset: WorkspacePreset) -> Vec<Grant> {
         environments: ALL_ENVIRONMENTS.to_vec(),
     };
     match preset {
-        WorkspacePreset::Owner => ALL_ACTIONS
+        WorkspacePreset::MemberFull | WorkspacePreset::Owner => ALL_RESOURCES
             .iter()
-            .flat_map(|&action| {
-                ALL_RESOURCES
+            .flat_map(|&resource| {
+                ALL_ACTIONS
                     .iter()
-                    .map(move |&resource| grant(action, resource))
+                    .filter(move |&&action| {
+                        action != GrantAction::Approve || resource == GrantResource::Runs
+                    })
+                    .map(move |&action| grant(action, resource))
             })
             .collect(),
         WorkspacePreset::Viewer => ALL_RESOURCES

@@ -87,3 +87,27 @@ fn manager_preset_crud_flows_and_approves_runs_but_not_systems() {
         env
     ));
 }
+
+#[test]
+fn member_full_preset_matches_access_without_grants() {
+    let member_full = preset_grants(WorkspacePreset::MemberFull);
+
+    for action in ALL_ACTIONS {
+        for resource in ALL_RESOURCES {
+            for env in ALL_ENVIRONMENTS {
+                let query = GrantQuery {
+                    action,
+                    resource,
+                    system_id: SYSTEM_A,
+                    environment: env,
+                };
+                let expected = action != GrantAction::Approve || resource == GrantResource::Runs;
+                assert_eq!(
+                    allows(&member_full, &query),
+                    expected,
+                    "{action:?} {resource:?} {env:?}"
+                );
+            }
+        }
+    }
+}

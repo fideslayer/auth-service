@@ -109,3 +109,16 @@ fn clearance_rank_enforces_each_boundary() {
         );
     }
 }
+
+#[test]
+fn preview_is_treated_as_non_production() {
+    let mut subject = subject();
+    subject.clearance = Some(Clearance::Internal);
+    subject.mfa_verified = false;
+    let mut request = request();
+    request.resource.environment = Some(Environment::Preview);
+
+    let decision = evaluate(&subject, &request);
+    assert!(decision.allow);
+    assert_eq!(decision.reason_code, "policy_allowed");
+}

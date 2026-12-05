@@ -93,8 +93,10 @@ pub(crate) fn agent_allows(agent: &[Grant], person: &[Grant], query: &GrantQuery
     allows(agent, query) && allows(person, query)
 }
 
-/// The grant actions that a legacy workspace action covers. Run starts a run,
-/// which creates one.
+/// The grant actions that a legacy workspace action covers. Every listed action
+/// must be allowed (all, not any). Run starts a run, which creates one.
+/// ManageAccess maps to create, edit and delete on the `Access` resource, so
+/// callers pass that resource with it.
 pub(crate) fn legacy_actions(action: WorkspaceAction) -> &'static [GrantAction] {
     match action {
         WorkspaceAction::View | WorkspaceAction::Read => &[GrantAction::View],
@@ -110,6 +112,10 @@ pub(crate) fn legacy_actions(action: WorkspaceAction) -> &'static [GrantAction] 
 #[cfg(test)]
 #[path = "grants_tests.rs"]
 mod tests;
+
+#[cfg(test)]
+#[path = "grant_scope_tests.rs"]
+mod scope_tests;
 
 #[cfg(test)]
 #[path = "grant_examples_tests.rs"]
