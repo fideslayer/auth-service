@@ -1,4 +1,5 @@
 use super::*;
+use crate::authorization::grant_rules::{agent_allows, PermissionsMode};
 use crate::authorization::{
     grant_presets::{preset_grants, WorkspacePreset},
     resource::Environment,
@@ -48,7 +49,9 @@ fn agent_writes_everything_but_cannot_delete() {
     let check = |action, resource, system, env| {
         agent_allows(
             &agent,
+            PermissionsMode::Custom,
             &owner,
+            false,
             &GrantQuery {
                 action,
                 resource,

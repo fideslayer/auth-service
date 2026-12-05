@@ -75,12 +75,13 @@ pub(crate) struct GrantQuery<'a> {
     pub(crate) environment: Environment,
 }
 
+/// One grant row covers the query. Approve on non-runs never reaches here: the
+/// database CHECK and the preset builder never create such a row.
 fn covers(grant: &Grant, query: &GrantQuery<'_>) -> bool {
     grant.action == query.action
         && grant.resource == query.resource
         && grant.systems.includes(query.system_id)
         && grant.environments.contains(&query.environment)
-        && (query.action != GrantAction::Approve || query.resource == GrantResource::Runs)
 }
 
 /// True when one of the grants covers the query.
@@ -88,13 +89,9 @@ pub(crate) fn allows(grants: &[Grant], query: &GrantQuery<'_>) -> bool {
     grants.iter().any(|grant| covers(grant, query))
 }
 
-/// An agent acts only where its own grants and its person's grants both allow.
-pub(crate) fn agent_allows(agent: &[Grant], person: &[Grant], query: &GrantQuery<'_>) -> bool {
-    allows(agent, query) && allows(person, query)
-}
-
 /// The grant actions that a legacy workspace action covers. Every listed action
-/// must be allowed (all, not any). Run starts a run, which creates one.
+/// must be allowed on the request's resource type (all, not any): Edit and
+/// Write need both Edit and Create there. Run starts a run, which creates one.
 /// ManageAccess maps to create, edit and delete on the `Access` resource, so
 /// callers pass that resource with it.
 pub(crate) fn legacy_actions(action: WorkspaceAction) -> &'static [GrantAction] {

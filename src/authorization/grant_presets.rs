@@ -5,7 +5,11 @@ use crate::authorization::grants::{
 /// Role presets that a membership expands to.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum WorkspacePreset {
-    /// The access a member with no explicit grants has: full access.
+    /// Full access to every resource type, System and environment. Used by a
+    /// member in DefaultFull mode, and it includes delete and access management.
+    /// Owner decision (2026-12-05, in chat): "existing members have full access
+    /// for all attributes, also if a user is alone in a workspace they have
+    /// access to all".
     MemberFull,
     Owner,
     Manager,

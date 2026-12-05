@@ -13,11 +13,18 @@ CREATE TABLE workspace_grants (
     ),
     environments JSONB NOT NULL CHECK (
         jsonb_typeof(environments) = 'array'
+        AND environments <> '[]'::jsonb
         AND NOT (environments @? '$[*] ? (@.type() != "string" || (@ != "production" && @ != "staging" && @ != "preview"))')
     ),
     created_by TEXT NOT NULL,
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-    CHECK (action <> 'approve' OR resource_type = 'runs')
+    CHECK (action <> 'approve' OR resource_type = 'runs'),
+    UNIQUE (workspace_id, principal_kind, principal_id, action, resource_type, systems, environments)
 );
 
 CREATE INDEX workspace_grants_principal_idx ON workspace_grants (workspace_id, principal_kind, principal_id);
+
+-- A membership is DefaultFull until its first grant is set. Then it is Custom.
+ALTER TABLE workspace_memberships
+    ADD COLUMN permissions_mode TEXT NOT NULL DEFAULT 'default_full'
+    CHECK (permissions_mode IN ('default_full', 'custom'));

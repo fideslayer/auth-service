@@ -1,4 +1,5 @@
 use super::*;
+use crate::authorization::grant_rules::{agent_allows, PermissionsMode};
 use crate::authorization::{
     grant_presets::{preset_grants, WorkspacePreset},
     resource::Environment,
@@ -46,20 +47,30 @@ fn agent_never_exceeds_its_person() {
     };
 
     assert!(allows(&agent, &query));
-    assert!(!agent_allows(&agent, &viewer, &query));
+    assert!(!agent_allows(
+        &agent,
+        PermissionsMode::Custom,
+        &viewer,
+        false,
+        &query
+    ));
 }
 
 #[test]
-fn approve_is_denied_outside_runs() {
-    let grants = vec![grant(GrantAction::Approve, GrantResource::Flows)];
-
-    assert!(!can(
-        &grants,
-        GrantAction::Approve,
-        GrantResource::Flows,
-        SYSTEM_A,
-        Environment::Staging
-    ));
+fn presets_never_build_approve_outside_runs() {
+    for preset in [
+        WorkspacePreset::MemberFull,
+        WorkspacePreset::Owner,
+        WorkspacePreset::Manager,
+    ] {
+        for grant in preset_grants(preset) {
+            assert!(
+                grant.action != GrantAction::Approve || grant.resource == GrantResource::Runs,
+                "{preset:?} builds approve on {:?}",
+                grant.resource
+            );
+        }
+    }
 }
 
 #[test]
