@@ -45,3 +45,19 @@ fn only_members_with_access_rights_may_change_the_mode() {
         "workspace_1"
     ));
 }
+
+#[test]
+fn owner_keeps_access_management_in_custom_mode_with_no_rows() {
+    let owner = WorkspaceMembership {
+        workspace_id: "workspace_1".to_string(),
+        user_id: "owner_1".to_string(),
+        role: WorkspaceRole::Owner,
+    };
+
+    assert!(may_manage_permissions_mode(
+        Some(&owner),
+        &custom(Vec::new()),
+        false,
+        "workspace_1"
+    ));
+}

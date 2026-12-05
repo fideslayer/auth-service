@@ -6,9 +6,9 @@ use crate::authorization::{
     grants::{legacy_actions, GrantQuery, GrantResource},
     resource::ResourceAttributes,
 };
-use crate::workspaces::WorkspaceMembership;
+use crate::workspaces::{WorkspaceMembership, WorkspaceRole};
 
-#[derive(Debug, Clone, Copy, Deserialize, ToSchema)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize, ToSchema)]
 #[serde(rename_all = "snake_case")]
 pub(crate) enum WorkspaceAction {
     View,
@@ -47,6 +47,13 @@ pub(crate) fn workspace_action_allowed(
 ) -> bool {
     if membership.is_none() {
         return false;
+    }
+    // Owners keep access management whatever their mode, so a workspace cannot
+    // lock itself out with an empty custom grant set.
+    if action == WorkspaceAction::ManageAccess
+        && membership.is_some_and(|membership| membership.role == WorkspaceRole::Owner)
+    {
+        return true;
     }
     let Some(resource) = resource else {
         return sole_member || access.mode == PermissionsMode::DefaultFull;
