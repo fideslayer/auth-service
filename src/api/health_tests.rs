@@ -1,6 +1,6 @@
 use axum::{
-    body::Body,
-    http::{Request, StatusCode},
+    body::{to_bytes, Body},
+    http::{header::CONTENT_TYPE, Request, StatusCode},
 };
 use serde_json::json;
 use tower::ServiceExt;
@@ -19,6 +19,19 @@ async fn health_endpoint_returns_public_contract() {
         response_body(response).await,
         json!({"ok": true, "service": "fideslayer-auth-service"})
     );
+}
+
+#[tokio::test]
+async fn health_head_returns_headers_without_body() {
+    let response = app()
+        .oneshot(Request::head("/health").body(Body::empty()).unwrap())
+        .await
+        .unwrap();
+
+    assert_eq!(response.status(), StatusCode::OK);
+    assert_eq!(response.headers()[CONTENT_TYPE], "application/json");
+    let body = to_bytes(response.into_body(), usize::MAX).await.unwrap();
+    assert!(body.is_empty());
 }
 
 #[tokio::test]
