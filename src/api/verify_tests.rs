@@ -129,7 +129,7 @@ async fn verify_endpoint_rejects_invalid_signature_issuer_audience_expiration_an
         ("audience", token(json!({"aud": "wrong-audience"}))),
         (
             "expiration",
-            token(json!({"exp": (chrono::Utc::now() - chrono::Duration::minutes(5)).timestamp()})),
+            token(json!({"exp": jiff::Timestamp::now().as_second() - 300})),
         ),
         (
             "algorithm",
