@@ -17,11 +17,14 @@ impl WorkspaceRepository for InMemoryWorkspaceRepository {
     ) -> Result<Option<AgentAccess>, ServiceError> {
         InMemoryWorkspaceRepository::get_agent_access(self, workspace, agent).await
     }
+    async fn count_memberships(&self, workspace: &str) -> Result<usize, ServiceError> {
+        InMemoryWorkspaceRepository::count_memberships(self, workspace).await
+    }
     async fn get_member_access(
         &self,
         workspace: &str,
         user: &str,
-    ) -> Result<MemberAccess, ServiceError> {
+    ) -> Result<Option<MemberAccess>, ServiceError> {
         InMemoryWorkspaceRepository::get_member_access(self, workspace, user).await
     }
     async fn get_workspace(&self, id: &str) -> Result<Option<Workspace>, ServiceError> {

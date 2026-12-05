@@ -23,7 +23,8 @@ pub trait WorkspaceRepository: Send + Sync {
         &self,
         workspace_id: &str,
         user_id: &str,
-    ) -> Result<MemberAccess, ServiceError>;
+    ) -> Result<Option<MemberAccess>, ServiceError>;
+    async fn count_memberships(&self, workspace_id: &str) -> Result<usize, ServiceError>;
     async fn get_workspace(&self, workspace_id: &str) -> Result<Option<Workspace>, ServiceError>;
     async fn get_workspaces(
         &self,

@@ -16,6 +16,10 @@ pub use postgres::PostgresWorkspaceRepository;
 pub use repository::{DynWorkspaceRepository, WorkspaceRepository};
 
 #[cfg(test)]
+#[path = "access_tests.rs"]
+mod access_tests;
+
+#[cfg(test)]
 mod membership_tests {
     use super::*;
 

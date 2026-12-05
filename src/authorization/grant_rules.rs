@@ -31,15 +31,6 @@ pub(crate) struct MemberAccess {
     pub(crate) grants: Vec<Grant>,
 }
 
-impl Default for MemberAccess {
-    fn default() -> Self {
-        Self {
-            mode: PermissionsMode::DefaultFull,
-            grants: Vec::new(),
-        }
-    }
-}
-
 /// A stored agent row: the mode and the only link from the agent to its person.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct AgentAccess {

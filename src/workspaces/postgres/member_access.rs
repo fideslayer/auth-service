@@ -10,54 +10,75 @@ use crate::{
 };
 
 #[derive(sqlx::FromRow)]
-struct GrantRow {
-    action: String,
-    resource_type: String,
-    systems: serde_json::Value,
-    environments: serde_json::Value,
+pub(super) struct GrantRow {
+    pub(super) action: String,
+    pub(super) resource_type: String,
+    pub(super) systems: serde_json::Value,
+    pub(super) environments: serde_json::Value,
 }
 
-/// Loads one membership's mode and its person grant rows. A missing membership
-/// reads as DefaultFull, and the caller checks the membership first.
+/// Reads a membership's mode and its person grant rows in one transaction.
+/// A missing membership is None, which the caller denies. It is never DefaultFull.
 pub(super) async fn get_member_access(
     pool: &PgPool,
     workspace: &str,
     user: &str,
-) -> Result<MemberAccess, ServiceError> {
+) -> Result<Option<MemberAccess>, ServiceError> {
+    let mut tx = pool.begin().await?;
     let mode: Option<String> = sqlx::query_scalar(
         "SELECT permissions_mode FROM workspace_memberships WHERE workspace_id = $1 AND user_id = $2",
     )
     .bind(workspace)
     .bind(user)
-    .fetch_optional(pool)
+    .fetch_optional(&mut *tx)
     .await?;
+    let Some(mode) = mode else {
+        return Ok(None);
+    };
+    let mode = mode_from_db(&mode)?;
     let rows = sqlx::query_as::<_, GrantRow>(
         "SELECT action, resource_type, systems, environments FROM workspace_grants \
          WHERE workspace_id = $1 AND principal_kind = 'person' AND principal_id = $2",
     )
     .bind(workspace)
     .bind(user)
-    .fetch_all(pool)
+    .fetch_all(&mut *tx)
     .await?;
-    let mode = match mode.as_deref() {
-        None | Some("default_full") => PermissionsMode::DefaultFull,
-        Some("custom") => PermissionsMode::Custom,
-        Some(other) => {
-            return Err(ServiceError::Configuration(format!(
-                "unknown permissions_mode {other}"
-            )))
-        }
-    };
-    let grants: Vec<Grant> = rows
+    tx.commit().await?;
+    let grants = rows
         .into_iter()
         .map(grant_from_row)
         .collect::<Result<_, _>>()?;
-    Ok(MemberAccess { mode, grants })
+    Ok(Some(MemberAccess { mode, grants }))
+}
+
+/// Counts the memberships of a workspace.
+pub(super) async fn count_memberships(
+    pool: &PgPool,
+    workspace: &str,
+) -> Result<usize, ServiceError> {
+    let count: i64 =
+        sqlx::query_scalar("SELECT COUNT(*) FROM workspace_memberships WHERE workspace_id = $1")
+            .bind(workspace)
+            .fetch_one(pool)
+            .await?;
+    Ok(usize::try_from(count).unwrap_or(0))
+}
+
+/// Reads the stored mode. An unknown value fails the request.
+pub(super) fn mode_from_db(value: &str) -> Result<PermissionsMode, ServiceError> {
+    match value {
+        "default_full" => Ok(PermissionsMode::DefaultFull),
+        "custom" => Ok(PermissionsMode::Custom),
+        other => Err(ServiceError::Configuration(format!(
+            "unknown permissions_mode {other}"
+        ))),
+    }
 }
 
 /// Converts a stored row. A row that does not read fails the request: a grant
 /// that is silently dropped would widen access.
-fn grant_from_row(row: GrantRow) -> Result<Grant, ServiceError> {
+pub(super) fn grant_from_row(row: GrantRow) -> Result<Grant, ServiceError> {
     let bad = |field: &str| ServiceError::Configuration(format!("invalid workspace grant {field}"));
     let action = match row.action.as_str() {
         "view" => GrantAction::View,
@@ -115,3 +136,7 @@ pub(super) async fn get_agent_access(
     })
     .transpose()
 }
+
+#[cfg(test)]
+#[path = "member_access_tests.rs"]
+mod tests;
