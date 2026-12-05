@@ -1,4 +1,5 @@
 use super::*;
+use crate::authorization::grant_rules::agent_allows;
 use crate::authorization::{
     grant_presets::{preset_grants, WorkspacePreset},
     resource::Environment,
@@ -28,8 +29,8 @@ fn can(
         &GrantQuery {
             action,
             resource,
-            system_id: system,
-            environment: env,
+            system_id: Some(system),
+            environment: Some(env),
         },
     )
 }
@@ -41,12 +42,12 @@ fn agent_never_exceeds_its_person() {
     let query = GrantQuery {
         action: GrantAction::Edit,
         resource: GrantResource::Flows,
-        system_id: SYSTEM_A,
-        environment: Environment::Staging,
+        system_id: Some(SYSTEM_A),
+        environment: Some(Environment::Staging),
     };
 
     assert!(allows(&agent, &query));
-    assert!(!agent_allows(&agent, &viewer, &query));
+    assert!(!agent_allows(&agent, &viewer, false, &query));
 }
 
 #[test]

@@ -40,6 +40,10 @@ pub struct ResourceAttributes {
     pub classification: Option<Classification>,
     #[serde(default)]
     pub environment: Option<Environment>,
+    #[serde(default)]
+    // shortcut: no caller reads system_id yet, the wiring PR reads it and removes this
+    #[expect(dead_code)]
+    pub system_id: Option<String>,
 }
 
 #[cfg(test)]

@@ -1076,6 +1076,12 @@
           "resource_type": {
             "type": "string"
           },
+          "system_id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "workspace_id": {
             "type": "string"
           }

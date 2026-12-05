@@ -31,6 +31,7 @@ fn request() -> AuthorizationRequest {
             workspace_id: "workspace_1".to_string(),
             classification: Some(Classification::Internal),
             environment: Some(Environment::Staging),
+            system_id: None,
         },
         context: RequestContext::default(),
     }

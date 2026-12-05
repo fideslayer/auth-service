@@ -13,8 +13,8 @@ fn can(grants: &[Grant], action: GrantAction, resource: GrantResource, env: Envi
         &GrantQuery {
             action,
             resource,
-            system_id: SYSTEM_A,
-            environment: env,
+            system_id: Some(SYSTEM_A),
+            environment: Some(env),
         },
     )
 }
@@ -98,8 +98,8 @@ fn member_full_preset_matches_access_without_grants() {
                 let query = GrantQuery {
                     action,
                     resource,
-                    system_id: SYSTEM_A,
-                    environment: env,
+                    system_id: Some(SYSTEM_A),
+                    environment: Some(env),
                 };
                 let expected = action != GrantAction::Approve || resource == GrantResource::Runs;
                 assert_eq!(

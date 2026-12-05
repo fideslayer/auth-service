@@ -1,4 +1,5 @@
 use super::*;
+use crate::authorization::grant_rules::agent_allows;
 use crate::authorization::{
     grant_presets::{preset_grants, WorkspacePreset},
     resource::Environment,
@@ -28,8 +29,8 @@ fn can(
         &GrantQuery {
             action,
             resource,
-            system_id: system,
-            environment: env,
+            system_id: Some(system),
+            environment: Some(env),
         },
     )
 }
@@ -49,11 +50,12 @@ fn agent_writes_everything_but_cannot_delete() {
         agent_allows(
             &agent,
             &owner,
+            false,
             &GrantQuery {
                 action,
                 resource,
-                system_id: system,
-                environment: env,
+                system_id: Some(system),
+                environment: Some(env),
             },
         )
     };

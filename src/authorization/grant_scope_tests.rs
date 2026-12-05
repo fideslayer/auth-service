@@ -13,8 +13,8 @@ fn can(
         &GrantQuery {
             action,
             resource,
-            system_id: system,
-            environment: env,
+            system_id: Some(system),
+            environment: Some(env),
         },
     )
 }

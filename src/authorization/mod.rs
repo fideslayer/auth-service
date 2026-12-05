@@ -11,6 +11,8 @@ pub mod decision;
 pub(crate) mod grant_presets;
 // shortcut: no caller reads grants yet, the repository and wiring PR removes this
 #[cfg_attr(not(test), expect(dead_code))]
+pub(crate) mod grant_rules;
+#[cfg_attr(not(test), expect(dead_code))]
 pub(crate) mod grants;
 
 pub mod request;
