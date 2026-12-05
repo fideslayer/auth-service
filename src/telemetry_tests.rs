@@ -1,5 +1,6 @@
 use axum::{body::Body, http::Request, http::StatusCode, routing::get, Router};
-use opentelemetry::{trace::Status, trace::TracerProvider as _, Value};
+use opentelemetry::{global, trace::Status, trace::TracerProvider as _, Value};
+use opentelemetry_sdk::propagation::TraceContextPropagator;
 use opentelemetry_sdk::trace::{InMemorySpanExporter, SdkTracerProvider, SpanData};
 use tower::ServiceExt;
 use tower_http::trace::TraceLayer;
@@ -7,7 +8,7 @@ use tracing_subscriber::layer::SubscriberExt;
 
 use super::telemetry::{record_response, request_span};
 
-async fn exported_request_span(path: &str) -> SpanData {
+async fn exported_request_span(request: Request<Body>) -> SpanData {
     let exporter = InMemorySpanExporter::default();
     let provider = SdkTracerProvider::builder()
         .with_simple_exporter(exporter.clone())
@@ -23,9 +24,7 @@ async fn exported_request_span(path: &str) -> SpanData {
                 .make_span_with(request_span)
                 .on_response(record_response),
         );
-    app.oneshot(Request::get(path).body(Body::empty()).unwrap())
-        .await
-        .unwrap();
+    app.oneshot(request).await.unwrap();
     provider.force_flush().unwrap();
     let mut spans = exporter.get_finished_spans().unwrap();
     assert_eq!(spans.len(), 1);
@@ -41,7 +40,7 @@ fn attribute(span: &SpanData, key: &str) -> Option<Value> {
 
 #[tokio::test]
 async fn server_error_marks_request_span_as_error() {
-    let span = exported_request_span("/fail").await;
+    let span = exported_request_span(Request::get("/fail").body(Body::empty()).unwrap()).await;
     assert!(matches!(span.status, Status::Error { .. }));
     assert_eq!(
         attribute(&span, "http.response.status_code"),
@@ -52,10 +51,24 @@ async fn server_error_marks_request_span_as_error() {
 
 #[tokio::test]
 async fn success_leaves_request_span_status_unset() {
-    let span = exported_request_span("/ok").await;
+    let span = exported_request_span(Request::get("/ok").body(Body::empty()).unwrap()).await;
     assert_eq!(span.status, Status::Unset);
     assert_eq!(
         attribute(&span, "http.response.status_code"),
         Some(Value::I64(200))
     );
+}
+
+#[tokio::test]
+async fn request_span_continues_the_traceparent_trace() {
+    global::set_text_map_propagator(TraceContextPropagator::new());
+    let trace_id = "4bf92f3577b34da6a3ce929d0e0e4736";
+    let parent_span_id = "00f067aa0ba902b7";
+    let request = Request::get("/ok")
+        .header("traceparent", format!("00-{trace_id}-{parent_span_id}-01"))
+        .body(Body::empty())
+        .unwrap();
+    let span = exported_request_span(request).await;
+    assert_eq!(span.span_context.trace_id().to_string(), trace_id);
+    assert_eq!(span.parent_span_id.to_string(), parent_span_id);
 }
