@@ -1,5 +1,3 @@
-use chrono::{DateTime, Utc};
-
 use crate::error::ServiceError;
 
 use super::{generated_workspace_id, PostgresWorkspaceRepository};
@@ -10,9 +8,9 @@ pub(super) struct WorkspaceRow {
     id: String,
     name: String,
     created_by: String,
-    archived_at: Option<DateTime<Utc>>,
-    created_at: DateTime<Utc>,
-    updated_at: DateTime<Utc>,
+    archived_at: Option<jiff_sqlx::Timestamp>,
+    created_at: jiff_sqlx::Timestamp,
+    updated_at: jiff_sqlx::Timestamp,
 }
 
 impl From<WorkspaceRow> for Workspace {
@@ -21,9 +19,9 @@ impl From<WorkspaceRow> for Workspace {
             id: value.id,
             name: value.name,
             created_by: value.created_by,
-            archived_at: value.archived_at,
-            created_at: value.created_at,
-            updated_at: value.updated_at,
+            archived_at: value.archived_at.map(jiff_sqlx::Timestamp::to_jiff),
+            created_at: value.created_at.to_jiff(),
+            updated_at: value.updated_at.to_jiff(),
         }
     }
 }

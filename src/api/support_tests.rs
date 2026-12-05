@@ -104,7 +104,7 @@ pub(super) fn app_with_seeded_memberships(
     memberships: &[(&str, &str, WorkspaceRole)],
 ) -> axum::Router {
     let repository = Arc::new(InMemoryWorkspaceRepository::new());
-    let now = chrono::Utc::now();
+    let now = jiff::Timestamp::now();
     for workspace_id in workspace_ids {
         repository.seed_workspace(Workspace {
             id: (*workspace_id).to_string(),
