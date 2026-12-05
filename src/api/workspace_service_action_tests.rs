@@ -53,7 +53,7 @@ async fn service_action_checks_persisted_subject_workspace_and_owner_role() {
 async fn service_action_denies_archived_workspace_even_for_owner() {
     use crate::workspaces::{InMemoryWorkspaceRepository, Workspace, WorkspaceMembership};
     let repository = std::sync::Arc::new(InMemoryWorkspaceRepository::new());
-    let now = chrono::Utc::now();
+    let now = jiff::Timestamp::now();
     repository.seed_workspace(Workspace {
         id: "archived".into(),
         name: "Archived".into(),
