@@ -1,4 +1,4 @@
-use chrono::Utc;
+use jiff::Timestamp;
 
 use super::InMemoryWorkspaceRepository;
 use crate::error::ServiceError;
@@ -29,7 +29,7 @@ impl InMemoryWorkspaceRepository {
         &self,
         input: CreateWorkspaceInput,
     ) -> Result<Workspace, ServiceError> {
-        let now = Utc::now();
+        let now = Timestamp::now();
         let workspace = Workspace {
             id: generated_workspace_id(),
             name: input.name,
@@ -71,7 +71,7 @@ impl InMemoryWorkspaceRepository {
                 created: false,
             });
         }
-        let now = Utc::now();
+        let now = Timestamp::now();
         let workspace = Workspace {
             id: generated_workspace_id(),
             name: input.name,
@@ -112,7 +112,7 @@ impl InMemoryWorkspaceRepository {
             return Ok(None);
         };
         workspace.name = input.name;
-        workspace.updated_at = Utc::now();
+        workspace.updated_at = Timestamp::now();
         Ok(Some(workspace.clone()))
     }
     pub(super) async fn archive_workspace_inner(
@@ -123,8 +123,8 @@ impl InMemoryWorkspaceRepository {
         let Some(workspace) = state.workspaces.get_mut(id) else {
             return Ok(None);
         };
-        workspace.archived_at.get_or_insert_with(Utc::now);
-        workspace.updated_at = Utc::now();
+        workspace.archived_at.get_or_insert_with(Timestamp::now);
+        workspace.updated_at = Timestamp::now();
         Ok(Some(workspace.clone()))
     }
 }
