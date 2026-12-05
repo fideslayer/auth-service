@@ -5,7 +5,7 @@ mod mod_tests;
 mod postgres;
 mod repository;
 
-use chrono::{DateTime, Utc};
+use jiff::Timestamp;
 use serde::{Deserialize, Serialize};
 use utoipa::ToSchema;
 
@@ -46,7 +46,8 @@ pub struct UserCapabilityProfile {
     /// Requested capabilities, restricted to the read/write allowlist.
     pub requested_capabilities: Vec<CustomAgentCapability>,
     /// Timestamp of the most recent persisted profile update, when available.
-    pub updated_at: Option<DateTime<Utc>>,
+    #[serde(default, with = "crate::clock::option_rfc3339")]
+    pub updated_at: Option<Timestamp>,
 }
 
 impl UserCapabilityProfile {

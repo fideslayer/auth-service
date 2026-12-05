@@ -23,14 +23,14 @@ semicolon_if_nothing_returned = "deny"
 [dependencies]
 async-trait = "0.1"
 axum = "0.8"
-chrono = { version = "0.4", features = ["serde"] }
 jiff = "0.2"
+jiff-sqlx = { version = "0.1", features = ["postgres"] }
 jsonwebtoken = "9"
 percent-encoding = "2"
 reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
-sqlx = { version = "0.8", default-features = false, features = ["chrono", "macros", "migrate", "postgres", "runtime-tokio-rustls"] }
+sqlx = { version = "0.8", default-features = false, features = ["macros", "migrate", "postgres", "runtime-tokio-rustls"] }
 subtle = "2"
 thiserror = "2"
 tracing = "0.1"
@@ -44,7 +44,7 @@ opentelemetry_sdk = { version = "0.32", features = ["rt-tokio", "logs"] }
 opentelemetry-appender-tracing = "0.32"
 tracing-opentelemetry = "0.33"
 tower = { version = "0.5", features = ["util"] }
-utoipa = { version = "6", features = ["axum_extras", "chrono"] }
+utoipa = { version = "6", features = ["axum_extras", "jiff_0_2"] }
 utoipa-swagger-ui = { version = "10", features = ["axum"] }
 uuid = { version = "1", features = ["serde", "v4"] }
 
