@@ -39,3 +39,14 @@ async fn verify_endpoint_gives_empty_workspace_roles_when_the_claim_is_absent() 
     assert_eq!(response.status(), StatusCode::OK);
     assert_eq!(response_body(response).await["workspace_roles"], json!({}));
 }
+
+#[tokio::test]
+async fn verify_endpoint_ignores_a_malformed_workspace_roles_claim() {
+    let mut claims = valid_claims();
+    claims["https://fideslayer.com/workspace_roles"] = json!({"workspace_1": 5});
+
+    let response = app().oneshot(verify_request(claims)).await.unwrap();
+
+    assert_eq!(response.status(), StatusCode::OK);
+    assert_eq!(response_body(response).await["workspace_roles"], json!({}));
+}
