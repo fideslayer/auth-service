@@ -1,4 +1,4 @@
-use chrono::{DateTime, Utc};
+use jiff::Timestamp;
 use serde::{Deserialize, Serialize};
 use utoipa::ToSchema;
 
@@ -23,9 +23,12 @@ pub struct Workspace {
     pub id: String,
     pub name: String,
     pub created_by: String,
-    pub archived_at: Option<DateTime<Utc>>,
-    pub created_at: DateTime<Utc>,
-    pub updated_at: DateTime<Utc>,
+    #[serde(default, with = "crate::clock::option_rfc3339")]
+    pub archived_at: Option<Timestamp>,
+    #[serde(with = "crate::clock::rfc3339")]
+    pub created_at: Timestamp,
+    #[serde(with = "crate::clock::rfc3339")]
+    pub updated_at: Timestamp,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, ToSchema)]

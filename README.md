@@ -32,7 +32,7 @@ The documented `POST /v1/verify` and `POST /v1/authorize` operations reflect the
 
 ### User Custom Agent capabilities
 
-`GET` and `PUT` `/v1/me/custom-agent/capabilities` are self-service bearer-token endpoints for the signed-in user's requested Custom Agent profile. They deliberately do **not** accept a user ID, role, workspace, scope, or arbitrary attribute claim. The complete request body is limited to the allowlisted capabilities `read` and `write`:
+`GET` and `PUT` requests to `/v1/me/custom-agent/capabilities` are self-service bearer-token operations for the signed-in user's requested Custom Agent profile. They deliberately do **not** accept a user ID, role, workspace, scope, or arbitrary attribute claim. The complete request body is limited to the allowlisted capabilities `read` and `write`:
 
 ```json
 {"requested_capabilities":["read","write"]}
@@ -117,7 +117,7 @@ attachment. Passwordless Email remains the configured passwordless login experie
 - `src/` — executable service code organized by responsibility; see [ARCHITECTURE.md](ARCHITECTURE.md).
 - `infra/` — Auth0/OpenTofu and deployment-facing infrastructure contracts.
 - `Dockerfile` — container runtime entrypoint; the canonical local Compose stack is maintained in the infrastructure repository at `deploy/compose/compose.yaml`.
-- `.github/` — CI and release workflows.
+- `.github/` — image build and release workflows.
 
 For local setup, tests, Compose, container validation, Auth0 integration details, and
 deployment conventions, see [CONTRIBUTING.md](CONTRIBUTING.md).

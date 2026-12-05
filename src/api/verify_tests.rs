@@ -1,6 +1,6 @@
 use axum::{
     body::Body,
-    http::{Request, StatusCode},
+    http::{HeaderValue, Request, StatusCode},
 };
 use jsonwebtoken::Algorithm;
 use serde_json::json;
@@ -24,6 +24,19 @@ async fn verify_endpoint_rejects_missing_and_invalid_service_key() {
         let response = app().oneshot(request).await.unwrap();
         assert_eq!(response.status(), StatusCode::UNAUTHORIZED);
     }
+}
+
+#[tokio::test]
+async fn verify_endpoint_rejects_a_non_utf8_service_key() {
+    let mut request = Request::post("/v1/verify").body(Body::empty()).unwrap();
+    request.headers_mut().insert(
+        "x-auth-service-key",
+        HeaderValue::from_bytes(b"\xff").expect("header value"),
+    );
+
+    let response = app().oneshot(request).await.unwrap();
+
+    assert_eq!(response.status(), StatusCode::UNAUTHORIZED);
 }
 
 #[tokio::test]
@@ -65,6 +78,26 @@ async fn verify_endpoint_returns_safe_error_body_for_authentication_failures() {
 }
 
 #[tokio::test]
+async fn verify_endpoint_rejects_a_non_boolean_email_verified_claim() {
+    let request = Request::post("/v1/verify")
+        .header("x-auth-service-key", SERVICE_KEY)
+        .header(
+            "authorization",
+            format!("Bearer {}", token(json!({"email_verified": "true"}))),
+        )
+        .body(Body::empty())
+        .unwrap();
+
+    let response = app().oneshot(request).await.unwrap();
+
+    assert_eq!(response.status(), StatusCode::UNAUTHORIZED);
+    assert_eq!(
+        response_body(response).await,
+        json!({"error": "unauthorized"})
+    );
+}
+
+#[tokio::test]
 async fn verify_endpoint_derives_mcp_capabilities_from_workspace_membership() {
     let app = app_with_seeded_memberships(
         &["workspace_1"],
@@ -96,7 +129,7 @@ async fn verify_endpoint_rejects_invalid_signature_issuer_audience_expiration_an
         ("audience", token(json!({"aud": "wrong-audience"}))),
         (
             "expiration",
-            token(json!({"exp": (chrono::Utc::now() - chrono::Duration::minutes(5)).timestamp()})),
+            token(json!({"exp": jiff::Timestamp::now().as_second() - 300})),
         ),
         (
             "algorithm",

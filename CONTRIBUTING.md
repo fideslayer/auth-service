@@ -51,7 +51,7 @@ Run the required checks individually:
 
 ```sh
 cargo fmt --all -- --check
-linecheck --max-lines 150 src
+linecheck .
 cargo nextest run --locked
 cargo clippy --all-targets --all-features -- -D warnings
 RUSTDOCFLAGS="-D warnings" cargo doc --no-deps --document-private-items
@@ -67,7 +67,7 @@ Enable the repository hook once per checkout:
 git config core.hooksPath .githooks
 ```
 
-The pre-push hook runs formatting, source-length checks, locked `cargo nextest` tests, Clippy, and documentation builds with warnings denied. CI runs the same Rust validation on pull requests and pushes to `main`. Install the test runner with `cargo install --locked cargo-nextest` if needed.
+The pre-push hook runs formatting, source-length checks, locked `cargo nextest` tests, Clippy, and documentation, all with warnings denied. GitHub Actions only builds images; it runs no tests, so the hook is the only gate. Install the test runner with `cargo install --locked cargo-nextest` if needed.
 
 ## Container validation
 
@@ -112,7 +112,9 @@ For Auth0 infrastructure work, see [infra/README.md](infra/README.md) and [infra
 - Use a long random service key and coordinate key rotation across both services.
 - Keep production Auth0 validation on `RS256` with remote JWKS.
 
-The CI workflow validates formatting, tests, Clippy, and the container build. Version tags publish the container image to `ghcr.io/fideslayer/auth-service`.
+The staging image workflow builds and pushes the container on every merge to `develop`. Version tags publish the container image to `ghcr.io/fideslayer/auth-service`.
+
+The production image workflow runs on every push to `main`. It copies the staging-proven image for the matching `develop` commit into the production registry by digest, without rebuilding it.
 
 ## Change guidelines
 

@@ -32,7 +32,7 @@ impl UserCapabilityProfileResponse {
         Self {
             effective_capabilities: profile.effective_for_scopes(scopes),
             can_request_write: scopes.iter().any(|scope| scope == "fideslayer:write"),
-            updated_at: profile.updated_at.map(|updated_at| updated_at.to_rfc3339()),
+            updated_at: profile.updated_at.map(crate::clock::to_rfc3339),
             requested_capabilities: profile.requested_capabilities,
         }
     }
@@ -44,7 +44,7 @@ impl UserCapabilityProfileResponse {
     path = "/v1/me/custom-agent/capabilities",
     tag = "custom agent",
     security(("bearer_auth" = [])),
-    responses((status = 200, body = UserCapabilityProfileResponse), (status = 401))
+    responses((status = 200, description = "Successful response", body = UserCapabilityProfileResponse), (status = 401, description = "Missing or invalid credentials"))
 )]
 pub(crate) async fn get_profile(
     State(state): State<AppState>,
@@ -68,7 +68,7 @@ pub(crate) async fn get_profile(
     tag = "custom agent",
     request_body = ReplaceUserCapabilityProfileRequest,
     security(("bearer_auth" = [])),
-    responses((status = 200, body = UserCapabilityProfileResponse), (status = 400), (status = 401), (status = 422))
+    responses((status = 200, description = "Successful response", body = UserCapabilityProfileResponse), (status = 400, description = "Invalid request"), (status = 401, description = "Missing or invalid credentials"), (status = 422, description = "Request failed validation"))
 )]
 pub(crate) async fn replace_profile(
     State(state): State<AppState>,
