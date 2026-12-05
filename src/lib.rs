@@ -3,6 +3,7 @@
 mod api;
 mod auth;
 mod authorization;
+mod clock;
 mod config;
 mod error;
 #[cfg(test)]
