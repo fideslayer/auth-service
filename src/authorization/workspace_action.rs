@@ -1,7 +1,12 @@
 use serde::Deserialize;
 use utoipa::ToSchema;
 
-use crate::workspaces::{WorkspaceMembership, WorkspaceRole};
+use crate::authorization::{
+    grant_rules::{person_allows, MemberAccess, PermissionsMode},
+    grants::{legacy_actions, GrantQuery, GrantResource},
+    resource::ResourceAttributes,
+};
+use crate::workspaces::WorkspaceMembership;
 
 #[derive(Debug, Clone, Copy, Deserialize, ToSchema)]
 #[serde(rename_all = "snake_case")]
@@ -29,19 +34,72 @@ impl WorkspaceAction {
     }
 }
 
-/// Returns whether a membership grants the requested workspace action.
+/// Decides a legacy workspace action for a membership. With a resource, every
+/// grant action the legacy action maps to must be allowed on it: Edit and Write
+/// need both Edit and Create. Without a resource (the service check and the MCP
+/// capabilities), only a sole member or a DefaultFull member is allowed.
 pub(crate) fn workspace_action_allowed(
     membership: Option<&WorkspaceMembership>,
+    access: &MemberAccess,
+    sole_member: bool,
     action: WorkspaceAction,
+    resource: Option<&ResourceAttributes>,
 ) -> bool {
-    let owner =
-        membership.is_some_and(|membership| matches!(membership.role, WorkspaceRole::Owner));
-    match action {
-        WorkspaceAction::View
-        | WorkspaceAction::Read
-        | WorkspaceAction::Edit
-        | WorkspaceAction::Write
-        | WorkspaceAction::Run => membership.is_some(),
-        WorkspaceAction::ManageAccess | WorkspaceAction::Delete => owner,
+    if membership.is_none() {
+        return false;
     }
+    let Some(resource) = resource else {
+        return sole_member || access.mode == PermissionsMode::DefaultFull;
+    };
+    let Some(resource_type) = GrantResource::from_resource_type(&resource.resource_type) else {
+        return false;
+    };
+    legacy_actions(action).iter().all(|&grant_action| {
+        person_allows(
+            access.mode,
+            &access.grants,
+            sole_member,
+            &GrantQuery {
+                action: grant_action,
+                resource: resource_type,
+                system_id: resource.system_id.as_deref(),
+                environment: resource.environment,
+            },
+        )
+    })
 }
+
+/// Who may set or reset a membership's permissions_mode: a member whose access
+/// covers managing access in the workspace. Owner decision (2026-12-05): only
+/// members with access-management rights change it.
+#[cfg_attr(not(test), expect(dead_code))] // shortcut: the grant routes PR calls it, then this goes
+pub(crate) fn may_manage_permissions_mode(
+    membership: Option<&WorkspaceMembership>,
+    access: &MemberAccess,
+    sole_member: bool,
+    workspace_id: &str,
+) -> bool {
+    let access_resource = ResourceAttributes {
+        resource_type: "access".to_string(),
+        resource_id: workspace_id.to_string(),
+        workspace_id: workspace_id.to_string(),
+        classification: None,
+        environment: None,
+        system_id: None,
+    };
+    workspace_action_allowed(
+        membership,
+        access,
+        sole_member,
+        WorkspaceAction::ManageAccess,
+        Some(&access_resource),
+    )
+}
+
+#[cfg(test)]
+#[path = "workspace_action_tests.rs"]
+mod tests;
+
+#[cfg(test)]
+#[path = "permissions_mode_tests.rs"]
+mod permissions_mode_tests;
