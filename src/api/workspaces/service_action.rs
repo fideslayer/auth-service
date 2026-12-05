@@ -55,23 +55,27 @@ pub(super) async fn check_workspace_action(
                 .workspace_repository
                 .get_membership(&request.workspace_id, &request.subject_id)
                 .await?;
-            let access = state
+            match state
                 .workspace_repository
                 .get_member_access(&request.workspace_id, &request.subject_id)
-                .await?;
-            let sole_member = state
-                .workspace_repository
-                .list_memberships(&request.workspace_id)
                 .await?
-                .len()
-                == 1;
-            workspace_action_allowed(
-                membership.as_ref(),
-                &access,
-                sole_member,
-                request.action,
-                None,
-            )
+            {
+                Some(access) => {
+                    let sole_member = state
+                        .workspace_repository
+                        .count_memberships(&request.workspace_id)
+                        .await?
+                        == 1;
+                    workspace_action_allowed(
+                        membership.as_ref(),
+                        &access,
+                        sole_member,
+                        request.action,
+                        None,
+                    )
+                }
+                None => false,
+            }
         }
         _ => false,
     };

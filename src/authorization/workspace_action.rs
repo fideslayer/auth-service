@@ -34,10 +34,16 @@ impl WorkspaceAction {
     }
 }
 
-/// Decides a legacy workspace action for a membership. With a resource, every
-/// grant action the legacy action maps to must be allowed on it: Edit and Write
-/// need both Edit and Create. Without a resource (the service check and the MCP
-/// capabilities), only a sole member or a DefaultFull member is allowed.
+/// Decides a legacy workspace action for a member. A missing membership is
+/// denied by the caller. Owners always keep ManageAccess. ManageAccess is always
+/// checked on the Access resource, never on the request's resource type.
+///
+/// With a resource, every grant action the legacy action maps to must be allowed
+/// on the resource's type, System and environment. An unknown resource type
+/// denies every custom member and passes sole, default-full and owner members.
+/// Without a resource (the service check and the MCP capabilities), a sole or
+/// default-full member is allowed, and a custom member is allowed when its rows
+/// cover each mapped action on some resource.
 pub(crate) fn workspace_action_allowed(
     membership: Option<&WorkspaceMembership>,
     access: &MemberAccess,
@@ -45,23 +51,33 @@ pub(crate) fn workspace_action_allowed(
     action: WorkspaceAction,
     resource: Option<&ResourceAttributes>,
 ) -> bool {
-    if membership.is_none() {
+    let Some(membership) = membership else {
         return false;
-    }
-    // Owners keep access management whatever their mode, so a workspace cannot
-    // lock itself out with an empty custom grant set.
-    if action == WorkspaceAction::ManageAccess
-        && membership.is_some_and(|membership| membership.role == WorkspaceRole::Owner)
-    {
+    };
+    let full = sole_member || access.mode == PermissionsMode::DefaultFull;
+    let owner = membership.role == WorkspaceRole::Owner;
+    if action == WorkspaceAction::ManageAccess && owner {
         return true;
     }
+    let mapped = legacy_actions(action);
     let Some(resource) = resource else {
-        return sole_member || access.mode == PermissionsMode::DefaultFull;
+        return full
+            || mapped.iter().all(|&grant_action| {
+                access
+                    .grants
+                    .iter()
+                    .any(|grant| grant.action == grant_action)
+            });
     };
-    let Some(resource_type) = GrantResource::from_resource_type(&resource.resource_type) else {
-        return false;
+    let resource_type = if action == WorkspaceAction::ManageAccess {
+        Some(GrantResource::Access)
+    } else {
+        GrantResource::from_resource_type(&resource.resource_type)
     };
-    legacy_actions(action).iter().all(|&grant_action| {
+    let Some(resource_type) = resource_type else {
+        return full || owner;
+    };
+    mapped.iter().all(|&grant_action| {
         person_allows(
             access.mode,
             &access.grants,
@@ -76,36 +92,17 @@ pub(crate) fn workspace_action_allowed(
     })
 }
 
-/// Who may set or reset a membership's permissions_mode: a member whose access
-/// covers managing access in the workspace. Owner decision (2026-12-05): only
-/// members with access-management rights change it.
-#[cfg_attr(not(test), expect(dead_code))] // shortcut: the grant routes PR calls it, then this goes
-pub(crate) fn may_manage_permissions_mode(
-    membership: Option<&WorkspaceMembership>,
-    access: &MemberAccess,
-    sole_member: bool,
-    workspace_id: &str,
-) -> bool {
-    let access_resource = ResourceAttributes {
-        resource_type: "access".to_string(),
-        resource_id: workspace_id.to_string(),
-        workspace_id: workspace_id.to_string(),
-        classification: None,
-        environment: None,
-        system_id: None,
-    };
-    workspace_action_allowed(
-        membership,
-        access,
-        sole_member,
-        WorkspaceAction::ManageAccess,
-        Some(&access_resource),
-    )
-}
+#[cfg(test)]
+#[path = "workspace_action_fixtures.rs"]
+mod workspace_action_fixtures;
 
 #[cfg(test)]
 #[path = "workspace_action_tests.rs"]
 mod tests;
+
+#[cfg(test)]
+#[path = "workspace_action_scope_tests.rs"]
+mod scope_tests;
 
 #[cfg(test)]
 #[path = "permissions_mode_tests.rs"]

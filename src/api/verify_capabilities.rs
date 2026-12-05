@@ -6,20 +6,21 @@ use crate::{
 };
 
 /// Derives the MCP capabilities allowed by the principal's active memberships.
+/// A custom member's capabilities follow its grant rows.
 pub(crate) async fn derive_mcp_capabilities(
     repository: &DynWorkspaceRepository,
     principal: &AuthenticatedPrincipal,
 ) -> Result<Vec<String>, ServiceError> {
     let mut memberships: Vec<(WorkspaceMembership, MemberAccess, bool)> = Vec::new();
     for workspace_id in &principal.workspace_ids {
-        if let Some(membership) = repository
+        let membership = repository
             .get_membership(workspace_id, &principal.user_id)
-            .await?
-        {
-            let access = repository
-                .get_member_access(workspace_id, &principal.user_id)
-                .await?;
-            let sole_member = repository.list_memberships(workspace_id).await?.len() == 1;
+            .await?;
+        let access = repository
+            .get_member_access(workspace_id, &principal.user_id)
+            .await?;
+        if let (Some(membership), Some(access)) = (membership, access) {
+            let sole_member = repository.count_memberships(workspace_id).await? == 1;
             memberships.push((membership, access, sole_member));
         }
     }

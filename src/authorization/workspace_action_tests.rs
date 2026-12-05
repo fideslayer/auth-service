@@ -1,126 +1,104 @@
 use super::*;
 use crate::authorization::{
     grant_presets::{preset_grants, WorkspacePreset},
-    grants::{Grant, GrantAction, SystemScope, ALL_ENVIRONMENTS},
+    grants::{GrantAction, GrantResource},
     resource::Environment,
+    workspace_action::workspace_action_fixtures::*,
 };
-use crate::workspaces::{WorkspaceMembership, WorkspaceRole};
-
-fn membership() -> WorkspaceMembership {
-    WorkspaceMembership {
-        workspace_id: "workspace_1".to_string(),
-        user_id: "user_1".to_string(),
-        role: WorkspaceRole::Member,
-    }
-}
-
-fn flow_in(environment: Option<Environment>) -> ResourceAttributes {
-    ResourceAttributes {
-        resource_type: "flow".to_string(),
-        resource_id: "flow_1".to_string(),
-        workspace_id: "workspace_1".to_string(),
-        classification: None,
-        environment,
-        system_id: Some("system_a".to_string()),
-    }
-}
-
-fn custom(grants: Vec<Grant>) -> MemberAccess {
-    MemberAccess {
-        mode: PermissionsMode::Custom,
-        grants,
-    }
-}
 
 #[test]
 fn default_member_keeps_full_access() {
-    let access = MemberAccess::default();
-    let resource = flow_in(Some(Environment::Production));
+    let flow = resource("flow", Some(Environment::Production));
 
     assert!(workspace_action_allowed(
-        Some(&membership()),
-        &access,
+        Some(&member()),
+        &default_full(),
         false,
         WorkspaceAction::Delete,
-        Some(&resource)
+        Some(&flow)
     ));
 }
 
 #[test]
 fn custom_member_with_no_rows_is_denied() {
-    let resource = flow_in(Some(Environment::Staging));
+    let flow = resource("flow", Some(Environment::Staging));
 
     assert!(!workspace_action_allowed(
-        Some(&membership()),
+        Some(&member()),
         &custom(Vec::new()),
         false,
         WorkspaceAction::Read,
-        Some(&resource)
+        Some(&flow)
     ));
 }
 
 #[test]
 fn sole_member_with_no_rows_is_allowed() {
-    let resource = flow_in(Some(Environment::Staging));
+    let flow = resource("flow", Some(Environment::Staging));
 
     assert!(workspace_action_allowed(
-        Some(&membership()),
+        Some(&member()),
         &custom(Vec::new()),
         true,
         WorkspaceAction::Read,
-        Some(&resource)
+        Some(&flow)
     ));
 }
 
 #[test]
 fn legacy_edit_needs_edit_and_create_on_the_resource() {
-    let edit_only = vec![Grant {
-        action: GrantAction::Edit,
-        resource: GrantResource::Flows,
-        systems: SystemScope::All,
-        environments: ALL_ENVIRONMENTS.to_vec(),
-    }];
-    let resource = flow_in(Some(Environment::Staging));
+    let flow = resource("flow", Some(Environment::Staging));
+    let edit_only = rows_on(GrantResource::Flows, &[GrantAction::Edit]);
+    let both = preset_grants(WorkspacePreset::Manager);
 
     assert!(!workspace_action_allowed(
-        Some(&membership()),
+        Some(&member()),
         &custom(edit_only),
         false,
         WorkspaceAction::Edit,
-        Some(&resource)
+        Some(&flow)
     ));
-    let both = preset_grants(WorkspacePreset::Manager);
     assert!(workspace_action_allowed(
-        Some(&membership()),
+        Some(&member()),
         &custom(both),
         false,
         WorkspaceAction::Edit,
-        Some(&resource)
+        Some(&flow)
     ));
 }
 
 #[test]
-fn no_resource_denies_a_custom_member_even_with_rows() {
-    let rows = preset_grants(WorkspacePreset::Owner);
+fn manage_access_is_checked_on_the_access_resource_not_the_request_resource() {
+    // A custom member who can create, edit and delete flows must not gain access
+    // management by sending manage_access on a flow.
+    let flow = resource("flow", Some(Environment::Staging));
+    let flow_rows = rows_on(
+        GrantResource::Flows,
+        &[GrantAction::Create, GrantAction::Edit, GrantAction::Delete],
+    );
 
     assert!(!workspace_action_allowed(
-        Some(&membership()),
-        &custom(rows),
+        Some(&member()),
+        &custom(flow_rows),
         false,
-        WorkspaceAction::Read,
-        None
+        WorkspaceAction::ManageAccess,
+        Some(&flow)
     ));
 }
 
 #[test]
-fn no_membership_is_denied() {
-    let resource = flow_in(Some(Environment::Staging));
+fn manage_access_is_allowed_with_access_rows() {
+    let flow = resource("flow", Some(Environment::Staging));
+    let access_rows = rows_on(
+        GrantResource::Access,
+        &[GrantAction::Create, GrantAction::Edit, GrantAction::Delete],
+    );
 
-    assert!(!workspace_action_allowed(
-        None,
-        &MemberAccess::default(),
-        true,
-        WorkspaceAction::Read,
-        Some(&resource)
+    assert!(workspace_action_allowed(
+        Some(&member()),
+        &custom(access_rows),
+        false,
+        WorkspaceAction::ManageAccess,
+        Some(&flow)
     ));
 }

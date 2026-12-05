@@ -11,6 +11,8 @@ mod verify_capabilities;
 mod verify_controller;
 #[path = "verify.service.rs"]
 mod verify_service;
+#[cfg(test)]
+mod workspace_access_api_tests;
 mod workspace_roles;
 #[cfg(test)]
 mod workspace_service_action_tests;

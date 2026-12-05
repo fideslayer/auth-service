@@ -17,23 +17,27 @@ pub(crate) async fn authorize(
         .workspace_repository
         .get_membership(&request.resource.workspace_id, &subject.user_id)
         .await?;
-    let access = state
+    let allowed = match state
         .workspace_repository
         .get_member_access(&request.resource.workspace_id, &subject.user_id)
-        .await?;
-    let sole_member = state
-        .workspace_repository
-        .list_memberships(&request.resource.workspace_id)
         .await?
-        .len()
-        == 1;
-    let allowed = authorization::workspace_action_allowed(
-        membership.as_ref(),
-        &access,
-        sole_member,
-        request.action,
-        Some(&request.resource),
-    );
+    {
+        Some(access) => {
+            let sole_member = state
+                .workspace_repository
+                .count_memberships(&request.resource.workspace_id)
+                .await?
+                == 1;
+            authorization::workspace_action_allowed(
+                membership.as_ref(),
+                &access,
+                sole_member,
+                request.action,
+                Some(&request.resource),
+            )
+        }
+        None => false,
+    };
     Ok(Json(if allowed {
         decision
     } else {
