@@ -1,10 +1,15 @@
-use super::support_tests::{app_with_seeded_memberships, response_body, SERVICE_KEY};
-use crate::workspaces::WorkspaceRole;
+use super::support_tests::{
+    app_with_repository, app_with_seeded_memberships, response_body, SERVICE_KEY,
+};
+use crate::workspaces::{
+    InMemoryWorkspaceRepository, Workspace, WorkspaceMembership, WorkspaceRepository, WorkspaceRole,
+};
 use axum::{
     body::Body,
     http::{Request, StatusCode},
 };
 use serde_json::json;
+use std::sync::Arc;
 use tower::ServiceExt;
 
 fn roles_request(service_key: Option<&str>, user_id: &str) -> Request<Body> {
@@ -59,6 +64,41 @@ async fn workspace_roles_returns_the_role_per_active_membership() {
         .oneshot(roles_request(Some(SERVICE_KEY), "auth0|nobody"))
         .await
         .unwrap();
+    assert_eq!(
+        response_body(response).await,
+        json!({"workspace_roles": {}})
+    );
+}
+
+#[tokio::test]
+async fn workspace_roles_database_check_drops_a_removed_admin() {
+    let repository = Arc::new(InMemoryWorkspaceRepository::new());
+    let now = jiff::Timestamp::now();
+    repository.seed_workspace(Workspace {
+        id: "one".into(),
+        name: "Workspace one".into(),
+        created_by: "auth0|owner".into(),
+        archived_at: None,
+        created_at: now,
+        updated_at: now,
+    });
+    repository.seed_membership(WorkspaceMembership {
+        workspace_id: "one".into(),
+        user_id: "auth0|admin".into(),
+        role: WorkspaceRole::Owner,
+    });
+    repository
+        .delete_membership("one", "auth0|admin")
+        .await
+        .unwrap();
+
+    // A write checks this lookup, not the token claim, so the removed admin gets no role.
+    let response = app_with_repository(repository)
+        .oneshot(roles_request(Some(SERVICE_KEY), "auth0|admin"))
+        .await
+        .unwrap();
+
+    assert_eq!(response.status(), StatusCode::OK);
     assert_eq!(
         response_body(response).await,
         json!({"workspace_roles": {}})

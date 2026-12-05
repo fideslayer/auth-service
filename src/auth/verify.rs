@@ -84,6 +84,7 @@ pub async fn verify_bearer(
         email: data.claims.email,
         email_verified: data.claims.email_verified,
         workspace_ids: data.claims.workspace_ids,
+        // Read and UI only: shared-list writes re-check the role in the database via /v1/workspace-roles.
         workspace_roles: data.claims.workspace_roles,
         scopes: data
             .claims
