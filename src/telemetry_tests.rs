@@ -24,9 +24,7 @@ async fn exported_request_span(request: Request<Body>) -> SpanData {
                 .make_span_with(request_span)
                 .on_response(record_response),
         );
-    app.oneshot(request)
-        .await
-        .unwrap();
+    app.oneshot(request).await.unwrap();
     provider.force_flush().unwrap();
     let mut spans = exporter.get_finished_spans().unwrap();
     assert_eq!(spans.len(), 1);
