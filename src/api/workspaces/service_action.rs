@@ -4,9 +4,10 @@
 //! never expose it to browser or MCP clients. This is not external bearer
 //! verification: Registry first verifies the Gateway key and HMAC assertion.
 //! Subject IDs are Auth Service verification `user_id` values, not remapped IDs.
-//! Current persisted workspace/membership/role policy decides authorization:
-//! missing or archived workspaces and absent memberships deny. No caller role,
-//! scope or allow decision is trusted. Browser `/v1/authorize` remains unchanged.
+//! Current persisted membership and permissions decide authorization: missing or
+//! archived workspaces and absent memberships deny, and a custom member follows
+//! its grant rows. No caller role, scope or allow decision is trusted. Browser
+//! `/v1/authorize` uses the same decision with its request resource.
 
 use crate::{
     api::state::AppState,

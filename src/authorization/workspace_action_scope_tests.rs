@@ -109,3 +109,16 @@ fn no_membership_is_denied() {
         Some(&flow)
     ));
 }
+
+#[test]
+fn owner_keeps_access_management_in_custom_mode_with_no_rows() {
+    let owner = membership_with(WorkspaceRole::Owner);
+
+    assert!(workspace_action_allowed(
+        Some(&owner),
+        &custom(Vec::new()),
+        false,
+        WorkspaceAction::ManageAccess,
+        None
+    ));
+}

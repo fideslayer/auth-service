@@ -128,7 +128,3 @@ mod scope_tests;
 #[cfg(test)]
 #[path = "workspace_action_unknown_type_tests.rs"]
 mod unknown_type_tests;
-
-#[cfg(test)]
-#[path = "permissions_mode_tests.rs"]
-mod permissions_mode_tests;

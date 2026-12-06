@@ -6,7 +6,6 @@ use crate::{
 pub mod context;
 pub mod decision;
 
-// shortcut: no caller reads grants yet, the repository and wiring PR removes this
 // shortcut: presets are built by the grant routes PR, which removes this
 #[cfg_attr(not(test), expect(dead_code))]
 pub(crate) mod grant_presets;
