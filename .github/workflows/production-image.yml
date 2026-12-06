@@ -37,6 +37,8 @@ env:
 jobs:
   copy:
     name: Copy the staging-proven image to production
+    # A manual run or re-run from another ref must not move `main` or deploy.
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     steps:
       # The trusted digest comes from the staging-image run of a develop
@@ -102,13 +104,24 @@ jobs:
           DIGEST: ${{ steps.staging.outputs.digest }}
         run: |
           set -euo pipefail
-          docker buildx imagetools create --tag "$REGISTRY/$IMAGE:$GITHUB_SHA" --tag "$REGISTRY/$IMAGE:main" "ghcr.io/fideslayer/$IMAGE-staging@$DIGEST"
+          docker buildx imagetools create --tag "$REGISTRY/$IMAGE:$GITHUB_SHA" "ghcr.io/fideslayer/$IMAGE-staging@$DIGEST"
           dst="$(docker buildx imagetools inspect "$REGISTRY/$IMAGE:$GITHUB_SHA" --format '{{json .Manifest}}' | jq -r .digest)"
           if [ "$dst" != "$DIGEST" ]; then
             echo "::error::Production digest $dst differs from staging digest $DIGEST"
             exit 1
           fi
+          # Tag `main` only after the digest check, so it never names an unchecked image.
+          docker buildx imagetools create --tag "$REGISTRY/$IMAGE:main" "$REGISTRY/$IMAGE@$DIGEST"
 
+      # Production deploys the `main` tag. GITHUB_TOKEN cannot start a workflow
+      # in another repository, so this token (Actions write on infrastructure
+      # only) does. The workflow runs on infrastructure's main branch.
+      - name: Deploy production
+        env:
+          GH_TOKEN: ${{ secrets.INFRA_DISPATCH_TOKEN }}
+        run: gh workflow run gcp-production.yml --repo fideslayer/infrastructure --ref main -f apply=true
+
+      # Written after the dispatch: the status means production was asked to deploy.
       - name: Record the production digest
         env:
           GH_TOKEN: ${{ github.token }}
@@ -128,11 +141,3 @@ jobs:
             -f context=production-image \
             -f "description=$DIGEST" \
             -f "target_url=$RUN_URL" >/dev/null
-
-      # Production deploys the `main` tag. GITHUB_TOKEN cannot start a workflow
-      # in another repository, so this token (Actions write on infrastructure
-      # only) does. The workflow runs on infrastructure's main branch.
-      - name: Deploy production
-        env:
-          GH_TOKEN: ${{ secrets.INFRA_DISPATCH_TOKEN }}
-        run: gh workflow run gcp-production.yml --repo fideslayer/infrastructure --ref main -f apply=true
