@@ -19,6 +19,7 @@ pub(crate) mod grants;
 pub mod request;
 pub mod resource;
 mod workspace_action;
+mod workspace_action_scope;
 
 pub use context::RequestContext;
 pub use decision::AuthorizationDecision;

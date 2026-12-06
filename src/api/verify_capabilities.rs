@@ -20,7 +20,9 @@ pub(crate) async fn derive_mcp_capabilities(
             .get_member_access(workspace_id, &principal.user_id)
             .await?;
         if let (Some(membership), Some(access)) = (membership, access) {
-            let sole_member = repository.count_memberships(workspace_id).await? == 1;
+            let sole_member = access.mode
+                == crate::authorization::grant_rules::PermissionsMode::Custom
+                && repository.count_memberships(workspace_id).await? == 1;
             memberships.push((membership, access, sole_member));
         }
     }

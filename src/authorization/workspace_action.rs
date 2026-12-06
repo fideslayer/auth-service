@@ -1,12 +1,10 @@
 use serde::Deserialize;
 use utoipa::ToSchema;
 
+use super::workspace_action_scope::resource_free_allowed;
 use crate::authorization::{
     grant_rules::{person_allows, MemberAccess, PermissionsMode},
-    grants::{
-        legacy_actions, Grant, GrantQuery, GrantResource, SystemScope, ALL_ENVIRONMENTS,
-        ALL_RESOURCES,
-    },
+    grants::{legacy_actions, GrantQuery, GrantResource},
     resource::ResourceAttributes,
 };
 use crate::workspaces::{WorkspaceMembership, WorkspaceRole};
@@ -37,14 +35,6 @@ impl WorkspaceAction {
     }
 }
 
-/// A grant that holds on every System and every environment.
-fn covers_everything(grant: &Grant) -> bool {
-    grant.systems == SystemScope::All
-        && ALL_ENVIRONMENTS
-            .iter()
-            .all(|environment| grant.environments.contains(environment))
-}
-
 /// Decides a legacy workspace action for a member. A missing membership is denied
 /// by the caller. Owners always keep ManageAccess, on the Access resource. With a
 /// resource, each mapped action must hold on its type, System and environment.
@@ -69,37 +59,7 @@ pub(crate) fn workspace_action_allowed(
         if full {
             return true;
         }
-        // Without a resource only rows that cover every System and every
-        // environment count. A narrow row gives no workspace-wide access.
-        let wide: Vec<Grant> = access
-            .grants
-            .iter()
-            .filter(|grant| covers_everything(grant))
-            .cloned()
-            .collect();
-        if action == WorkspaceAction::ManageAccess {
-            return mapped.iter().all(|&grant_action| {
-                person_allows(
-                    access.mode,
-                    &wide,
-                    sole_member,
-                    &GrantQuery {
-                        action: grant_action,
-                        resource: GrantResource::Access,
-                        system_id: None,
-                        environment: None,
-                    },
-                )
-            });
-        }
-        // Each mapped action must hold on every resource type. Edit and Create on
-        // different resource types never satisfy Write.
-        return mapped.iter().all(|&grant_action| {
-            ALL_RESOURCES.iter().all(|&resource_type| {
-                wide.iter()
-                    .any(|grant| grant.action == grant_action && grant.resource == resource_type)
-            })
-        });
+        return resource_free_allowed(access, sole_member, action, mapped);
     };
     let resource_type = if action == WorkspaceAction::ManageAccess {
         Some(GrantResource::Access)
@@ -143,3 +103,7 @@ mod unknown_type_tests;
 #[cfg(test)]
 #[path = "workspace_action_narrow_tests.rs"]
 mod narrow_tests;
+
+#[cfg(test)]
+#[path = "workspace_action_access_tests.rs"]
+mod access_tests;

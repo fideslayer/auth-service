@@ -113,3 +113,33 @@ fn write_needs_edit_and_create_on_every_type_not_across_two_types() {
         None
     ));
 }
+
+#[test]
+fn content_actions_need_no_access_rows_without_a_resource() {
+    let content = [
+        GrantResource::Runs,
+        GrantResource::Flows,
+        GrantResource::Systems,
+        GrantResource::Reports,
+    ];
+    let editor: Vec<Grant> = content
+        .iter()
+        .flat_map(|&resource| {
+            [GrantAction::Edit, GrantAction::Create].map(|action| Grant {
+                action,
+                resource,
+                systems: SystemScope::All,
+                environments: ALL_ENVIRONMENTS.to_vec(),
+            })
+        })
+        .collect();
+    let access = custom(editor);
+
+    assert!(workspace_action_allowed(
+        Some(&member()),
+        &access,
+        false,
+        WorkspaceAction::Write,
+        None
+    ));
+}
