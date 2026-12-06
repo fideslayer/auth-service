@@ -1,3 +1,5 @@
+use std::collections::BTreeMap;
+
 use axum::http::{header, HeaderMap};
 use jsonwebtoken::{decode, decode_header, Validation};
 use serde::Deserialize;
@@ -19,6 +21,12 @@ struct JwtClaims {
     scope: String,
     #[serde(default, rename = "https://fideslayer.com/workspace_ids")]
     workspace_ids: Vec<String>,
+    #[serde(
+        default,
+        rename = "https://fideslayer.com/workspace_roles",
+        deserialize_with = "lenient_workspace_roles"
+    )]
+    workspace_roles: BTreeMap<String, String>,
     #[serde(default, rename = "https://fideslayer.com/department")]
     department: Option<String>,
     #[serde(default, rename = "https://fideslayer.com/plan")]
@@ -29,6 +37,18 @@ struct JwtClaims {
     account_status: AccountStatus,
     #[serde(default, rename = "https://fideslayer.com/mfa_verified")]
     mfa_verified: bool,
+}
+
+/// A malformed roles claim becomes empty, so the token still decodes.
+fn lenient_workspace_roles<'de, D>(deserializer: D) -> Result<BTreeMap<String, String>, D::Error>
+where
+    D: serde::Deserializer<'de>,
+{
+    let claim = serde_json::Value::deserialize(deserializer)?;
+    Ok(serde_json::from_value(claim).unwrap_or_else(|_| {
+        tracing::warn!("malformed workspace_roles claim ignored");
+        BTreeMap::new()
+    }))
 }
 
 pub fn require_service_key(headers: &HeaderMap, settings: &Settings) -> Result<(), ServiceError> {
@@ -80,6 +100,8 @@ pub async fn verify_bearer(
         email: data.claims.email,
         email_verified: data.claims.email_verified,
         workspace_ids: data.claims.workspace_ids,
+        // Read and UI only: shared-list writes re-check the role in the database via /v1/workspace-roles.
+        workspace_roles: data.claims.workspace_roles,
         scopes: data
             .claims
             .scope
