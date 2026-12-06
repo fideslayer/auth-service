@@ -5,8 +5,9 @@ name: Production image
 # Nothing is rebuilt, so production runs the exact bytes staging proved.
 # Any promotion method works (fast-forward, merge commit or squash), as long
 # as main's tree equals the tree of a develop commit with a staging image.
-# The copy is also tagged `main`, and the last step dispatches the production
-# apply in fideslayer/infrastructure, which resolves each service from that tag.
+# The copy is also tagged `main`, then the job dispatches the production
+# apply in fideslayer/infrastructure, which resolves each service from that tag,
+# and waits for it: the job fails if the deploy fails.
 
 # GitHub Actions only copies images here; it does not run tests or lints.
 # Those run locally in the pre-push hook before code reaches GitHub.
@@ -40,6 +41,8 @@ jobs:
     # A manual run or re-run from another ref must not move `main` or deploy.
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
+    # Covers a queued wait for the production deploy.
+    timeout-minutes: 90
     steps:
       # The trusted digest comes from the staging-image run of a develop
       # commit with main's exact tree, on a develop push: GitHub sets the
@@ -110,19 +113,67 @@ jobs:
             echo "::error::Production digest $dst differs from staging digest $DIGEST"
             exit 1
           fi
-          # Tag `main` only after the digest check, so it never names an unchecked image.
-          docker buildx imagetools create --tag "$REGISTRY/$IMAGE:main" "$REGISTRY/$IMAGE@$DIGEST"
+
+      # A re-run of an old run must not move `main` back: production would roll back.
+      - name: Check this commit is still main's head
+        id: head
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          head="$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)"
+          if [ "$head" = "$GITHUB_SHA" ]; then
+            echo "head=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::warning::$GITHUB_SHA is not main's head ($head). Skipping the main tag and the deploy."
+            echo "head=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      # Tag `main` only after the digest check, so it never names an unchecked image.
+      - name: Tag main
+        if: steps.head.outputs.head == 'true'
+        env:
+          DIGEST: ${{ steps.staging.outputs.digest }}
+        run: docker buildx imagetools create --tag "$REGISTRY/$IMAGE:main" "$REGISTRY/$IMAGE@$DIGEST"
 
       # Production deploys the `main` tag. GITHUB_TOKEN cannot start a workflow
       # in another repository, so this token (Actions write on infrastructure
       # only) does. The workflow runs on infrastructure's main branch.
-      - name: Deploy production
+      # The job waits for the dispatched run and fails with it. gcp-production
+      # keeps one pending run, so a newer dispatch can cancel ours: that counts
+      # as success only if the newer run then succeeds.
+      - name: Deploy production and wait for it
+        if: steps.head.outputs.head == 'true'
         env:
           GH_TOKEN: ${{ secrets.INFRA_DISPATCH_TOKEN }}
-        run: gh workflow run gcp-production.yml --repo fideslayer/infrastructure --ref main -f apply=true
+          INFRA: fideslayer/infrastructure
+        run: |
+          set -euo pipefail
+          since="$(date -u -d '-10 seconds' +%Y-%m-%dT%H:%M:%SZ)"
+          gh workflow run gcp-production.yml --repo "$INFRA" --ref main -f apply=true
+          newest_after() {
+            for _ in $(seq 30); do
+              id="$(gh run list --workflow gcp-production.yml --repo "$INFRA" --event workflow_dispatch --branch main \
+                --json databaseId,createdAt --jq "[.[] | select(.createdAt > \"$1\")][0].databaseId // empty")"
+              if [ -n "$id" ]; then echo "$id"; return; fi
+              sleep 10
+            done
+            echo "::error::No gcp-production run found after $1" >&2
+            return 1
+          }
+          id="$(newest_after "$since")"
+          until gh run watch "$id" --repo "$INFRA" --exit-status; do
+            if [ "$(gh run view "$id" --repo "$INFRA" --json conclusion --jq .conclusion)" != cancelled ]; then
+              exit 1
+            fi
+            echo "Run $id was cancelled; waiting for the newer run that replaced it."
+            created="$(gh run view "$id" --repo "$INFRA" --json createdAt --jq .createdAt)"
+            id="$(newest_after "$created")"
+          done
 
-      # Written after the dispatch: the status means production was asked to deploy.
+      # Written after the wait: the status means the image is copied and the deploy succeeded.
       - name: Record the production digest
+        if: steps.head.outputs.head == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
           COMMIT: ${{ steps.staging.outputs.commit }}
