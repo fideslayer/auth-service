@@ -5,6 +5,8 @@ name: Production image
 # Nothing is rebuilt, so production runs the exact bytes staging proved.
 # Any promotion method works (fast-forward, merge commit or squash), as long
 # as main's tree equals the tree of a develop commit with a staging image.
+# The copy is also tagged `main`, and the last step dispatches the production
+# apply in fideslayer/infrastructure, which resolves each service from that tag.
 
 # GitHub Actions only copies images here; it does not run tests or lints.
 # Those run locally in the pre-push hook before code reaches GitHub.
@@ -100,7 +102,7 @@ jobs:
           DIGEST: ${{ steps.staging.outputs.digest }}
         run: |
           set -euo pipefail
-          docker buildx imagetools create --tag "$REGISTRY/$IMAGE:$GITHUB_SHA" "ghcr.io/fideslayer/$IMAGE-staging@$DIGEST"
+          docker buildx imagetools create --tag "$REGISTRY/$IMAGE:$GITHUB_SHA" --tag "$REGISTRY/$IMAGE:main" "ghcr.io/fideslayer/$IMAGE-staging@$DIGEST"
           dst="$(docker buildx imagetools inspect "$REGISTRY/$IMAGE:$GITHUB_SHA" --format '{{json .Manifest}}' | jq -r .digest)"
           if [ "$dst" != "$DIGEST" ]; then
             echo "::error::Production digest $dst differs from staging digest $DIGEST"
@@ -126,3 +128,11 @@ jobs:
             -f context=production-image \
             -f "description=$DIGEST" \
             -f "target_url=$RUN_URL" >/dev/null
+
+      # Production deploys the `main` tag. GITHUB_TOKEN cannot start a workflow
+      # in another repository, so this token (Actions write on infrastructure
+      # only) does. The workflow runs on infrastructure's main branch.
+      - name: Deploy production
+        env:
+          GH_TOKEN: ${{ secrets.INFRA_DISPATCH_TOKEN }}
+        run: gh workflow run gcp-production.yml --repo fideslayer/infrastructure --ref main -f apply=true
