@@ -4,6 +4,8 @@ mod github_actions;
 mod health;
 #[cfg(test)]
 mod mcp_capability_tests;
+#[cfg(test)]
+mod mcp_narrow_capability_tests;
 pub(crate) mod openapi;
 mod server;
 mod state;

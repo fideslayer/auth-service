@@ -9,7 +9,7 @@ use crate::workspaces::{
 };
 use std::sync::Arc;
 
-fn principal(user_id: &str) -> AuthenticatedPrincipal {
+pub(super) fn principal(user_id: &str) -> AuthenticatedPrincipal {
     AuthenticatedPrincipal {
         user_id: user_id.into(),
         auth0_sub: user_id.into(),

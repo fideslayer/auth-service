@@ -62,11 +62,13 @@ pub(super) async fn check_workspace_action(
                 .await?
             {
                 Some(access) => {
-                    let sole_member = state
-                        .workspace_repository
-                        .count_memberships(&request.workspace_id)
-                        .await?
-                        == 1;
+                    let sole_member = access.mode
+                        == crate::authorization::grant_rules::PermissionsMode::Custom
+                        && state
+                            .workspace_repository
+                            .count_memberships(&request.workspace_id)
+                            .await?
+                            == 1;
                     workspace_action_allowed(
                         membership.as_ref(),
                         &access,

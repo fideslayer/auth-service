@@ -3,7 +3,10 @@ use utoipa::ToSchema;
 
 use crate::authorization::{
     grant_rules::{person_allows, MemberAccess, PermissionsMode},
-    grants::{legacy_actions, GrantQuery, GrantResource, ALL_RESOURCES},
+    grants::{
+        legacy_actions, Grant, GrantQuery, GrantResource, SystemScope, ALL_ENVIRONMENTS,
+        ALL_RESOURCES,
+    },
     resource::ResourceAttributes,
 };
 use crate::workspaces::{WorkspaceMembership, WorkspaceRole};
@@ -34,18 +37,18 @@ impl WorkspaceAction {
     }
 }
 
-/// Decides a legacy workspace action for a member. A missing membership is
-/// denied by the caller. Owners always keep ManageAccess. ManageAccess is always
-/// checked on the Access resource, never on the request's resource type.
-///
-/// With a resource, every grant action the legacy action maps to must be allowed
-/// on the resource's type, System and environment. An unknown resource type
-/// passes only sole and default-full members.
-///
-/// Without a resource (the service check and the MCP capabilities), a sole or
-/// default-full member is allowed. A custom member needs ManageAccess on the
-/// Access resource, or, for any other action, the mapped actions on every
-/// resource type. A Flows-only row never grants workspace-wide access.
+/// A grant that holds on every System and every environment.
+fn covers_everything(grant: &Grant) -> bool {
+    grant.systems == SystemScope::All
+        && ALL_ENVIRONMENTS
+            .iter()
+            .all(|environment| grant.environments.contains(environment))
+}
+
+/// Decides a legacy workspace action for a member. A missing membership is denied
+/// by the caller. Owners always keep ManageAccess, on the Access resource. With a
+/// resource, each mapped action must hold on its type, System and environment.
+/// Without one, only rows covering every System and environment count.
 pub(crate) fn workspace_action_allowed(
     membership: Option<&WorkspaceMembership>,
     access: &MemberAccess,
@@ -66,11 +69,19 @@ pub(crate) fn workspace_action_allowed(
         if full {
             return true;
         }
+        // Without a resource only rows that cover every System and every
+        // environment count. A narrow row gives no workspace-wide access.
+        let wide: Vec<Grant> = access
+            .grants
+            .iter()
+            .filter(|grant| covers_everything(grant))
+            .cloned()
+            .collect();
         if action == WorkspaceAction::ManageAccess {
             return mapped.iter().all(|&grant_action| {
                 person_allows(
                     access.mode,
-                    &access.grants,
+                    &wide,
                     sole_member,
                     &GrantQuery {
                         action: grant_action,
@@ -81,11 +92,11 @@ pub(crate) fn workspace_action_allowed(
                 )
             });
         }
+        // Each mapped action must hold on every resource type. Edit and Create on
+        // different resource types never satisfy Write.
         return mapped.iter().all(|&grant_action| {
             ALL_RESOURCES.iter().all(|&resource_type| {
-                access
-                    .grants
-                    .iter()
+                wide.iter()
                     .any(|grant| grant.action == grant_action && grant.resource == resource_type)
             })
         });
@@ -128,3 +139,7 @@ mod scope_tests;
 #[cfg(test)]
 #[path = "workspace_action_unknown_type_tests.rs"]
 mod unknown_type_tests;
+
+#[cfg(test)]
+#[path = "workspace_action_narrow_tests.rs"]
+mod narrow_tests;

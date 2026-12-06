@@ -23,11 +23,13 @@ pub(crate) async fn authorize(
         .await?
     {
         Some(access) => {
-            let sole_member = state
-                .workspace_repository
-                .count_memberships(&request.resource.workspace_id)
-                .await?
-                == 1;
+            let sole_member = access.mode
+                == crate::authorization::grant_rules::PermissionsMode::Custom
+                && state
+                    .workspace_repository
+                    .count_memberships(&request.resource.workspace_id)
+                    .await?
+                    == 1;
             authorization::workspace_action_allowed(
                 membership.as_ref(),
                 &access,
