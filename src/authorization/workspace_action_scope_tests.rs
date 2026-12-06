@@ -1,55 +1,98 @@
 use super::*;
 use crate::authorization::{
-    grants::{GrantAction, GrantResource},
+    grants::{Grant, GrantAction, GrantResource, SystemScope, ALL_ENVIRONMENTS, ALL_RESOURCES},
     resource::Environment,
     workspace_action::workspace_action_fixtures::*,
 };
-use crate::workspaces::WorkspaceRole;
+
+/// Rows for one action on every resource type.
+fn everywhere(action: GrantAction) -> Vec<Grant> {
+    ALL_RESOURCES
+        .iter()
+        .map(|&resource| Grant {
+            action,
+            resource,
+            systems: SystemScope::All,
+            environments: ALL_ENVIRONMENTS.to_vec(),
+        })
+        .collect()
+}
 
 #[test]
-fn unknown_resource_type_passes_full_and_owner_and_denies_custom_members() {
-    let unknown = resource("widget", Some(Environment::Staging));
-    let owner = membership_with(WorkspaceRole::Owner);
+fn no_resource_manage_access_is_denied_for_flow_rows() {
+    let flow_editor = custom(rows_on(
+        GrantResource::Flows,
+        &[GrantAction::Create, GrantAction::Edit, GrantAction::Delete],
+    ));
 
-    assert!(workspace_action_allowed(
-        Some(&member()),
-        &default_full(),
-        false,
-        WorkspaceAction::Read,
-        Some(&unknown)
-    ));
-    assert!(workspace_action_allowed(
-        Some(&owner),
-        &custom(Vec::new()),
-        false,
-        WorkspaceAction::Read,
-        Some(&unknown)
-    ));
     assert!(!workspace_action_allowed(
         Some(&member()),
-        &custom(rows_on(GrantResource::Runs, &[GrantAction::View])),
+        &flow_editor,
         false,
-        WorkspaceAction::Read,
-        Some(&unknown)
+        WorkspaceAction::ManageAccess,
+        None
     ));
 }
 
 #[test]
-fn no_resource_allows_a_custom_member_whose_rows_cover_the_action() {
-    let view_rows = custom(rows_on(GrantResource::Runs, &[GrantAction::View]));
+fn no_resource_manage_access_is_allowed_with_access_rows() {
+    let access_admin = custom(rows_on(
+        GrantResource::Access,
+        &[GrantAction::Create, GrantAction::Edit, GrantAction::Delete],
+    ));
 
     assert!(workspace_action_allowed(
         Some(&member()),
-        &view_rows,
+        &access_admin,
+        false,
+        WorkspaceAction::ManageAccess,
+        None
+    ));
+}
+
+#[test]
+fn no_resource_delete_on_runs_only_is_denied_workspace_wide() {
+    let runs_deleter = custom(rows_on(GrantResource::Runs, &[GrantAction::Delete]));
+
+    assert!(!workspace_action_allowed(
+        Some(&member()),
+        &runs_deleter,
+        false,
+        WorkspaceAction::Delete,
+        None
+    ));
+}
+
+#[test]
+fn no_resource_delete_on_every_resource_type_is_allowed() {
+    let deleter = custom(everywhere(GrantAction::Delete));
+
+    assert!(workspace_action_allowed(
+        Some(&member()),
+        &deleter,
+        false,
+        WorkspaceAction::Delete,
+        None
+    ));
+}
+
+#[test]
+fn no_resource_read_needs_view_on_every_resource_type() {
+    let runs_viewer = custom(rows_on(GrantResource::Runs, &[GrantAction::View]));
+    let all_viewer = custom(everywhere(GrantAction::View));
+
+    assert!(!workspace_action_allowed(
+        Some(&member()),
+        &runs_viewer,
         false,
         WorkspaceAction::Read,
         None
     ));
-    assert!(!workspace_action_allowed(
+    assert!(workspace_action_allowed(
         Some(&member()),
-        &view_rows,
+        &all_viewer,
         false,
-        WorkspaceAction::Write,
+        WorkspaceAction::Read,
         None
     ));
 }

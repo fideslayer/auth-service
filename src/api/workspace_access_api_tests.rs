@@ -11,7 +11,7 @@ use serde_json::json;
 use std::sync::Arc;
 use tower::ServiceExt;
 
-fn seed_workspace(repository: &InMemoryWorkspaceRepository, id: &str) {
+pub(super) fn seed_workspace(repository: &InMemoryWorkspaceRepository, id: &str) {
     let now = jiff::Timestamp::now();
     repository.seed_workspace(Workspace {
         id: id.into(),

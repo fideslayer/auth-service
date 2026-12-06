@@ -2,6 +2,8 @@ mod account;
 mod authorize;
 mod github_actions;
 mod health;
+#[cfg(test)]
+mod mcp_capability_tests;
 pub(crate) mod openapi;
 mod server;
 mod state;

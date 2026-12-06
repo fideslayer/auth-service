@@ -3,7 +3,7 @@ use utoipa::ToSchema;
 
 use crate::authorization::{
     grant_rules::{person_allows, MemberAccess, PermissionsMode},
-    grants::{legacy_actions, GrantQuery, GrantResource},
+    grants::{legacy_actions, GrantQuery, GrantResource, ALL_RESOURCES},
     resource::ResourceAttributes,
 };
 use crate::workspaces::{WorkspaceMembership, WorkspaceRole};
@@ -40,10 +40,12 @@ impl WorkspaceAction {
 ///
 /// With a resource, every grant action the legacy action maps to must be allowed
 /// on the resource's type, System and environment. An unknown resource type
-/// denies every custom member and passes sole, default-full and owner members.
+/// passes only sole and default-full members.
+///
 /// Without a resource (the service check and the MCP capabilities), a sole or
-/// default-full member is allowed, and a custom member is allowed when its rows
-/// cover each mapped action on some resource.
+/// default-full member is allowed. A custom member needs ManageAccess on the
+/// Access resource, or, for any other action, the mapped actions on every
+/// resource type. A Flows-only row never grants workspace-wide access.
 pub(crate) fn workspace_action_allowed(
     membership: Option<&WorkspaceMembership>,
     access: &MemberAccess,
@@ -61,13 +63,32 @@ pub(crate) fn workspace_action_allowed(
     }
     let mapped = legacy_actions(action);
     let Some(resource) = resource else {
-        return full
-            || mapped.iter().all(|&grant_action| {
+        if full {
+            return true;
+        }
+        if action == WorkspaceAction::ManageAccess {
+            return mapped.iter().all(|&grant_action| {
+                person_allows(
+                    access.mode,
+                    &access.grants,
+                    sole_member,
+                    &GrantQuery {
+                        action: grant_action,
+                        resource: GrantResource::Access,
+                        system_id: None,
+                        environment: None,
+                    },
+                )
+            });
+        }
+        return mapped.iter().all(|&grant_action| {
+            ALL_RESOURCES.iter().all(|&resource_type| {
                 access
                     .grants
                     .iter()
-                    .any(|grant| grant.action == grant_action)
-            });
+                    .any(|grant| grant.action == grant_action && grant.resource == resource_type)
+            })
+        });
     };
     let resource_type = if action == WorkspaceAction::ManageAccess {
         Some(GrantResource::Access)
@@ -75,7 +96,7 @@ pub(crate) fn workspace_action_allowed(
         GrantResource::from_resource_type(&resource.resource_type)
     };
     let Some(resource_type) = resource_type else {
-        return full || owner;
+        return full;
     };
     mapped.iter().all(|&grant_action| {
         person_allows(
@@ -103,6 +124,10 @@ mod tests;
 #[cfg(test)]
 #[path = "workspace_action_scope_tests.rs"]
 mod scope_tests;
+
+#[cfg(test)]
+#[path = "workspace_action_unknown_type_tests.rs"]
+mod unknown_type_tests;
 
 #[cfg(test)]
 #[path = "permissions_mode_tests.rs"]
