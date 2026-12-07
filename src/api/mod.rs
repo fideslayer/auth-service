@@ -11,6 +11,7 @@ mod verify_capabilities;
 mod verify_controller;
 #[path = "verify.service.rs"]
 mod verify_service;
+mod workspace_roles;
 #[cfg(test)]
 mod workspace_service_action_tests;
 mod workspaces;
@@ -69,6 +70,10 @@ pub(crate) fn router(
             "/v1/service/workspace-actions/check",
             post(workspaces::check_workspace_action),
         )
+        .route(
+            "/v1/workspace-roles",
+            post(workspace_roles::list_workspace_roles),
+        )
         .route("/v1/account", delete(account::delete_account))
         .merge(openapi::ApiDoc::swagger())
         .with_state(AppState {
@@ -108,3 +113,9 @@ mod user_capabilities_tests;
 #[cfg(test)]
 #[path = "verify_tests.rs"]
 mod verify_tests;
+#[cfg(test)]
+#[path = "verify_workspace_roles_tests.rs"]
+mod verify_workspace_roles_tests;
+#[cfg(test)]
+#[path = "workspace_roles_tests.rs"]
+mod workspace_roles_tests;
