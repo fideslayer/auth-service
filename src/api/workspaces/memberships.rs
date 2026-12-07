@@ -82,7 +82,7 @@ pub(crate) async fn update_membership(
         .await?
         .ok_or(ServiceError::NotFound)?;
     if c.role != r.role {
-        prevent_last_owner_change(&s, &w, &u, c.role).await?
+        prevent_last_owner_change(&s, &w, &u, c.role).await?;
     }
     Ok(Json(
         s.workspace_repository
