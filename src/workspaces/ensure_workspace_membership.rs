@@ -26,9 +26,9 @@ pub(crate) async fn ensure_workspace_membership(
                 created_by: principal.user_id.clone(),
             })
             .await?;
-        principal.workspace_ids = vec![p.workspace.id]
+        principal.workspace_ids = vec![p.workspace.id];
     } else {
-        principal.workspace_ids = ids
+        principal.workspace_ids = ids;
     }
     Ok(())
 }
