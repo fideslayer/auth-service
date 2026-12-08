@@ -9,6 +9,7 @@
 //! preferred path, e.g. `pub mod auth_service;` in your crate root.
 
 #![allow(unused_imports)]
+#![allow(clippy::result_large_err)]
 
 pub mod client;
 pub mod types;

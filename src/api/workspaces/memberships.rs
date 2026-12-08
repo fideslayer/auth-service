@@ -1,147 +1,113 @@
+use crate::{
+    api::{
+        state::AppState,
+        workspaces::{
+            helpers::{memberships, principal, require_relation},
+            models::UpsertMembershipRequest,
+        },
+    },
+    error::ServiceError,
+    workspaces::{WorkspaceMembership, WorkspaceRole},
+};
 use axum::{
     extract::{Path, State},
     http::HeaderMap,
     Json,
 };
-
-use crate::{
-    api::{
-        state::AppState,
-        workspaces::{
-            helpers::{fga, memberships, principal, require_relation},
-            models::UpsertMembershipRequest,
-        },
-    },
-    authorization::openfga,
-    error::ServiceError,
-    workspaces::{WorkspaceMembership, WorkspaceRole},
-};
-
 async fn prevent_last_owner_change(
-    state: &AppState,
-    workspace_id: &str,
-    user_id: &str,
-    current_role: WorkspaceRole,
+    s: &AppState,
+    w: &str,
+    u: &str,
+    current: WorkspaceRole,
 ) -> Result<(), ServiceError> {
-    if current_role != WorkspaceRole::Owner {
-        return Ok(());
-    }
-    let owners = memberships(state, workspace_id)
-        .await?
-        .into_iter()
-        .filter(|membership| membership.role == WorkspaceRole::Owner)
-        .collect::<Vec<_>>();
-    if owners
-        .iter()
-        .any(|membership| membership.user_id == user_id)
-        && owners.len() <= 1
+    if current == WorkspaceRole::Owner
+        && s.workspace_repository
+            .list_memberships(w)
+            .await?
+            .into_iter()
+            .filter(|m| m.role == WorkspaceRole::Owner)
+            .count()
+            <= 1
     {
         return Err(ServiceError::Conflict(
             "a workspace must retain at least one owner".into(),
         ));
     }
+    let _ = u;
     Ok(())
 }
-
 pub(crate) async fn list_memberships(
-    State(state): State<AppState>,
-    Path(workspace_id): Path<String>,
-    headers: HeaderMap,
+    State(s): State<AppState>,
+    Path(w): Path<String>,
+    h: HeaderMap,
 ) -> Result<Json<Vec<WorkspaceMembership>>, ServiceError> {
-    let principal = principal(&state, &headers).await?;
-    require_relation(&state, &principal.user_id, &workspace_id, "owner").await?;
-    Ok(Json(memberships(&state, &workspace_id).await?))
+    let p = principal(&s, &h).await?;
+    require_relation(&s, &p.user_id, &w, "owner").await?;
+    Ok(Json(memberships(&s, &w).await?))
 }
-
 pub(crate) async fn create_membership(
-    State(state): State<AppState>,
-    Path(workspace_id): Path<String>,
-    headers: HeaderMap,
-    Json(request): Json<UpsertMembershipRequest>,
+    State(s): State<AppState>,
+    Path(w): Path<String>,
+    h: HeaderMap,
+    Json(r): Json<UpsertMembershipRequest>,
 ) -> Result<Json<WorkspaceMembership>, ServiceError> {
-    let principal = principal(&state, &headers).await?;
-    require_relation(&state, &principal.user_id, &workspace_id, "owner").await?;
-    if request.user_id.trim().is_empty() {
+    let p = principal(&s, &h).await?;
+    require_relation(&s, &p.user_id, &w, "owner").await?;
+    if r.user_id.trim().is_empty() {
         return Err(ServiceError::BadRequest(
             "membership user_id is required".into(),
         ));
     }
-
-    let (api_url, store_id, model_id) = fga(&state)?;
-    openfga::write_workspace_relation(
-        &state.client,
-        api_url,
-        store_id,
-        model_id,
-        &request.user_id,
-        request.role.as_str(),
-        &workspace_id,
-    )
-    .await?;
-    Ok(Json(WorkspaceMembership {
-        workspace_id,
-        user_id: request.user_id,
-        role: request.role,
-    }))
+    Ok(Json(
+        s.workspace_repository
+            .upsert_membership(WorkspaceMembership {
+                workspace_id: w,
+                user_id: r.user_id,
+                role: r.role,
+            })
+            .await?,
+    ))
 }
-
 pub(crate) async fn update_membership(
-    State(state): State<AppState>,
-    Path((workspace_id, user_id)): Path<(String, String)>,
-    headers: HeaderMap,
-    Json(request): Json<UpsertMembershipRequest>,
+    State(s): State<AppState>,
+    Path((w, u)): Path<(String, String)>,
+    h: HeaderMap,
+    Json(r): Json<UpsertMembershipRequest>,
 ) -> Result<Json<WorkspaceMembership>, ServiceError> {
-    let principal = principal(&state, &headers).await?;
-    require_relation(&state, &principal.user_id, &workspace_id, "owner").await?;
-    let current = memberships(&state, &workspace_id)
+    let p = principal(&s, &h).await?;
+    require_relation(&s, &p.user_id, &w, "owner").await?;
+    let c = s
+        .workspace_repository
+        .get_membership(&w, &u)
         .await?
-        .into_iter()
-        .find(|membership| membership.user_id == user_id)
         .ok_or(ServiceError::NotFound)?;
-    if current.role != request.role {
-        prevent_last_owner_change(&state, &workspace_id, &user_id, current.role).await?;
-        let (api_url, store_id, model_id) = fga(&state)?;
-        openfga::replace_workspace_relation(
-            &state.client,
-            api_url,
-            store_id,
-            model_id,
-            &user_id,
-            (current.role.as_str(), request.role.as_str()),
-            &workspace_id,
-        )
-        .await?;
+    if c.role != r.role {
+        prevent_last_owner_change(&s, &w, &u, c.role).await?;
     }
-    Ok(Json(WorkspaceMembership {
-        workspace_id,
-        user_id,
-        role: request.role,
-    }))
+    Ok(Json(
+        s.workspace_repository
+            .update_membership(&w, &u, r.role)
+            .await?
+            .ok_or(ServiceError::NotFound)?,
+    ))
 }
-
 pub(crate) async fn delete_membership(
-    State(state): State<AppState>,
-    Path((workspace_id, user_id)): Path<(String, String)>,
-    headers: HeaderMap,
+    State(s): State<AppState>,
+    Path((w, u)): Path<(String, String)>,
+    h: HeaderMap,
 ) -> Result<Json<WorkspaceMembership>, ServiceError> {
-    let principal = principal(&state, &headers).await?;
-    require_relation(&state, &principal.user_id, &workspace_id, "owner").await?;
-    let current = memberships(&state, &workspace_id)
+    let p = principal(&s, &h).await?;
+    require_relation(&s, &p.user_id, &w, "owner").await?;
+    let c = s
+        .workspace_repository
+        .get_membership(&w, &u)
         .await?
-        .into_iter()
-        .find(|membership| membership.user_id == user_id)
         .ok_or(ServiceError::NotFound)?;
-    prevent_last_owner_change(&state, &workspace_id, &user_id, current.role).await?;
-    let (api_url, store_id, model_id) = fga(&state)?;
-    openfga::delete_workspace_relation(
-        &state.client,
-        api_url,
-        store_id,
-        model_id,
-        &user_id,
-        current.role.as_str(),
-        &workspace_id,
-    )
-    .await?;
-    Ok(Json(current))
+    prevent_last_owner_change(&s, &w, &u, c.role).await?;
+    Ok(Json(
+        s.workspace_repository
+            .delete_membership(&w, &u)
+            .await?
+            .ok_or(ServiceError::NotFound)?,
+    ))
 }

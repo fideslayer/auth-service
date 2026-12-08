@@ -1,0 +1,31 @@
+{
+  "version": "0.2",
+  "words": [
+    "abac",
+    "cabc",
+    "ccaf",
+    "chrono",
+    "clippy",
+    "fdef",
+    "fideslayer",
+    "idempotently",
+    "jiff",
+    "jsonwebtoken",
+    "linecheck",
+    "nextest",
+    "nonblank",
+    "ofek",
+    "oneshot",
+    "passwordless",
+    "pkce",
+    "reqwest",
+    "rustdoc",
+    "RUSTDOCFLAGS",
+    "rustls",
+    "serde",
+    "sqlx",
+    "thiserror",
+    "unrequested",
+    "utoipa"
+  ]
+}

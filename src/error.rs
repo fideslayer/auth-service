@@ -19,9 +19,9 @@ pub enum ServiceError {
     NotFound,
     #[error("bad request: {0}")]
     BadRequest(String),
-    #[allow(dead_code)]
     #[error("conflict: {0}")]
     Conflict(String),
+
     #[error(transparent)]
     Json(#[from] serde_json::Error),
     #[error(transparent)]

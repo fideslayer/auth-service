@@ -1,0 +1,87 @@
+use super::InMemoryWorkspaceRepository;
+use crate::error::ServiceError;
+use crate::workspaces::{WorkspaceMembership, WorkspaceRole};
+
+impl InMemoryWorkspaceRepository {
+    pub(super) async fn list_user_workspaces(
+        &self,
+        user: &str,
+    ) -> Result<Vec<crate::workspaces::Workspace>, ServiceError> {
+        let state = self.state.read().unwrap();
+        Ok(state
+            .memberships
+            .values()
+            .filter(|membership| membership.user_id == user)
+            .filter_map(|membership| state.workspaces.get(&membership.workspace_id))
+            .filter(|workspace| workspace.archived_at.is_none())
+            .cloned()
+            .collect())
+    }
+
+    pub(super) async fn get_membership(
+        &self,
+        workspace: &str,
+        user: &str,
+    ) -> Result<Option<WorkspaceMembership>, ServiceError> {
+        Ok(self
+            .state
+            .read()
+            .unwrap()
+            .memberships
+            .get(&(workspace.into(), user.into()))
+            .cloned())
+    }
+
+    pub(super) async fn list_memberships(
+        &self,
+        workspace: &str,
+    ) -> Result<Vec<WorkspaceMembership>, ServiceError> {
+        Ok(self
+            .state
+            .read()
+            .unwrap()
+            .memberships
+            .values()
+            .filter(|membership| membership.workspace_id == workspace)
+            .cloned()
+            .collect())
+    }
+
+    pub(super) async fn upsert_membership(
+        &self,
+        membership: WorkspaceMembership,
+    ) -> Result<WorkspaceMembership, ServiceError> {
+        self.state.write().unwrap().memberships.insert(
+            (membership.workspace_id.clone(), membership.user_id.clone()),
+            membership.clone(),
+        );
+        Ok(membership)
+    }
+
+    pub(super) async fn update_membership(
+        &self,
+        workspace: &str,
+        user: &str,
+        role: WorkspaceRole,
+    ) -> Result<Option<WorkspaceMembership>, ServiceError> {
+        let mut state = self.state.write().unwrap();
+        let Some(membership) = state.memberships.get_mut(&(workspace.into(), user.into())) else {
+            return Ok(None);
+        };
+        membership.role = role;
+        Ok(Some(membership.clone()))
+    }
+
+    pub(super) async fn delete_membership(
+        &self,
+        workspace: &str,
+        user: &str,
+    ) -> Result<Option<WorkspaceMembership>, ServiceError> {
+        Ok(self
+            .state
+            .write()
+            .unwrap()
+            .memberships
+            .remove(&(workspace.into(), user.into())))
+    }
+}

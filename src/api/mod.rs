@@ -1,31 +1,46 @@
 mod account;
 mod authorize;
+mod github_actions;
 mod health;
 pub(crate) mod openapi;
-mod relationships;
 mod server;
 mod state;
-mod verify;
+mod user_capabilities;
+mod verify_capabilities;
+#[path = "verify.controller.rs"]
+mod verify_controller;
+#[path = "verify.service.rs"]
+mod verify_service;
+mod workspace_roles;
+#[cfg(test)]
+mod workspace_service_action_tests;
 mod workspaces;
-
-use std::sync::Arc;
-
+use crate::{
+    config::Settings, user_capabilities::DynUserCapabilityRepository,
+    workspaces::DynWorkspaceRepository,
+};
 use axum::{routing::delete, routing::get, routing::patch, routing::post, Router};
 use reqwest::Client;
-
-use crate::{config::Settings, workspaces::DynWorkspaceRepository};
-
 pub(crate) use server::serve;
 use state::AppState;
-
+use std::sync::Arc;
 pub(crate) fn router(
     settings: Arc<Settings>,
     client: Client,
     workspace_repository: DynWorkspaceRepository,
+    user_capability_repository: DynUserCapabilityRepository,
 ) -> Router {
     Router::new()
         .route("/health", get(health::health))
-        .route("/v1/verify", post(verify::verify))
+        .route("/v1/verify", post(verify_controller::verify))
+        .route(
+            "/v1/me/custom-agent/capabilities",
+            get(user_capabilities::get_profile).put(user_capabilities::replace_profile),
+        )
+        .route(
+            "/v1/github-actions/verify",
+            post(github_actions::verify_github_actions),
+        )
         .route("/v1/authorize", post(authorize::authorize))
         .route(
             "/v1/workspaces",
@@ -52,8 +67,12 @@ pub(crate) fn router(
             patch(workspaces::update_membership).delete(workspaces::delete_membership),
         )
         .route(
-            "/v1/resources/owner",
-            post(relationships::create_owner_relationship),
+            "/v1/service/workspace-actions/check",
+            post(workspaces::check_workspace_action),
+        )
+        .route(
+            "/v1/workspace-roles",
+            post(workspace_roles::list_workspace_roles),
         )
         .route("/v1/account", delete(account::delete_account))
         .merge(openapi::ApiDoc::swagger())
@@ -61,38 +80,42 @@ pub(crate) fn router(
             settings,
             client,
             cache: crate::auth::JwksCache::default(),
+            github_cache: crate::auth::JwksCache::default(),
             workspace_repository,
+            user_capability_repository,
         })
 }
 
 #[cfg(test)]
+#[path = "account_status_tests.rs"]
+mod account_status_tests;
+#[cfg(test)]
 #[path = "authorize_tests.rs"]
 mod authorize_tests;
-
+#[cfg(test)]
+#[path = "github_actions_tests.rs"]
+mod github_actions_tests;
 #[cfg(test)]
 #[path = "health_tests.rs"]
 mod health_tests;
-
 #[cfg(test)]
 #[path = "openapi_tests.rs"]
 mod openapi_tests;
-
-#[cfg(test)]
-#[path = "relationships_tests.rs"]
-mod relationships_tests;
-
 #[cfg(test)]
 #[path = "support_tests.rs"]
 mod support_tests;
-
 #[cfg(test)]
 #[path = "tokens_tests.rs"]
 mod tokens_tests;
-
+#[cfg(test)]
+#[path = "user_capabilities_tests.rs"]
+mod user_capabilities_tests;
 #[cfg(test)]
 #[path = "verify_tests.rs"]
 mod verify_tests;
-
 #[cfg(test)]
-#[path = "workspaces_tests.rs"]
-mod workspaces_tests;
+#[path = "verify_workspace_roles_tests.rs"]
+mod verify_workspace_roles_tests;
+#[cfg(test)]
+#[path = "workspace_roles_tests.rs"]
+mod workspace_roles_tests;

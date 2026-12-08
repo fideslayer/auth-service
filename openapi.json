@@ -75,7 +75,7 @@
         },
         "responses": {
           "200": {
-            "description": "ABAC authorization decision",
+            "description": "ABAC and workspace authorization decision",
             "content": {
               "application/json": {
                 "schema": {
@@ -86,6 +86,37 @@
           },
           "401": {
             "description": "Missing or invalid credentials"
+          }
+        },
+        "security": [
+          {
+            "service_key": []
+          },
+          {
+            "bearer_auth": []
+          }
+        ]
+      }
+    },
+    "/v1/github-actions/verify": {
+      "post": {
+        "tags": [
+          "auth"
+        ],
+        "operationId": "verify_github_actions",
+        "responses": {
+          "200": {
+            "description": "Verified GitHub Actions run claims",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GithubActionsClaims"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid service key or GitHub OIDC token"
           },
           "500": {
             "description": "Verification service failure"
@@ -101,17 +132,45 @@
         ]
       }
     },
-    "/v1/resources/owner": {
-      "post": {
+    "/v1/me/custom-agent/capabilities": {
+      "get": {
         "tags": [
-          "auth"
+          "custom agent"
         ],
-        "operationId": "create_owner_relationship",
+        "summary": "Gets the authenticated user's requested Custom Agent capabilities.",
+        "operationId": "get_profile",
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserCapabilityProfileResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid credentials"
+          }
+        },
+        "security": [
+          {
+            "bearer_auth": []
+          }
+        ]
+      },
+      "put": {
+        "tags": [
+          "custom agent"
+        ],
+        "summary": "Replaces the authenticated user's requested Custom Agent capabilities.",
+        "operationId": "replace_profile",
         "requestBody": {
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/CreateOwnerRelationshipRequest"
+                "$ref": "#/components/schemas/ReplaceUserCapabilityProfileRequest"
               }
             }
           },
@@ -119,25 +178,66 @@
         },
         "responses": {
           "200": {
-            "description": "",
+            "description": "Successful response",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/RelationshipWriteResponse"
+                  "$ref": "#/components/schemas/UserCapabilityProfileResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request"
+          },
+          "401": {
+            "description": "Missing or invalid credentials"
+          },
+          "422": {
+            "description": "Request failed validation"
+          }
+        },
+        "security": [
+          {
+            "bearer_auth": []
+          }
+        ]
+      }
+    },
+    "/v1/service/workspace-actions/check": {
+      "post": {
+        "tags": [
+          "workspaces"
+        ],
+        "operationId": "check_workspace_action",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CheckWorkspaceActionRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkspaceActionDecision"
                 }
               }
             }
           },
           "401": {
-            "description": ""
+            "description": "Missing or invalid credentials"
           }
         },
         "security": [
           {
             "service_key": []
-          },
-          {
-            "bearer_auth": []
           }
         ]
       }
@@ -176,6 +276,44 @@
         ]
       }
     },
+    "/v1/workspace-roles": {
+      "post": {
+        "tags": [
+          "auth"
+        ],
+        "operationId": "list_workspace_roles",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WorkspaceRolesRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Active workspace roles for the user",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkspaceRolesResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid service key"
+          }
+        },
+        "security": [
+          {
+            "service_key": []
+          }
+        ]
+      }
+    },
     "/v1/workspaces": {
       "get": {
         "tags": [
@@ -184,7 +322,7 @@
         "operationId": "list_workspaces",
         "responses": {
           "200": {
-            "description": "",
+            "description": "Successful response",
             "content": {
               "application/json": {
                 "schema": {
@@ -223,7 +361,7 @@
         },
         "responses": {
           "200": {
-            "description": "",
+            "description": "Successful response",
             "content": {
               "application/json": {
                 "schema": {
@@ -251,7 +389,7 @@
         "operationId": "provision_default_workspace",
         "responses": {
           "200": {
-            "description": "",
+            "description": "Successful response",
             "content": {
               "application/json": {
                 "schema": {
@@ -289,7 +427,7 @@
         ],
         "responses": {
           "200": {
-            "description": "",
+            "description": "Successful response",
             "content": {
               "application/json": {
                 "schema": {
@@ -299,10 +437,10 @@
             }
           },
           "403": {
-            "description": ""
+            "description": "Caller lacks access to this workspace"
           },
           "404": {
-            "description": ""
+            "description": "Requested resource not found"
           }
         },
         "security": [
@@ -341,7 +479,7 @@
         },
         "responses": {
           "200": {
-            "description": "",
+            "description": "Successful response",
             "content": {
               "application/json": {
                 "schema": {
@@ -379,7 +517,7 @@
         ],
         "responses": {
           "200": {
-            "description": "",
+            "description": "Successful response",
             "content": {
               "application/json": {
                 "schema": {
@@ -387,6 +525,9 @@
                 }
               }
             }
+          },
+          "409": {
+            "description": "The caller would have no active Workspace remaining"
           }
         },
         "security": [
@@ -417,7 +558,7 @@
         ],
         "responses": {
           "200": {
-            "description": "",
+            "description": "Successful response",
             "content": {
               "application/json": {
                 "schema": {
@@ -466,7 +607,7 @@
         },
         "responses": {
           "200": {
-            "description": "",
+            "description": "Successful response",
             "content": {
               "application/json": {
                 "schema": {
@@ -512,7 +653,7 @@
         ],
         "responses": {
           "200": {
-            "description": "",
+            "description": "Successful response",
             "content": {
               "application/json": {
                 "schema": {
@@ -566,7 +707,7 @@
         },
         "responses": {
           "200": {
-            "description": "",
+            "description": "Successful response",
             "content": {
               "application/json": {
                 "schema": {
@@ -589,6 +730,14 @@
   },
   "components": {
     "schemas": {
+      "AccountStatus": {
+        "type": "string",
+        "description": "Account lifecycle state carried by a verified JWT.",
+        "enum": [
+          "active",
+          "suspended"
+        ]
+      },
       "AuthenticatedPrincipal": {
         "type": "object",
         "required": [
@@ -596,23 +745,33 @@
           "auth0_sub",
           "email_verified",
           "workspace_ids",
+          "workspace_roles",
           "scopes",
+          "requested_capabilities",
+          "effective_capabilities",
+          "can_request_write",
+          "account_status",
           "mfa_verified"
         ],
         "properties": {
           "account_status": {
-            "type": [
-              "string",
-              "null"
-            ]
+            "$ref": "#/components/schemas/AccountStatus"
           },
           "auth0_sub": {
             "type": "string"
           },
+          "can_request_write": {
+            "type": "boolean",
+            "description": "Whether the verified bearer token can request the bounded write capability."
+          },
           "clearance": {
-            "type": [
-              "string",
-              "null"
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Clearance"
+              },
+              {
+                "type": "null"
+              }
             ]
           },
           "department": {
@@ -620,6 +779,13 @@
               "string",
               "null"
             ]
+          },
+          "effective_capabilities": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Effective Custom Agent capabilities derived from the requested profile and verified scopes."
           },
           "email": {
             "type": [
@@ -639,6 +805,13 @@
               "null"
             ]
           },
+          "requested_capabilities": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Capabilities explicitly requested for the user's Custom Agent."
+          },
           "scopes": {
             "type": "array",
             "items": {
@@ -651,6 +824,16 @@
           "workspace_ids": {
             "type": "array",
             "items": {
+              "type": "string"
+            }
+          },
+          "workspace_roles": {
+            "type": "object",
+            "description": "Workspace roles from the verified token claim, keyed by workspace id.",
+            "additionalProperties": {
+              "type": "string"
+            },
+            "propertyNames": {
               "type": "string"
             }
           }
@@ -683,7 +866,7 @@
         ],
         "properties": {
           "action": {
-            "type": "string"
+            "$ref": "#/components/schemas/WorkspaceAction"
           },
           "context": {
             "$ref": "#/components/schemas/RequestContext"
@@ -693,24 +876,47 @@
           }
         }
       },
-      "CreateOwnerRelationshipRequest": {
+      "CheckWorkspaceActionRequest": {
         "type": "object",
+        "description": "Requests a workspace action decision for a subject a trusted internal caller has\nalready cryptographically verified (no bearer token is available to forward).",
         "required": [
-          "resource_type",
-          "resource_id",
-          "workspace_id"
+          "subject_id",
+          "workspace_id",
+          "action"
         ],
         "properties": {
-          "resource_id": {
-            "type": "string"
+          "action": {
+            "$ref": "#/components/schemas/WorkspaceAction",
+            "description": "Workspace-scoped action being authorized."
           },
-          "resource_type": {
-            "type": "string"
+          "subject_id": {
+            "type": "string",
+            "description": "Subject identifier verified by the calling service, not by this request."
           },
           "workspace_id": {
-            "type": "string"
+            "type": "string",
+            "description": "Workspace the action targets."
           }
         }
+      },
+      "Classification": {
+        "type": "string",
+        "enum": [
+          "public",
+          "internal",
+          "confidential",
+          "restricted"
+        ]
+      },
+      "Clearance": {
+        "type": "string",
+        "description": "The closed hierarchy of data clearances recognized by Auth Service.",
+        "enum": [
+          "public",
+          "internal",
+          "confidential",
+          "restricted"
+        ]
       },
       "CreateWorkspaceRequest": {
         "type": "object",
@@ -722,6 +928,14 @@
             "type": "string"
           }
         }
+      },
+      "CustomAgentCapability": {
+        "type": "string",
+        "description": "A capability a user may request for their Custom Agent.",
+        "enum": [
+          "read",
+          "write"
+        ]
       },
       "DefaultWorkspaceResponse": {
         "type": "object",
@@ -735,6 +949,57 @@
           },
           "workspace": {
             "$ref": "#/components/schemas/Workspace"
+          }
+        }
+      },
+      "Environment": {
+        "type": "string",
+        "enum": [
+          "production",
+          "staging"
+        ]
+      },
+      "GithubActionsClaims": {
+        "type": "object",
+        "description": "Verified claims of a GitHub Actions OIDC ID token.",
+        "required": [
+          "repository",
+          "repository_id",
+          "repository_owner",
+          "repository_owner_id",
+          "sha",
+          "ref",
+          "event_name",
+          "workflow_ref",
+          "run_id"
+        ],
+        "properties": {
+          "event_name": {
+            "type": "string"
+          },
+          "ref": {
+            "type": "string"
+          },
+          "repository": {
+            "type": "string"
+          },
+          "repository_id": {
+            "type": "string"
+          },
+          "repository_owner": {
+            "type": "string"
+          },
+          "repository_owner_id": {
+            "type": "string"
+          },
+          "run_id": {
+            "type": "string"
+          },
+          "sha": {
+            "type": "string"
+          },
+          "workflow_ref": {
+            "type": "string"
           }
         }
       },
@@ -753,14 +1018,18 @@
           }
         }
       },
-      "RelationshipWriteResponse": {
+      "ReplaceUserCapabilityProfileRequest": {
         "type": "object",
         "required": [
-          "created"
+          "requested_capabilities"
         ],
         "properties": {
-          "created": {
-            "type": "boolean"
+          "requested_capabilities": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CustomAgentCapability"
+            },
+            "description": "The complete requested read/write capability set."
           }
         }
       },
@@ -781,15 +1050,23 @@
         ],
         "properties": {
           "classification": {
-            "type": [
-              "string",
-              "null"
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Classification"
+              },
+              {
+                "type": "null"
+              }
             ]
           },
           "environment": {
-            "type": [
-              "string",
-              "null"
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Environment"
+              },
+              {
+                "type": "null"
+              }
             ]
           },
           "resource_id": {
@@ -829,6 +1106,66 @@
           }
         }
       },
+      "UserCapabilityProfile": {
+        "type": "object",
+        "description": "A user's requested Custom Agent capabilities.",
+        "required": [
+          "requested_capabilities"
+        ],
+        "properties": {
+          "requested_capabilities": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CustomAgentCapability"
+            },
+            "description": "Requested capabilities, restricted to the read/write allowlist."
+          },
+          "updated_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "Timestamp of the most recent persisted profile update, when available."
+          }
+        }
+      },
+      "UserCapabilityProfileResponse": {
+        "type": "object",
+        "description": "Self-service view of a user's bounded Custom Agent capability profile.",
+        "required": [
+          "requested_capabilities",
+          "effective_capabilities",
+          "can_request_write"
+        ],
+        "properties": {
+          "can_request_write": {
+            "type": "boolean",
+            "description": "Whether the verified bearer token may request write access."
+          },
+          "effective_capabilities": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Requested capabilities that are currently usable with this verified bearer token."
+          },
+          "requested_capabilities": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CustomAgentCapability"
+            },
+            "description": "Capabilities explicitly requested by the signed-in user."
+          },
+          "updated_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Profile update timestamp when available from the persistence backend."
+          }
+        }
+      },
       "Workspace": {
         "type": "object",
         "required": [
@@ -865,6 +1202,31 @@
           }
         }
       },
+      "WorkspaceAction": {
+        "type": "string",
+        "enum": [
+          "view",
+          "read",
+          "edit",
+          "write",
+          "run",
+          "manage_access",
+          "delete"
+        ]
+      },
+      "WorkspaceActionDecision": {
+        "type": "object",
+        "description": "Defines the outcome of a service-authenticated workspace action check.",
+        "required": [
+          "allow"
+        ],
+        "properties": {
+          "allow": {
+            "type": "boolean",
+            "description": "Whether the subject's membership grants the requested action."
+          }
+        }
+      },
       "WorkspaceMembership": {
         "type": "object",
         "required": [
@@ -890,6 +1252,36 @@
           "owner",
           "member"
         ]
+      },
+      "WorkspaceRolesRequest": {
+        "type": "object",
+        "required": [
+          "user_id"
+        ],
+        "properties": {
+          "user_id": {
+            "type": "string",
+            "description": "Auth0 subject of the user whose workspace roles are requested."
+          }
+        }
+      },
+      "WorkspaceRolesResponse": {
+        "type": "object",
+        "required": [
+          "workspace_roles"
+        ],
+        "properties": {
+          "workspace_roles": {
+            "type": "object",
+            "description": "Active workspace roles keyed by workspace id (`owner` or `member`).",
+            "additionalProperties": {
+              "type": "string"
+            },
+            "propertyNames": {
+              "type": "string"
+            }
+          }
+        }
       }
     },
     "securitySchemes": {
@@ -910,8 +1302,12 @@
       "description": "FidesLayer identity verification API"
     },
     {
+      "name": "custom agent",
+      "description": "Authenticated user Custom Agent capability profiles"
+    },
+    {
       "name": "workspaces",
-      "description": "Persisted workspace metadata with OpenFGA-authoritative memberships"
+      "description": "Persisted workspace metadata and PostgreSQL-backed memberships"
     }
   ]
 }

@@ -1,3 +1,4 @@
+pub(crate) mod ensure_workspace_membership;
 mod models;
 mod postgres;
 mod repository;
@@ -5,6 +6,8 @@ mod repository;
 #[cfg(test)]
 mod in_memory;
 
+#[cfg(test)]
+pub use in_memory::InMemoryWorkspaceRepository;
 pub use models::{
     CreateWorkspaceInput, ProvisionedWorkspace, UpdateWorkspaceInput, Workspace,
     WorkspaceMembership, WorkspaceRole,
@@ -13,4 +16,58 @@ pub use postgres::PostgresWorkspaceRepository;
 pub use repository::{DynWorkspaceRepository, WorkspaceRepository};
 
 #[cfg(test)]
-pub use in_memory::InMemoryWorkspaceRepository;
+mod membership_tests {
+    use super::*;
+
+    #[tokio::test]
+    async fn workspace_creation_persists_an_owner_membership() {
+        let repository = InMemoryWorkspaceRepository::new();
+        let workspace = repository
+            .create_workspace(CreateWorkspaceInput {
+                name: "Test workspace".into(),
+                created_by: "user-1".into(),
+            })
+            .await
+            .expect("workspace");
+        let membership = repository
+            .get_membership(&workspace.id, "user-1")
+            .await
+            .expect("membership")
+            .expect("owner membership");
+        assert_eq!(membership.role, WorkspaceRole::Owner);
+    }
+
+    #[tokio::test]
+    async fn membership_updates_change_relational_authorization_role() {
+        let repository = InMemoryWorkspaceRepository::new();
+        let workspace = repository
+            .create_workspace(CreateWorkspaceInput {
+                name: "Test workspace".into(),
+                created_by: "owner".into(),
+            })
+            .await
+            .expect("workspace");
+        repository
+            .upsert_membership(WorkspaceMembership {
+                workspace_id: workspace.id.clone(),
+                user_id: "member".into(),
+                role: WorkspaceRole::Member,
+            })
+            .await
+            .expect("membership");
+        repository
+            .update_membership(&workspace.id, "member", WorkspaceRole::Owner)
+            .await
+            .expect("update")
+            .expect("existing membership");
+        assert_eq!(
+            repository
+                .get_membership(&workspace.id, "member")
+                .await
+                .expect("membership")
+                .expect("membership")
+                .role,
+            WorkspaceRole::Owner
+        );
+    }
+}

@@ -1,9 +1,14 @@
+use std::collections::BTreeMap;
+
 use axum::http::{header, HeaderMap};
-use jsonwebtoken::{decode, decode_header, DecodingKey, Validation};
+use jsonwebtoken::{decode, decode_header, Validation};
 use serde::Deserialize;
 use subtle::ConstantTimeEq;
 
-use super::{jwks::jwk_by_key_id, jwks::load_jwks, AuthenticatedPrincipal, JwksCache};
+use super::{
+    jwks::{auth0_source, decoding_key_for_kid},
+    AccountStatus, AuthenticatedPrincipal, Clearance, JwksCache,
+};
 use crate::{config::Settings, error::ServiceError};
 
 #[derive(Debug, Deserialize)]
@@ -16,16 +21,34 @@ struct JwtClaims {
     scope: String,
     #[serde(default, rename = "https://fideslayer.com/workspace_ids")]
     workspace_ids: Vec<String>,
+    #[serde(
+        default,
+        rename = "https://fideslayer.com/workspace_roles",
+        deserialize_with = "lenient_workspace_roles"
+    )]
+    workspace_roles: BTreeMap<String, String>,
     #[serde(default, rename = "https://fideslayer.com/department")]
     department: Option<String>,
     #[serde(default, rename = "https://fideslayer.com/plan")]
     plan: Option<String>,
     #[serde(default, rename = "https://fideslayer.com/clearance")]
-    clearance: Option<String>,
+    clearance: Option<Clearance>,
     #[serde(default, rename = "https://fideslayer.com/account_status")]
-    account_status: Option<String>,
+    account_status: AccountStatus,
     #[serde(default, rename = "https://fideslayer.com/mfa_verified")]
     mfa_verified: bool,
+}
+
+/// A malformed roles claim becomes empty, so the token still decodes.
+fn lenient_workspace_roles<'de, D>(deserializer: D) -> Result<BTreeMap<String, String>, D::Error>
+where
+    D: serde::Deserializer<'de>,
+{
+    let claim = serde_json::Value::deserialize(deserializer)?;
+    Ok(serde_json::from_value(claim).unwrap_or_else(|_| {
+        tracing::warn!("malformed workspace_roles claim ignored");
+        BTreeMap::new()
+    }))
 }
 
 pub fn require_service_key(headers: &HeaderMap, settings: &Settings) -> Result<(), ServiceError> {
@@ -49,25 +72,19 @@ pub async fn verify_bearer(
     settings: &Settings,
     cache: &JwksCache,
 ) -> Result<AuthenticatedPrincipal, ServiceError> {
-    let token = bearer_token(headers)?;
+    let token = bearer_token(headers).inspect_err(|_| {
+        tracing::warn!(
+            authorization_header_present = headers.contains_key(header::AUTHORIZATION),
+            "bearer token missing or malformed"
+        );
+    })?;
     let algorithm = settings.algorithm()?;
     let token_header = decode_header(token).map_err(|_| ServiceError::Unauthorized)?;
     if token_header.alg != algorithm {
         return Err(ServiceError::Unauthorized);
     }
     let kid = token_header.kid.ok_or(ServiceError::Unauthorized)?;
-    let jwks = load_jwks(client, settings, cache, false).await?;
-    let jwk = match jwk_by_key_id(&jwks, &kid) {
-        Some(jwk) => jwk.clone(),
-        None if settings.jwks_json.is_none() => {
-            let refreshed = load_jwks(client, settings, cache, true).await?;
-            jwk_by_key_id(&refreshed, &kid)
-                .ok_or(ServiceError::Unauthorized)?
-                .clone()
-        }
-        None => return Err(ServiceError::Unauthorized),
-    };
-    let key = DecodingKey::from_jwk(&jwk).map_err(|_| ServiceError::Unauthorized)?;
+    let key = decoding_key_for_kid(client, &auth0_source(settings), cache, &kid).await?;
     let mut validation = Validation::new(algorithm);
     validation.set_required_spec_claims(&["exp", "iss", "aud", "sub"]);
     validation.validate_nbf = true;
@@ -83,12 +100,17 @@ pub async fn verify_bearer(
         email: data.claims.email,
         email_verified: data.claims.email_verified,
         workspace_ids: data.claims.workspace_ids,
+        // Read and UI only: shared-list writes re-check the role in the database via /v1/workspace-roles.
+        workspace_roles: data.claims.workspace_roles,
         scopes: data
             .claims
             .scope
             .split_whitespace()
             .map(str::to_owned)
             .collect(),
+        requested_capabilities: Vec::new(),
+        effective_capabilities: Vec::new(),
+        can_request_write: false,
         department: data.claims.department,
         plan: data.claims.plan,
         clearance: data.claims.clearance,
@@ -97,7 +119,7 @@ pub async fn verify_bearer(
     })
 }
 
-fn bearer_token(headers: &HeaderMap) -> Result<&str, ServiceError> {
+pub(super) fn bearer_token(headers: &HeaderMap) -> Result<&str, ServiceError> {
     let value = headers
         .get(header::AUTHORIZATION)
         .and_then(|header_value| header_value.to_str().ok())
@@ -109,3 +131,7 @@ fn bearer_token(headers: &HeaderMap) -> Result<&str, ServiceError> {
         .filter(|token| !token.is_empty())
         .ok_or(ServiceError::Unauthorized)
 }
+
+#[cfg(test)]
+#[path = "verify_tests.rs"]
+mod tests;

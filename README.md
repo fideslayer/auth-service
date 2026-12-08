@@ -44,14 +44,25 @@ cargo install openapi-to-rust --version 0.12.1 --locked
 ./scripts/check-auth-service-client.sh
 ```
 
+### User Custom Agent capabilities
+
+`GET` and `PUT` requests to `/v1/me/custom-agent/capabilities` are self-service bearer-token operations for the signed-in user's requested Custom Agent profile. They deliberately do **not** accept a user ID, role, workspace, scope, or arbitrary attribute claim. The complete request body is limited to the allowlisted capabilities `read` and `write`:
+
+```json
+{"requested_capabilities":["read","write"]}
+```
+
+The profile is persisted per verified JWT subject. Unsupported values are rejected by schema validation and duplicate values are rejected with `400`. A request never grants authority: it only records user intent. For Registry/Gateway callers, trusted `POST /v1/verify` returns `effective_custom_agent_capabilities`, the intersection of requested capabilities and verified bearer scopes (`fideslayer:read` / `fideslayer:write`). It never projects an unrequested capability or an unverified scope.
+
 ### Workspaces
 
 All workspace routes are private service-to-service endpoints: callers must send both
-`Authorization: Bearer <access token>` and `X-Auth-Service-Key`. Workspace identity and
+an Authorization bearer token and the X-Auth-Service-Key internal service key. Workspace identity and
 membership are stored in Postgres; the service runs the versioned migrations in
 `migrations/` on startup and requires `AUTH_SERVICE_DATABASE_URL`.
 
 - `GET` / `POST` `/v1/workspaces` list the authenticated user's persisted workspaces or create one. Creation makes the authenticated creator an `owner`.
+- `POST` `/v1/workspaces/default` idempotently provisions the authenticated user's default `My workspace` workspace and reports whether it was created.
 - `GET` / `PATCH` `/v1/workspaces/{workspace_id}` reads an accessible workspace or updates it as an owner.
 - `POST /v1/workspaces/{workspace_id}/archive` archives an owner-managed workspace; it is never destructively deleted.
 - `GET` / `POST` `/v1/workspaces/{workspace_id}/memberships` lists memberships for a member or adds one as an owner.
@@ -96,10 +107,10 @@ The API integration suite exercises the real Axum `Router` and HTTP contract for
 
 The suite covers public health behavior, HTTP methods, service-key and bearer-token boundaries, JWT signature/issuer/audience/expiration/algorithm/required-claim failures, principal projection, malformed request validation, ABAC allow decisions, and baseline ABAC deny reasons.
 
-Run it with:
+Run the repository's locked test command with:
 
 ```bash
-cargo test --locked
+cargo nextest run --locked
 ```
 
 
@@ -120,7 +131,7 @@ attachment. Passwordless Email remains the configured passwordless login experie
 - `src/` — executable service code organized by responsibility; see [ARCHITECTURE.md](ARCHITECTURE.md).
 - `infra/` — Auth0/OpenTofu and deployment-facing infrastructure contracts.
 - `Dockerfile` — container runtime entrypoint; the canonical local Compose stack is maintained in the infrastructure repository at `deploy/compose/compose.yaml`.
-- `.github/` — CI and release workflows.
+- `.github/` — image build and release workflows.
 
 For local setup, tests, Compose, container validation, Auth0 integration details, and
 deployment conventions, see [CONTRIBUTING.md](CONTRIBUTING.md).

@@ -1,129 +1,84 @@
+use crate::{
+    api::{
+        state::AppState,
+        workspaces::{
+            helpers::{name, principal, require_relation},
+            models::{CreateWorkspaceRequest, UpdateWorkspaceRequest},
+        },
+    },
+    error::ServiceError,
+    workspaces::{
+        ensure_workspace_membership::active_workspace_ids, CreateWorkspaceInput,
+        UpdateWorkspaceInput, Workspace,
+    },
+};
 use axum::{
     extract::{Path, State},
     http::HeaderMap,
     Json,
 };
-use tracing::error;
-
-use crate::{
-    api::{
-        state::AppState,
-        workspaces::{
-            helpers::{fga, name, principal, require_relation},
-            models::{CreateWorkspaceRequest, UpdateWorkspaceRequest},
-        },
-    },
-    authorization::openfga,
-    error::ServiceError,
-    workspaces::{CreateWorkspaceInput, UpdateWorkspaceInput, Workspace},
-};
-
-pub(crate) async fn list_workspaces(
-    State(state): State<AppState>,
-    headers: HeaderMap,
-) -> Result<Json<Vec<Workspace>>, ServiceError> {
-    let principal = principal(&state, &headers).await?;
-    let (api_url, store_id, model_id) = fga(&state)?;
-    let workspace_ids = openfga::list_workspace_objects(
-        &state.client,
-        api_url,
-        store_id,
-        model_id,
-        &principal.user_id,
-    )
-    .await?;
-    Ok(Json(
-        state
-            .workspace_repository
-            .get_workspaces(&workspace_ids)
-            .await?
-            .into_iter()
-            .filter(|workspace| workspace.archived_at.is_none())
-            .collect(),
-    ))
-}
-
 pub(crate) async fn get_workspace(
-    State(state): State<AppState>,
-    Path(workspace_id): Path<String>,
-    headers: HeaderMap,
+    State(s): State<AppState>,
+    Path(id): Path<String>,
+    h: HeaderMap,
 ) -> Result<Json<Workspace>, ServiceError> {
-    let principal = principal(&state, &headers).await?;
+    let p = principal(&s, &h).await?;
+    Ok(Json(require_relation(&s, &p.user_id, &id, "member").await?))
+}
+pub(crate) async fn create_workspace(
+    State(s): State<AppState>,
+    h: HeaderMap,
+    Json(r): Json<CreateWorkspaceRequest>,
+) -> Result<Json<Workspace>, ServiceError> {
+    let p = principal(&s, &h).await?;
     Ok(Json(
-        require_relation(&state, &principal.user_id, &workspace_id, "member").await?,
+        s.workspace_repository
+            .create_workspace(CreateWorkspaceInput {
+                name: name(&r.name)?,
+                created_by: p.user_id,
+            })
+            .await?,
     ))
 }
-
-pub(crate) async fn create_workspace(
-    State(state): State<AppState>,
-    headers: HeaderMap,
-    Json(request): Json<CreateWorkspaceRequest>,
-) -> Result<Json<Workspace>, ServiceError> {
-    let principal = principal(&state, &headers).await?;
-    let (api_url, store_id, model_id) = fga(&state)?;
-    let workspace = state
-        .workspace_repository
-        .create_workspace(CreateWorkspaceInput {
-            name: name(&request.name)?,
-            created_by: principal.user_id.clone(),
-        })
-        .await?;
-    if let Err(cause) = openfga::write_workspace_relation(
-        &state.client,
-        api_url,
-        store_id,
-        model_id,
-        &principal.user_id,
-        "owner",
-        &workspace.id,
-    )
-    .await
-    {
-        if let Err(cleanup) = state
-            .workspace_repository
-            .delete_workspace(&workspace.id)
-            .await
-        {
-            error!(error=%cleanup,workspace_id=%workspace.id,"workspace metadata compensation failed after OpenFGA write failure");
-        }
-        return Err(cause);
-    }
-    Ok(Json(workspace))
-}
-
 pub(crate) async fn update_workspace(
-    State(state): State<AppState>,
-    Path(workspace_id): Path<String>,
-    headers: HeaderMap,
-    Json(request): Json<UpdateWorkspaceRequest>,
+    State(s): State<AppState>,
+    Path(id): Path<String>,
+    h: HeaderMap,
+    Json(r): Json<UpdateWorkspaceRequest>,
 ) -> Result<Json<Workspace>, ServiceError> {
-    let principal = principal(&state, &headers).await?;
-    require_relation(&state, &principal.user_id, &workspace_id, "owner").await?;
+    let p = principal(&s, &h).await?;
+    require_relation(&s, &p.user_id, &id, "owner").await?;
     Ok(Json(
-        state
-            .workspace_repository
+        s.workspace_repository
             .update_workspace(
-                &workspace_id,
+                &id,
                 UpdateWorkspaceInput {
-                    name: name(&request.name)?,
+                    name: name(&r.name)?,
                 },
             )
             .await?
             .ok_or(ServiceError::NotFound)?,
     ))
 }
-
 pub(crate) async fn archive_workspace(
-    State(state): State<AppState>,
-    Path(workspace_id): Path<String>,
-    headers: HeaderMap,
+    State(s): State<AppState>,
+    Path(id): Path<String>,
+    h: HeaderMap,
 ) -> Result<Json<Workspace>, ServiceError> {
-    let principal = principal(&state, &headers).await?;
-    require_relation(&state, &principal.user_id, &workspace_id, "owner").await?;
+    let p = principal(&s, &h).await?;
+    require_relation(&s, &p.user_id, &id, "owner").await?;
+    if active_workspace_ids(&s.workspace_repository, &p.user_id)
+        .await?
+        .len()
+        <= 1
+    {
+        return Err(ServiceError::Conflict(
+            "a user must retain at least one active workspace".into(),
+        ));
+    }
     Ok(Json(
-        state
-            .workspace_repository
-            .archive_workspace(&workspace_id)
+        s.workspace_repository
+            .archive_workspace(&id)
             .await?
             .ok_or(ServiceError::NotFound)?,
     ))

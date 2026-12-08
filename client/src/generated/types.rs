@@ -9,9 +9,76 @@
 #![allow(unreachable_patterns)]
 use serde::{Deserialize, Serialize};
 #[derive(Debug, Clone, Deserialize, Serialize)]
+pub struct WorkspaceRolesResponse {
+    ///Active workspace roles keyed by workspace id (`owner` or `member`).
+    pub workspace_roles: WorkspaceRolesResponseWorkspaceRoles,
+}
+///Active workspace roles keyed by workspace id (`owner` or `member`).
+#[derive(Debug, Clone, Deserialize, Serialize, Default)]
+pub struct WorkspaceRolesResponseWorkspaceRoles {
+    /// Additional properties matching the spec's
+    /// `additionalProperties` value schema.
+    #[serde(flatten)]
+    pub additional_properties: std::collections::BTreeMap<String, String>,
+}
+///Self-service view of a user's bounded Custom Agent capability profile.
+#[derive(Debug, Clone, Deserialize, Serialize)]
+pub struct UserCapabilityProfileResponse {
+    ///Whether the verified bearer token may request write access.
+    pub can_request_write: bool,
+    ///Requested capabilities that are currently usable with this verified bearer token.
+    pub effective_capabilities: Vec<String>,
+    ///Capabilities explicitly requested by the signed-in user.
+    pub requested_capabilities: Vec<CustomAgentCapability>,
+    ///Profile update timestamp when available from the persistence backend.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub updated_at: Option<String>,
+}
+///A user's requested Custom Agent capabilities.
+#[derive(Debug, Clone, Deserialize, Serialize)]
+pub struct UserCapabilityProfile {
+    ///Requested capabilities, restricted to the read/write allowlist.
+    pub requested_capabilities: Vec<CustomAgentCapability>,
+    ///Timestamp of the most recent persisted profile update, when available.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub updated_at: Option<chrono::DateTime<chrono::Utc>>,
+}
+#[derive(Debug, Clone, Deserialize, Serialize)]
 pub struct UpsertMembershipRequest {
     pub role: WorkspaceRole,
     pub user_id: String,
+}
+#[derive(Debug, Clone, Deserialize, Serialize)]
+pub struct ReplaceUserCapabilityProfileRequest {
+    ///The complete requested read/write capability set.
+    pub requested_capabilities: Vec<CustomAgentCapability>,
+}
+///A capability a user may request for their Custom Agent.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize, Default)]
+pub enum CustomAgentCapability {
+    #[default]
+    #[serde(rename = "read")]
+    Read,
+    #[serde(rename = "write")]
+    Write,
+}
+impl CustomAgentCapability {
+    pub fn as_str(&self) -> &'static str {
+        match self {
+            Self::Read => "read",
+            Self::Write => "write",
+        }
+    }
+}
+impl ::std::fmt::Display for CustomAgentCapability {
+    fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+        f.write_str(self.as_str())
+    }
+}
+impl AsRef<str> for CustomAgentCapability {
+    fn as_ref(&self) -> &str {
+        self.as_str()
+    }
 }
 pub type ListWorkspacesResponse = Vec<Workspace>;
 pub type ListMembershipsResponse = Vec<WorkspaceMembership>;
@@ -62,16 +129,26 @@ pub struct Workspace {
     pub name: String,
     pub updated_at: chrono::DateTime<chrono::Utc>,
 }
+/**Requests a workspace action decision for a subject a trusted internal caller has
+already cryptographically verified (no bearer token is available to forward).*/
+#[derive(Debug, Clone, Deserialize, Serialize)]
+pub struct CheckWorkspaceActionRequest {
+    pub action: WorkspaceAction,
+    ///Subject identifier verified by the calling service, not by this request.
+    pub subject_id: String,
+    ///Workspace the action targets.
+    pub workspace_id: String,
+}
 #[derive(Debug, Clone, Deserialize, Serialize)]
 pub struct AuthorizationRequest {
-    pub action: String,
+    pub action: WorkspaceAction,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub context: Option<RequestContext>,
     pub resource: ResourceAttributes,
 }
 impl AuthorizationRequest {
     /// Construct this request with every required wire field.
-    pub fn new(action: String, resource: ResourceAttributes) -> Self {
+    pub fn new(action: WorkspaceAction, resource: ResourceAttributes) -> Self {
         Self {
             action,
             resource,
@@ -79,7 +156,10 @@ impl AuthorizationRequest {
         }
     }
     /// Start a dependency-free builder with every required wire field.
-    pub fn builder(action: String, resource: ResourceAttributes) -> AuthorizationRequestBuilder {
+    pub fn builder(
+        action: WorkspaceAction,
+        resource: ResourceAttributes,
+    ) -> AuthorizationRequestBuilder {
         AuthorizationRequestBuilder::new(action, resource)
     }
 }
@@ -91,7 +171,7 @@ pub struct AuthorizationRequestBuilder {
 }
 impl AuthorizationRequestBuilder {
     /// Start a builder with every required wire field.
-    pub fn new(action: String, resource: ResourceAttributes) -> Self {
+    pub fn new(action: WorkspaceAction, resource: ResourceAttributes) -> Self {
         Self {
             value: AuthorizationRequest::new(action, resource),
         }
@@ -107,15 +187,114 @@ impl AuthorizationRequestBuilder {
         self.value
     }
 }
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize, Default)]
+pub enum WorkspaceAction {
+    #[default]
+    #[serde(rename = "view")]
+    View,
+    #[serde(rename = "read")]
+    Read,
+    #[serde(rename = "edit")]
+    Edit,
+    #[serde(rename = "write")]
+    Write,
+    #[serde(rename = "run")]
+    Run,
+    #[serde(rename = "manage_access")]
+    ManageAccess,
+    #[serde(rename = "delete")]
+    Delete,
+}
+impl WorkspaceAction {
+    pub fn as_str(&self) -> &'static str {
+        match self {
+            Self::View => "view",
+            Self::Read => "read",
+            Self::Edit => "edit",
+            Self::Write => "write",
+            Self::Run => "run",
+            Self::ManageAccess => "manage_access",
+            Self::Delete => "delete",
+        }
+    }
+}
+impl ::std::fmt::Display for WorkspaceAction {
+    fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+        f.write_str(self.as_str())
+    }
+}
+impl AsRef<str> for WorkspaceAction {
+    fn as_ref(&self) -> &str {
+        self.as_str()
+    }
+}
 #[derive(Debug, Clone, Deserialize, Serialize)]
 pub struct ResourceAttributes {
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub classification: Option<String>,
+    pub classification: Option<Classification>,
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub environment: Option<String>,
+    pub environment: Option<Environment>,
     pub resource_id: String,
     pub resource_type: String,
     pub workspace_id: String,
+}
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize, Default)]
+pub enum Environment {
+    #[default]
+    #[serde(rename = "production")]
+    Production,
+    #[serde(rename = "staging")]
+    Staging,
+}
+impl Environment {
+    pub fn as_str(&self) -> &'static str {
+        match self {
+            Self::Production => "production",
+            Self::Staging => "staging",
+        }
+    }
+}
+impl ::std::fmt::Display for Environment {
+    fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+        f.write_str(self.as_str())
+    }
+}
+impl AsRef<str> for Environment {
+    fn as_ref(&self) -> &str {
+        self.as_str()
+    }
+}
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize, Default)]
+pub enum Classification {
+    #[default]
+    #[serde(rename = "public")]
+    Public,
+    #[serde(rename = "internal")]
+    Internal,
+    #[serde(rename = "confidential")]
+    Confidential,
+    #[serde(rename = "restricted")]
+    Restricted,
+}
+impl Classification {
+    pub fn as_str(&self) -> &'static str {
+        match self {
+            Self::Public => "public",
+            Self::Internal => "internal",
+            Self::Confidential => "confidential",
+            Self::Restricted => "restricted",
+        }
+    }
+}
+impl ::std::fmt::Display for Classification {
+    fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+        f.write_str(self.as_str())
+    }
+}
+impl AsRef<str> for Classification {
+    fn as_ref(&self) -> &str {
+        self.as_str()
+    }
 }
 #[derive(Debug, Clone, Deserialize, Serialize, Default)]
 pub struct RequestContext {
@@ -124,22 +303,97 @@ pub struct RequestContext {
 }
 #[derive(Debug, Clone, Deserialize, Serialize)]
 pub struct AuthenticatedPrincipal {
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub account_status: Option<String>,
+    pub account_status: AccountStatus,
     pub auth0_sub: String,
+    ///Whether the verified bearer token can request the bounded write capability.
+    pub can_request_write: bool,
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub clearance: Option<String>,
+    pub clearance: Option<Clearance>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub department: Option<String>,
+    ///Effective Custom Agent capabilities derived from the requested profile and verified scopes.
+    pub effective_capabilities: Vec<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub email: Option<String>,
     pub email_verified: bool,
     pub mfa_verified: bool,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub plan: Option<String>,
+    ///Capabilities explicitly requested for the user's Custom Agent.
+    pub requested_capabilities: Vec<String>,
     pub scopes: Vec<String>,
     pub user_id: String,
     pub workspace_ids: Vec<String>,
+    ///Workspace roles from the verified token claim, keyed by workspace id.
+    pub workspace_roles: AuthenticatedPrincipalWorkspaceRoles,
+}
+///Workspace roles from the verified token claim, keyed by workspace id.
+#[derive(Debug, Clone, Deserialize, Serialize, Default)]
+pub struct AuthenticatedPrincipalWorkspaceRoles {
+    /// Additional properties matching the spec's
+    /// `additionalProperties` value schema.
+    #[serde(flatten)]
+    pub additional_properties: std::collections::BTreeMap<String, String>,
+}
+///The closed hierarchy of data clearances recognized by Auth Service.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize, Default)]
+pub enum Clearance {
+    #[default]
+    #[serde(rename = "public")]
+    Public,
+    #[serde(rename = "internal")]
+    Internal,
+    #[serde(rename = "confidential")]
+    Confidential,
+    #[serde(rename = "restricted")]
+    Restricted,
+}
+impl Clearance {
+    pub fn as_str(&self) -> &'static str {
+        match self {
+            Self::Public => "public",
+            Self::Internal => "internal",
+            Self::Confidential => "confidential",
+            Self::Restricted => "restricted",
+        }
+    }
+}
+impl ::std::fmt::Display for Clearance {
+    fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+        f.write_str(self.as_str())
+    }
+}
+impl AsRef<str> for Clearance {
+    fn as_ref(&self) -> &str {
+        self.as_str()
+    }
+}
+///Account lifecycle state carried by a verified JWT.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize, Default)]
+pub enum AccountStatus {
+    #[default]
+    #[serde(rename = "active")]
+    Active,
+    #[serde(rename = "suspended")]
+    Suspended,
+}
+impl AccountStatus {
+    pub fn as_str(&self) -> &'static str {
+        match self {
+            Self::Active => "active",
+            Self::Suspended => "suspended",
+        }
+    }
+}
+impl ::std::fmt::Display for AccountStatus {
+    fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+        f.write_str(self.as_str())
+    }
+}
+impl AsRef<str> for AccountStatus {
+    fn as_ref(&self) -> &str {
+        self.as_str()
+    }
 }
 #[derive(Debug, Clone, Deserialize, Serialize)]
 pub struct AuthorizationDecision {
@@ -148,14 +402,21 @@ pub struct AuthorizationDecision {
     pub reason_code: String,
 }
 #[derive(Debug, Clone, Deserialize, Serialize)]
-pub struct CreateOwnerRelationshipRequest {
-    pub resource_id: String,
-    pub resource_type: String,
-    pub workspace_id: String,
-}
-#[derive(Debug, Clone, Deserialize, Serialize)]
 pub struct CreateWorkspaceRequest {
     pub name: String,
+}
+///Verified claims of a GitHub Actions OIDC ID token.
+#[derive(Debug, Clone, Deserialize, Serialize)]
+pub struct GithubActionsClaims {
+    pub event_name: String,
+    pub r#ref: String,
+    pub repository: String,
+    pub repository_id: String,
+    pub repository_owner: String,
+    pub repository_owner_id: String,
+    pub run_id: String,
+    pub sha: String,
+    pub workflow_ref: String,
 }
 #[derive(Debug, Clone, Deserialize, Serialize)]
 pub struct HealthResponse {
@@ -163,10 +424,17 @@ pub struct HealthResponse {
     pub service: String,
 }
 #[derive(Debug, Clone, Deserialize, Serialize)]
-pub struct RelationshipWriteResponse {
-    pub created: bool,
-}
-#[derive(Debug, Clone, Deserialize, Serialize)]
 pub struct UpdateWorkspaceRequest {
     pub name: String,
+}
+///Defines the outcome of a service-authenticated workspace action check.
+#[derive(Debug, Clone, Deserialize, Serialize)]
+pub struct WorkspaceActionDecision {
+    ///Whether the subject's membership grants the requested action.
+    pub allow: bool,
+}
+#[derive(Debug, Clone, Deserialize, Serialize)]
+pub struct WorkspaceRolesRequest {
+    ///Auth0 subject of the user whose workspace roles are requested.
+    pub user_id: String,
 }

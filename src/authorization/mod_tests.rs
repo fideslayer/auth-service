@@ -1,5 +1,6 @@
+use super::resource::Classification;
 use super::*;
-use crate::auth::AuthenticatedPrincipal;
+use crate::auth::{AccountStatus, AuthenticatedPrincipal, Clearance};
 
 fn subject() -> AuthenticatedPrincipal {
     AuthenticatedPrincipal {
@@ -8,24 +9,28 @@ fn subject() -> AuthenticatedPrincipal {
         email: Some("user@example.com".to_string()),
         email_verified: true,
         workspace_ids: vec!["workspace_1".to_string()],
+        workspace_roles: Default::default(),
         scopes: vec!["fideslayer:read".to_string()],
+        requested_capabilities: Vec::new(),
+        effective_capabilities: Vec::new(),
+        can_request_write: false,
         department: Some("security".to_string()),
         plan: Some("enterprise".to_string()),
-        clearance: Some("internal".to_string()),
-        account_status: Some("active".to_string()),
+        clearance: Some(Clearance::Internal),
+        account_status: AccountStatus::Active,
         mfa_verified: true,
     }
 }
 
 fn request() -> AuthorizationRequest {
     AuthorizationRequest {
-        action: "run".to_string(),
+        action: WorkspaceAction::Run,
         resource: ResourceAttributes {
             resource_type: "flow".to_string(),
             resource_id: "flow_1".to_string(),
             workspace_id: "workspace_1".to_string(),
-            classification: Some("internal".to_string()),
-            environment: Some("staging".to_string()),
+            classification: Some(Classification::Internal),
+            environment: Some(Environment::Staging),
         },
         context: RequestContext::default(),
     }
@@ -50,7 +55,7 @@ fn token_workspace_claim_does_not_decide_authorization() {
 #[test]
 fn denies_insufficient_clearance() {
     let mut request = request();
-    request.resource.classification = Some("restricted".to_string());
+    request.resource.classification = Some(Classification::Restricted);
     let decision = evaluate(&subject(), &request);
     assert!(!decision.allow);
     assert_eq!(decision.reason_code, "insufficient_clearance");
@@ -68,24 +73,39 @@ fn denies_when_mfa_is_required() {
 }
 
 #[test]
-fn rejects_actions_outside_the_openfga_relation_allowlist() {
-    let mut request = request();
-    request.action = "arbitrary_relation".to_string();
-
-    let decision = evaluate(&subject(), &request);
-
-    assert!(!decision.allow);
-    assert_eq!(decision.reason_code, "unsupported_relationship_action");
-}
-
-#[test]
 fn denies_production_without_restricted_clearance_and_mfa() {
     let mut request = request();
-    request.resource.environment = Some("production".to_string());
+    request.resource.environment = Some(Environment::Production);
     let decision = evaluate(&subject(), &request);
     assert!(!decision.allow);
     assert_eq!(
         decision.reason_code,
         "production_change_requires_restricted_mfa"
     );
+}
+
+#[test]
+fn clearance_rank_enforces_each_boundary() {
+    let cases = [
+        (Clearance::Public, Classification::Public, true),
+        (Clearance::Public, Classification::Internal, false),
+        (Clearance::Internal, Classification::Internal, true),
+        (Clearance::Internal, Classification::Confidential, false),
+        (Clearance::Confidential, Classification::Confidential, true),
+        (Clearance::Confidential, Classification::Restricted, false),
+        (Clearance::Restricted, Classification::Restricted, true),
+    ];
+
+    for (subject_clearance, classification, allowed) in cases {
+        let mut subject = subject();
+        subject.clearance = Some(subject_clearance);
+        let mut request = request();
+        request.resource.classification = Some(classification);
+
+        let decision = evaluate(&subject, &request);
+        assert_eq!(
+            decision.allow, allowed,
+            "{subject_clearance:?} -> {classification:?}"
+        );
+    }
 }

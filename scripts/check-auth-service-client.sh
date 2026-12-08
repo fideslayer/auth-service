@@ -20,6 +20,10 @@ fi
 
 cd "${repository_root}/client"
 openapi-to-rust generate ../openapi.json --output-dir "${temporary_output_dir}" --module-name auth_service --quiet
+# Generated Result-returning client methods trip clippy::result_large_err; allow it for the generated module only.
+mod_file="${temporary_output_dir}/mod.rs"
+awk '{ print } /^#!\[allow\(unused_imports\)\]$/ { print "#![allow(clippy::result_large_err)]" }' "${mod_file}" > "${mod_file}.tmp"
+mv "${mod_file}.tmp" "${mod_file}"
 rustfmt --edition 2021 "${temporary_output_dir}"/*.rs
 if ! diff --recursive --brief "${output_dir}" "${temporary_output_dir}"; then
   printf '%s\n' 'Generated Auth Service client is stale. Run ./scripts/generate-auth-service-client.sh.' >&2

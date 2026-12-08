@@ -8,11 +8,11 @@ printf '%s\n' 'Running pre-push validation...'
 printf '%s\n' '→ cargo fmt --all -- --check'
 cargo fmt --all -- --check
 
-printf '%s\n' '→ linecheck --max-lines 150 src'
-linecheck --max-lines 150 src
+printf '%s\n' '→ linecheck .'
+linecheck .
 
-printf '%s\n' '→ cargo test --locked'
-cargo test --locked
+printf '%s\n' '→ cargo nextest run --locked'
+cargo nextest run --locked
 
 printf '%s\n' '→ cargo clippy --all-targets --all-features -- -D warnings'
 cargo clippy --all-targets --all-features -- -D warnings
@@ -28,5 +28,15 @@ cargo test --manifest-path client/Cargo.toml --locked
 
 printf '%s\n' '→ cargo clippy --manifest-path client/Cargo.toml --all-targets --all-features -- -D warnings'
 cargo clippy --manifest-path client/Cargo.toml --all-targets --all-features -- -D warnings
+
+printf '%s\n' '→ cargo deny check advisories'
+if ! command -v cargo-deny >/dev/null 2>&1; then
+  printf '%s\n' 'cargo-deny is not installed. Install it with: cargo install cargo-deny --locked' >&2
+  exit 1
+fi
+cargo deny check advisories
+
+printf '%s\n' '→ cargo doc --no-deps --document-private-items'
+RUSTDOCFLAGS='-D warnings' cargo doc --no-deps --document-private-items
 
 printf '%s\n' 'Pre-push validation passed.'

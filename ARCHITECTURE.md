@@ -21,7 +21,8 @@ flowchart LR
 - `src/api/state.rs` — shared application state for handlers.
 - `src/api/openapi.rs` — OpenAPI and Swagger UI configuration.
 - `src/api/health.rs` — public health handler.
-- `src/api/verify.rs` — authenticated principal verification handler.
+- `src/api/verify.controller.rs` — authenticated principal verification HTTP handler.
+- `src/api/verify.service.rs` — authenticated principal verification business logic.
 - `src/api/authorize.rs` — ABAC authorization decision handler.
 - `src/api/relationships.rs` — resource owner relationship write handler.
 - `src/api/account.rs` — account deletion handler.
@@ -39,7 +40,6 @@ flowchart LR
 - `src/authorization/resource.rs` — `ResourceAttributes` input type.
 - `src/authorization/context.rs` — request context attributes.
 - `src/authorization/decision.rs` — authorization decision and reason codes.
-- `src/authorization/openfga.rs` — OpenFGA relationship check and write requests.
 - `src/workspaces/mod.rs` — Postgres migration-backed workspace repository and test-only in-memory repository.
 - `src/config.rs` — environment-backed startup settings and validation.
 - `src/telemetry.rs` — vendor-neutral OpenTelemetry setup.

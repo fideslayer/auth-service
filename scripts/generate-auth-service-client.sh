@@ -18,4 +18,8 @@ fi
 
 cd "${repository_root}/client"
 openapi-to-rust generate ../openapi.json --output-dir "${output_dir}" --module-name auth_service
+# Generated Result-returning client methods trip clippy::result_large_err; allow it for the generated module only.
+mod_file="${output_dir}/mod.rs"
+awk '{ print } /^#!\[allow\(unused_imports\)\]$/ { print "#![allow(clippy::result_large_err)]" }' "${mod_file}" > "${mod_file}.tmp"
+mv "${mod_file}.tmp" "${mod_file}"
 rustfmt --edition 2021 "${output_dir}"/*.rs

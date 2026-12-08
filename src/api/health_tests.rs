@@ -1,6 +1,6 @@
 use axum::{
-    body::Body,
-    http::{Request, StatusCode},
+    body::{to_bytes, Body},
+    http::{header::CONTENT_TYPE, Request, StatusCode},
 };
 use serde_json::json;
 use tower::ServiceExt;
@@ -22,6 +22,19 @@ async fn health_endpoint_returns_public_contract() {
 }
 
 #[tokio::test]
+async fn health_head_returns_headers_without_body() {
+    let response = app()
+        .oneshot(Request::head("/health").body(Body::empty()).unwrap())
+        .await
+        .unwrap();
+
+    assert_eq!(response.status(), StatusCode::OK);
+    assert_eq!(response.headers()[CONTENT_TYPE], "application/json");
+    let body = to_bytes(response.into_body(), usize::MAX).await.unwrap();
+    assert!(body.is_empty());
+}
+
+#[tokio::test]
 async fn health_endpoint_rejects_wrong_method() {
     let response = app()
         .oneshot(Request::post("/health").body(Body::empty()).unwrap())
@@ -32,16 +45,48 @@ async fn health_endpoint_rejects_wrong_method() {
 }
 
 #[tokio::test]
-async fn private_endpoints_reject_wrong_method() {
-    for path in ["/v1/verify", "/v1/authorize"] {
+async fn private_endpoints_reject_wrong_methods() {
+    for (method, path) in [
+        ("GET", "/v1/verify"),
+        ("GET", "/v1/authorize"),
+        ("GET", "/v1/account"),
+        ("POST", "/v1/me/custom-agent/capabilities"),
+        ("PATCH", "/v1/me/custom-agent/capabilities"),
+        ("DELETE", "/v1/me/custom-agent/capabilities"),
+        ("DELETE", "/v1/workspaces"),
+        (
+            "POST",
+            "/v1/workspaces/00000000-0000-0000-0000-000000000000",
+        ),
+        ("GET", "/v1/workspaces/default"),
+        (
+            "GET",
+            "/v1/workspaces/00000000-0000-0000-0000-000000000000/archive",
+        ),
+        (
+            "DELETE",
+            "/v1/workspaces/00000000-0000-0000-0000-000000000000/memberships",
+        ),
+        (
+            "POST",
+            "/v1/workspaces/00000000-0000-0000-0000-000000000000/memberships/user_123",
+        ),
+        ("GET", "/v1/service/workspace-actions/check"),
+    ] {
         let response = app()
-            .oneshot(Request::get(path).body(Body::empty()).unwrap())
+            .oneshot(
+                Request::builder()
+                    .method(method)
+                    .uri(path)
+                    .body(Body::empty())
+                    .unwrap(),
+            )
             .await
             .unwrap();
         assert_eq!(
             response.status(),
             StatusCode::METHOD_NOT_ALLOWED,
-            "path: {path}"
+            "method: {method}, path: {path}"
         );
     }
 }
