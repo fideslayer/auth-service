@@ -37,6 +37,18 @@ cargo nextest run --locked
 printf '%s\n' '→ cargo clippy --all-targets --all-features -- -D warnings'
 cargo clippy --all-targets --all-features -- -D warnings
 
+printf '%s\n' '→ scripts/check-auth-service-client.sh'
+./scripts/check-auth-service-client.sh
+
+printf '%s\n' '→ cargo fmt --manifest-path client/Cargo.toml --all -- --check'
+cargo fmt --manifest-path client/Cargo.toml --all -- --check
+
+printf '%s\n' '→ cargo test --manifest-path client/Cargo.toml --locked'
+cargo test --manifest-path client/Cargo.toml --locked
+
+printf '%s\n' '→ cargo clippy --manifest-path client/Cargo.toml --all-targets --all-features -- -D warnings'
+cargo clippy --manifest-path client/Cargo.toml --all-targets --all-features -- -D warnings
+
 printf '%s\n' '→ cargo deny check advisories'
 if ! command -v cargo-deny >/dev/null 2>&1; then
   printf '%s\n' 'cargo-deny is not installed. Install it with: cargo install cargo-deny --locked' >&2
