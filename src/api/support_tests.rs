@@ -19,7 +19,6 @@ pub(super) const KID: &str = "integration-test-key";
 pub(super) const SERVICE_KEY: &str = "service-test-key";
 pub(super) const SECRET: &[u8] = b"integration-test-secret-with-enough-entropy";
 pub(super) const JWKS_KEY: &str = "aW50ZWdyYXRpb24tdGVzdC1zZWNyZXQtd2l0aC1lbm91Z2gtZW50cm9weQ";
-
 pub(super) fn settings() -> Settings {
     Settings {
         bind_addr: "127.0.0.1:0".to_string(),
@@ -43,6 +42,7 @@ pub(super) fn settings() -> Settings {
         management_client_id: Some("client".to_string()),
         management_client_secret: Some("secret".to_string()),
         management_audience: None,
+        web_client_id: None,
         jwks_cache_ttl: Duration::from_secs(300),
         jwks_request_timeout: Duration::from_secs(5),
         github_oidc: crate::config::GithubOidcSettings::default(),
