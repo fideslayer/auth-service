@@ -22,7 +22,11 @@ struct JwtClaims {
     scope: String,
     #[serde(default, rename = "https://fideslayer.com/workspace_ids")]
     workspace_ids: Vec<String>,
-    #[serde(default, rename = "https://fideslayer.com/workspace_roles")]
+    #[serde(
+        default,
+        rename = "https://fideslayer.com/workspace_roles",
+        deserialize_with = "lenient_workspace_roles"
+    )]
     workspace_roles: BTreeMap<String, String>,
     #[serde(default, rename = "https://fideslayer.com/department")]
     department: Option<String>,
@@ -36,6 +40,18 @@ struct JwtClaims {
     mfa_verified: bool,
     azp: Option<String>,
     gty: Option<String>,
+}
+
+/// A malformed roles claim becomes empty, so the token still decodes.
+fn lenient_workspace_roles<'de, D>(deserializer: D) -> Result<BTreeMap<String, String>, D::Error>
+where
+    D: serde::Deserializer<'de>,
+{
+    let claim = serde_json::Value::deserialize(deserializer)?;
+    Ok(serde_json::from_value(claim).unwrap_or_else(|_| {
+        tracing::warn!("malformed workspace_roles claim ignored");
+        BTreeMap::new()
+    }))
 }
 
 pub fn require_service_key(headers: &HeaderMap, settings: &Settings) -> Result<(), ServiceError> {
