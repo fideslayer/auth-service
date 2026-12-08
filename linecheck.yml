@@ -10,6 +10,8 @@ rules:
     error: 400
 
 exclude:
-  - "target/**"
+  - "**/target/**"
   - "Cargo.lock"
+  - "**/Cargo.lock"
+  - "client/src/generated/**"
   - "openapi.json"
