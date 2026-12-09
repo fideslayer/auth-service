@@ -6,6 +6,16 @@ use crate::{
 pub mod context;
 pub mod decision;
 
+// shortcut: no caller reads grants yet, the repository and wiring PR removes this
+#[cfg_attr(not(test), expect(dead_code))]
+pub(crate) mod grant_presets;
+// shortcut: no caller reads grants yet, the repository and wiring PR removes this
+#[cfg_attr(not(test), expect(dead_code))]
+pub(crate) mod grant_rules;
+// shortcut: the grant routes PR calls the grant rules beyond the access check, then this goes
+#[cfg_attr(not(test), expect(dead_code))]
+pub(crate) mod grants;
+
 pub mod request;
 pub mod resource;
 mod workspace_action;

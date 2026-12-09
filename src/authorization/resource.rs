@@ -26,6 +26,9 @@ impl Classification {
 pub enum Environment {
     Production,
     Staging,
+    /// Non-production. `/authorize` checks it like Staging: the production-only
+    /// clearance and MFA rule does not apply.
+    Preview,
 }
 
 #[derive(Debug, Clone, Deserialize, ToSchema)]
@@ -37,6 +40,10 @@ pub struct ResourceAttributes {
     pub classification: Option<Classification>,
     #[serde(default)]
     pub environment: Option<Environment>,
+    /// The System the resource belongs to. Narrow grants need it.
+    #[serde(default)]
+    #[expect(dead_code)] // shortcut: the wiring PR reads it, then this goes
+    pub system_id: Option<String>,
 }
 
 #[cfg(test)]
