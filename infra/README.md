@@ -18,7 +18,8 @@ This repository intentionally does not invent Auth0 tenant resources or state. T
 
 ## Canonical Auth0 IaC
 
-The canonical OpenTofu module for the shared FidesLayer Auth0 tenant lives in
+Each environment has its own Auth0 tenant. The canonical OpenTofu module that
+configures each tenant lives in
 [`fideslayer/infrastructure`](https://github.com/fideslayer/infrastructure/tree/main/infra/auth0).
 It manages the Registry API resource server with the audience of each
 environment, as in the table above. Inventory and import existing tenant objects
