@@ -1,9 +1,15 @@
 use serde::Deserialize;
 use utoipa::ToSchema;
 
+use super::workspace_action_scope::resource_free_allowed;
+use crate::authorization::{
+    grant_rules::{person_allows, MemberAccess, PermissionsMode},
+    grants::{legacy_actions, GrantQuery, GrantResource},
+    resource::ResourceAttributes,
+};
 use crate::workspaces::{WorkspaceMembership, WorkspaceRole};
 
-#[derive(Debug, Clone, Copy, Deserialize, ToSchema)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize, ToSchema)]
 #[serde(rename_all = "snake_case")]
 pub(crate) enum WorkspaceAction {
     View,
@@ -29,19 +35,75 @@ impl WorkspaceAction {
     }
 }
 
-/// Returns whether a membership grants the requested workspace action.
+/// Decides a legacy workspace action for a member. A missing membership is denied
+/// by the caller. Owners always keep ManageAccess, on the Access resource. With a
+/// resource, each mapped action must hold on its type, System and environment.
+/// Without one, only rows covering every System and environment count.
 pub(crate) fn workspace_action_allowed(
     membership: Option<&WorkspaceMembership>,
+    access: &MemberAccess,
+    sole_member: bool,
     action: WorkspaceAction,
+    resource: Option<&ResourceAttributes>,
 ) -> bool {
-    let owner =
-        membership.is_some_and(|membership| matches!(membership.role, WorkspaceRole::Owner));
-    match action {
-        WorkspaceAction::View
-        | WorkspaceAction::Read
-        | WorkspaceAction::Edit
-        | WorkspaceAction::Write
-        | WorkspaceAction::Run => membership.is_some(),
-        WorkspaceAction::ManageAccess | WorkspaceAction::Delete => owner,
+    let Some(membership) = membership else {
+        return false;
+    };
+    let full = sole_member || access.mode == PermissionsMode::DefaultFull;
+    let owner = membership.role == WorkspaceRole::Owner;
+    if action == WorkspaceAction::ManageAccess && owner {
+        return true;
     }
+    let mapped = legacy_actions(action);
+    let Some(resource) = resource else {
+        if full {
+            return true;
+        }
+        return resource_free_allowed(access, sole_member, action, mapped);
+    };
+    let resource_type = if action == WorkspaceAction::ManageAccess {
+        Some(GrantResource::Access)
+    } else {
+        GrantResource::from_resource_type(&resource.resource_type)
+    };
+    let Some(resource_type) = resource_type else {
+        return full;
+    };
+    mapped.iter().all(|&grant_action| {
+        person_allows(
+            access.mode,
+            &access.grants,
+            sole_member,
+            &GrantQuery {
+                action: grant_action,
+                resource: resource_type,
+                system_id: resource.system_id.as_deref(),
+                environment: resource.environment,
+            },
+        )
+    })
 }
+
+#[cfg(test)]
+#[path = "workspace_action_fixtures.rs"]
+mod workspace_action_fixtures;
+
+#[cfg(test)]
+#[path = "workspace_action_tests.rs"]
+mod tests;
+
+#[cfg(test)]
+#[path = "workspace_action_scope_tests.rs"]
+mod scope_tests;
+
+#[cfg(test)]
+#[path = "workspace_action_unknown_type_tests.rs"]
+mod unknown_type_tests;
+
+#[cfg(test)]
+#[path = "workspace_action_narrow_tests.rs"]
+mod narrow_tests;
+
+#[cfg(test)]
+#[path = "workspace_action_access_tests.rs"]
+mod access_tests;

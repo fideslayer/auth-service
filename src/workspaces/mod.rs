@@ -16,6 +16,10 @@ pub use postgres::PostgresWorkspaceRepository;
 pub use repository::{DynWorkspaceRepository, WorkspaceRepository};
 
 #[cfg(test)]
+#[path = "access_tests.rs"]
+mod access_tests;
+
+#[cfg(test)]
 mod membership_tests {
     use super::*;
 
@@ -35,6 +39,32 @@ mod membership_tests {
             .expect("membership")
             .expect("owner membership");
         assert_eq!(membership.role, WorkspaceRole::Owner);
+    }
+
+    #[tokio::test]
+    async fn agent_mode_and_person_are_read_from_the_stored_agent_row() {
+        use crate::authorization::grant_rules::{AgentAccess, PermissionsMode};
+        let repository = InMemoryWorkspaceRepository::new();
+        repository.seed_agent_access(
+            "workspace_1",
+            "agent_1",
+            AgentAccess {
+                person_user_id: "maya".into(),
+                mode: PermissionsMode::Custom,
+            },
+        );
+        let access = repository
+            .get_agent_access("workspace_1", "agent_1")
+            .await
+            .expect("read")
+            .expect("stored agent row");
+        assert_eq!(access.person_user_id, "maya");
+        assert_eq!(access.mode, PermissionsMode::Custom);
+        assert!(repository
+            .get_agent_access("workspace_1", "unknown")
+            .await
+            .expect("read")
+            .is_none());
     }
 
     #[tokio::test]
