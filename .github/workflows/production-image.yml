@@ -5,8 +5,9 @@ name: Production image
 # Nothing is rebuilt, so production runs the exact bytes staging proved.
 # Any promotion method works (fast-forward, merge commit or squash), as long
 # as main's tree equals the tree of a develop commit with a staging image.
-# The copy is also tagged `main`, then the job dispatches the production
-# apply in fideslayer/infrastructure, which resolves each service from that tag,
+# The copy is also tagged `main`, then the job dispatches (when the secret
+# INFRA_DISPATCH_TOKEN is set) the production apply in
+# fideslayer/infrastructure, which resolves each service from that tag,
 # and waits for it: the job fails if the deploy fails.
 
 # GitHub Actions only copies images here; it does not run tests or lints.
@@ -143,7 +144,8 @@ jobs:
       # keeps one pending run, so a newer dispatch can cancel ours: that counts
       # as success only if the newer run then succeeds.
       - name: Deploy production and wait for it
-        if: steps.head.outputs.head == 'true'
+        # Skipped while the secret is not set: the tag step above still runs.
+        if: steps.head.outputs.head == 'true' && env.GH_TOKEN != ''
         env:
           GH_TOKEN: ${{ secrets.INFRA_DISPATCH_TOKEN }}
           INFRA: fideslayer/infrastructure
