@@ -2,6 +2,10 @@ mod account;
 mod authorize;
 mod github_actions;
 mod health;
+#[cfg(test)]
+mod mcp_capability_tests;
+#[cfg(test)]
+mod mcp_narrow_capability_tests;
 pub(crate) mod openapi;
 mod server;
 mod state;
@@ -11,6 +15,8 @@ mod verify_capabilities;
 mod verify_controller;
 #[path = "verify.service.rs"]
 mod verify_service;
+#[cfg(test)]
+mod workspace_access_api_tests;
 mod workspace_roles;
 #[cfg(test)]
 mod workspace_service_action_tests;
