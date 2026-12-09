@@ -1,7 +1,8 @@
 # Copy to local.tfvars and replace only non-secret values.
 # Do not put Auth0 Management API credentials in this file.
 
-api_identifier = "https://api.example.local"
+# Local development targets the dev tenant and its Registry audience.
+api_identifier = "https://registry.dev.fideslayer.com"
 
 callbacks = [
   "http://localhost:5173/callback",
