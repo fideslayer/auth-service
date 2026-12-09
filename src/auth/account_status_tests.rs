@@ -26,6 +26,7 @@ fn settings() -> Settings {
         management_client_id: None,
         management_client_secret: None,
         management_audience: None,
+        web_client_id: None,
         jwks_cache_ttl: StdDuration::from_secs(300),
         jwks_request_timeout: StdDuration::from_secs(5),
         github_oidc: crate::config::GithubOidcSettings::default(),
@@ -107,6 +108,20 @@ async fn verified_token_rejects_null_account_status() {
     assert!(matches!(
         verify_bearer(
             &headers(serde_json::Value::Null),
+            &reqwest::Client::new(),
+            &settings(),
+            &JwksCache::default(),
+        )
+        .await,
+        Err(ServiceError::Unauthorized)
+    ));
+}
+
+#[tokio::test]
+async fn verified_token_rejects_boolean_account_status() {
+    assert!(matches!(
+        verify_bearer(
+            &headers(json!(true)),
             &reqwest::Client::new(),
             &settings(),
             &JwksCache::default(),
