@@ -1,7 +1,9 @@
 use crate::error::ServiceError;
 
 use super::{generated_workspace_id, PostgresWorkspaceRepository};
-use crate::workspaces::{CreateWorkspaceInput, UpdateWorkspaceInput, Workspace};
+use crate::workspaces::{
+    CreateWorkspaceInput, UpdateWorkspaceInput, Workspace, WorkspaceMembership, WorkspaceRole,
+};
 
 #[derive(sqlx::FromRow)]
 pub(super) struct WorkspaceRow {
@@ -112,4 +114,17 @@ pub(super) async fn archive_workspace(
     .await
     .map(|row| row.map(Workspace::from))
     .map_err(ServiceError::from)
+}
+
+pub(super) fn membership(row: (String, String, String)) -> WorkspaceMembership {
+    let (w, u, r) = row;
+    WorkspaceMembership {
+        workspace_id: w,
+        user_id: u,
+        role: if r == "owner" {
+            WorkspaceRole::Owner
+        } else {
+            WorkspaceRole::Member
+        },
+    }
 }

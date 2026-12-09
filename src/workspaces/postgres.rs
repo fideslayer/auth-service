@@ -1,11 +1,17 @@
 mod defaults;
+mod member_access;
 mod queries;
 use super::{
     CreateWorkspaceInput, ProvisionedWorkspace, UpdateWorkspaceInput, Workspace,
     WorkspaceMembership, WorkspaceRepository, WorkspaceRole,
 };
-use crate::{config::Settings, error::ServiceError};
+use crate::{
+    authorization::grant_rules::{AgentAccess, MemberAccess},
+    config::Settings,
+    error::ServiceError,
+};
 use async_trait::async_trait;
+use queries::membership;
 use sqlx::{postgres::PgPoolOptions, PgPool};
 use uuid::Uuid;
 
@@ -22,20 +28,25 @@ impl PostgresWorkspaceRepository {
 pub(super) fn generated_workspace_id() -> String {
     Uuid::new_v4().to_string()
 }
-fn membership(row: (String, String, String)) -> WorkspaceMembership {
-    let (w, u, r) = row;
-    WorkspaceMembership {
-        workspace_id: w,
-        user_id: u,
-        role: if r == "owner" {
-            WorkspaceRole::Owner
-        } else {
-            WorkspaceRole::Member
-        },
-    }
-}
 #[async_trait]
 impl WorkspaceRepository for PostgresWorkspaceRepository {
+    async fn get_agent_access(
+        &self,
+        w: &str,
+        a: &str,
+    ) -> Result<Option<AgentAccess>, ServiceError> {
+        member_access::get_agent_access(&self.pool, w, a).await
+    }
+    async fn get_member_access(
+        &self,
+        w: &str,
+        u: &str,
+    ) -> Result<Option<MemberAccess>, ServiceError> {
+        member_access::get_member_access(&self.pool, w, u).await
+    }
+    async fn count_memberships(&self, w: &str) -> Result<usize, ServiceError> {
+        member_access::count_memberships(&self.pool, w).await
+    }
     async fn get_workspace(&self, id: &str) -> Result<Option<Workspace>, ServiceError> {
         queries::get_workspace(self, id).await
     }

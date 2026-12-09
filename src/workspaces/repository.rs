@@ -2,7 +2,10 @@ use std::sync::Arc;
 
 use async_trait::async_trait;
 
-use crate::error::ServiceError;
+use crate::{
+    authorization::grant_rules::{AgentAccess, MemberAccess},
+    error::ServiceError,
+};
 
 use super::{
     CreateWorkspaceInput, ProvisionedWorkspace, UpdateWorkspaceInput, Workspace,
@@ -11,6 +14,17 @@ use super::{
 
 #[async_trait]
 pub trait WorkspaceRepository: Send + Sync {
+    async fn get_agent_access(
+        &self,
+        workspace_id: &str,
+        agent_principal_id: &str,
+    ) -> Result<Option<AgentAccess>, ServiceError>;
+    async fn get_member_access(
+        &self,
+        workspace_id: &str,
+        user_id: &str,
+    ) -> Result<Option<MemberAccess>, ServiceError>;
+    async fn count_memberships(&self, workspace_id: &str) -> Result<usize, ServiceError>;
     async fn get_workspace(&self, workspace_id: &str) -> Result<Option<Workspace>, ServiceError>;
     async fn get_workspaces(
         &self,
