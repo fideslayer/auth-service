@@ -4,9 +4,10 @@
 //! never expose it to browser or MCP clients. This is not external bearer
 //! verification: Registry first verifies the Gateway key and HMAC assertion.
 //! Subject IDs are Auth Service verification `user_id` values, not remapped IDs.
-//! Current persisted workspace/membership/role policy decides authorization:
-//! missing or archived workspaces and absent memberships deny. No caller role,
-//! scope or allow decision is trusted. Browser `/v1/authorize` remains unchanged.
+//! Current persisted membership and permissions decide authorization: missing or
+//! archived workspaces and absent memberships deny, and a custom member follows
+//! its grant rows. No caller role, scope or allow decision is trusted. Browser
+//! `/v1/authorize` uses the same decision with its request resource.
 
 use crate::{
     api::state::AppState,
@@ -55,7 +56,29 @@ pub(super) async fn check_workspace_action(
                 .workspace_repository
                 .get_membership(&request.workspace_id, &request.subject_id)
                 .await?;
-            workspace_action_allowed(membership.as_ref(), request.action)
+            match state
+                .workspace_repository
+                .get_member_access(&request.workspace_id, &request.subject_id)
+                .await?
+            {
+                Some(access) => {
+                    let sole_member = access.mode
+                        == crate::authorization::grant_rules::PermissionsMode::Custom
+                        && state
+                            .workspace_repository
+                            .count_memberships(&request.workspace_id)
+                            .await?
+                            == 1;
+                    workspace_action_allowed(
+                        membership.as_ref(),
+                        &access,
+                        sole_member,
+                        request.action,
+                        None,
+                    )
+                }
+                None => false,
+            }
         }
         _ => false,
     };

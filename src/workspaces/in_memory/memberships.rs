@@ -1,8 +1,52 @@
 use super::InMemoryWorkspaceRepository;
+use crate::authorization::grant_rules::{AgentAccess, MemberAccess, PermissionsMode};
 use crate::error::ServiceError;
 use crate::workspaces::{WorkspaceMembership, WorkspaceRole};
 
 impl InMemoryWorkspaceRepository {
+    pub(super) async fn get_agent_access(
+        &self,
+        workspace: &str,
+        agent: &str,
+    ) -> Result<Option<AgentAccess>, ServiceError> {
+        Ok(self
+            .state
+            .read()
+            .unwrap()
+            .agent_access
+            .get(&(workspace.into(), agent.into()))
+            .cloned())
+    }
+
+    pub(super) async fn get_member_access(
+        &self,
+        workspace: &str,
+        user: &str,
+    ) -> Result<Option<MemberAccess>, ServiceError> {
+        let state = self.state.read().unwrap();
+        let key = (workspace.to_string(), user.to_string());
+        if !state.memberships.contains_key(&key) {
+            return Ok(None);
+        }
+        Ok(Some(state.member_access.get(&key).cloned().unwrap_or(
+            MemberAccess {
+                mode: PermissionsMode::DefaultFull,
+                grants: Vec::new(),
+            },
+        )))
+    }
+
+    pub(super) async fn count_memberships(&self, workspace: &str) -> Result<usize, ServiceError> {
+        Ok(self
+            .state
+            .read()
+            .unwrap()
+            .memberships
+            .values()
+            .filter(|membership| membership.workspace_id == workspace)
+            .count())
+    }
+
     pub(super) async fn list_user_workspaces(
         &self,
         user: &str,

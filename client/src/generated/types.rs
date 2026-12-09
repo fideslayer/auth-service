@@ -236,6 +236,9 @@ pub struct ResourceAttributes {
     pub environment: Option<Environment>,
     pub resource_id: String,
     pub resource_type: String,
+    ///The System the resource belongs to. Narrow grants need it.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub system_id: Option<String>,
     pub workspace_id: String,
 }
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize, Default)]
@@ -245,12 +248,15 @@ pub enum Environment {
     Production,
     #[serde(rename = "staging")]
     Staging,
+    #[serde(rename = "preview")]
+    Preview,
 }
 impl Environment {
     pub fn as_str(&self) -> &'static str {
         match self {
             Self::Production => "production",
             Self::Staging => "staging",
+            Self::Preview => "preview",
         }
     }
 }
