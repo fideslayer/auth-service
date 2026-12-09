@@ -131,7 +131,7 @@ async fn authorize_endpoint_rejects_malformed_json_and_missing_resource_fields()
             StatusCode::UNPROCESSABLE_ENTITY,
         ),
         (
-            r#"{"action":"run","resource":{"resource_type":"flow","resource_id":"flow_1","workspace_id":"workspace_1","environment":"preview"}}"#,
+            r#"{"action":"run","resource":{"resource_type":"flow","resource_id":"flow_1","workspace_id":"workspace_1","environment":"sandbox"}}"#,
             StatusCode::UNPROCESSABLE_ENTITY,
         ),
     ];

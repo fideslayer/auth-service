@@ -6,9 +6,20 @@ use crate::{
 pub mod context;
 pub mod decision;
 
+// shortcut: presets are built by the grant routes PR, which removes this
+#[cfg_attr(not(test), expect(dead_code))]
+pub(crate) mod grant_presets;
+// shortcut: agent and key principals have no request path yet, the agent route PR removes this
+#[cfg_attr(not(test), expect(dead_code))]
+pub(crate) mod grant_rules;
+// shortcut: the grant routes PR calls the grant rules beyond the access check, then this goes
+#[cfg_attr(not(test), expect(dead_code))]
+pub(crate) mod grants;
+
 pub mod request;
 pub mod resource;
 mod workspace_action;
+mod workspace_action_scope;
 
 pub use context::RequestContext;
 pub use decision::AuthorizationDecision;
