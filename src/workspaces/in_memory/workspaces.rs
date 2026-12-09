@@ -1,3 +1,4 @@
+use crate::authorization::grant_rules::{AgentAccess, MemberAccess};
 use async_trait::async_trait;
 
 use super::InMemoryWorkspaceRepository;
@@ -9,6 +10,23 @@ use crate::workspaces::{
 
 #[async_trait]
 impl WorkspaceRepository for InMemoryWorkspaceRepository {
+    async fn get_agent_access(
+        &self,
+        workspace: &str,
+        agent: &str,
+    ) -> Result<Option<AgentAccess>, ServiceError> {
+        InMemoryWorkspaceRepository::get_agent_access(self, workspace, agent).await
+    }
+    async fn count_memberships(&self, workspace: &str) -> Result<usize, ServiceError> {
+        InMemoryWorkspaceRepository::count_memberships(self, workspace).await
+    }
+    async fn get_member_access(
+        &self,
+        workspace: &str,
+        user: &str,
+    ) -> Result<Option<MemberAccess>, ServiceError> {
+        InMemoryWorkspaceRepository::get_member_access(self, workspace, user).await
+    }
     async fn get_workspace(&self, id: &str) -> Result<Option<Workspace>, ServiceError> {
         self.get_workspace_inner(id).await
     }
