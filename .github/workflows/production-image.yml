@@ -35,7 +35,7 @@ env:
 jobs:
   copy:
     name: Copy the staging-proven image to production
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, nixos]
     steps:
       # The trusted digest comes from the staging-image run of a develop
       # commit with main's exact tree, on a develop push: GitHub sets the
