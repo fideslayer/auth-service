@@ -49,3 +49,20 @@ fn validate_accepts_unique_requested_capabilities() {
 
     assert!(profile.validate().is_ok());
 }
+
+#[test]
+fn validate_rejects_non_adjacent_duplicate_requested_capabilities() {
+    let profile = UserCapabilityProfile {
+        requested_capabilities: vec![
+            CustomAgentCapability::Read,
+            CustomAgentCapability::Write,
+            CustomAgentCapability::Read,
+        ],
+        updated_at: None,
+    };
+
+    assert!(matches!(
+        profile.validate(),
+        Err(ServiceError::BadRequest(message)) if message == "requested_capabilities must not contain duplicates"
+    ));
+}
