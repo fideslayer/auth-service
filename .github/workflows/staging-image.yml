@@ -31,6 +31,17 @@ jobs:
     name: Build and push staging image
     runs-on: [self-hosted, nixos]
     steps:
+      # This job runs on a shared, persistent runner: keep the Docker and
+      # gcloud credentials of this run in a private folder, not in $HOME.
+      - name: Isolate the credentials of this run
+        run: |
+          creds="$RUNNER_TEMP/creds-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          (umask 077 && mkdir -p "$creds/docker" "$creds/gcloud")
+          {
+            echo "DOCKER_CONFIG=$creds/docker"
+            echo "CLOUDSDK_CONFIG=$creds/gcloud"
+          } >> "$GITHUB_ENV"
+
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
       - uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093 # v3
@@ -87,3 +98,9 @@ jobs:
           package-name: ${{ env.IMAGE }}-staging
           package-type: container
           min-versions-to-keep: 90
+
+      # Keep $DOCKER_CONFIG/buildx: the setup-buildx post step needs it to
+      # remove the builder container.
+      - name: Remove the credentials of this run
+        if: always()
+        run: rm -rf "$DOCKER_CONFIG/config.json" "$CLOUDSDK_CONFIG"
