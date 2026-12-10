@@ -1,5 +1,4 @@
 use axum::http::HeaderMap;
-use chrono::{Duration, Utc};
 use jsonwebtoken::{encode, Algorithm, EncodingKey, Header};
 use serde_json::json;
 use std::time::Duration as StdDuration;
@@ -25,6 +24,8 @@ fn settings() -> Settings {
         management_client_id: None,
         management_client_secret: None,
         management_audience: None,
+        web_client_id: None,
+        github_oidc: crate::config::GithubOidcSettings::default(),
         jwks_cache_ttl: StdDuration::from_secs(300),
         jwks_request_timeout: StdDuration::from_secs(5),
     }
@@ -37,7 +38,7 @@ fn headers_with_boolean_claim(claim_name: &str) -> HeaderMap {
         "sub": "auth0|ofek",
         "aud": AUDIENCE,
         "iss": ISSUER,
-        "exp": (Utc::now() + Duration::seconds(300)).timestamp(),
+        "exp": jiff::Timestamp::now().as_second() + 300,
     });
     claims[claim_name] = json!(true);
     let token = encode(&header, &claims, &EncodingKey::from_secret(SECRET)).expect("test jwt");
