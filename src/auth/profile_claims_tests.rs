@@ -17,6 +17,7 @@ fn settings() -> Settings {
         database_url: "postgres://localhost/auth-service".to_string(),
         issuer: ISSUER.to_string(),
         audiences: vec![AUDIENCE.to_string(), "fideslayer-mcp".to_string()],
+        additional_issuers: Vec::new(),
         jwks_url: "https://fideslayer-test.auth0.com/.well-known/jwks.json".to_string(),
         jwks_json: Some(
             json!({"keys": [{"kty": "oct", "kid": KID, "alg": "HS256", "k": "ZmlkZXNsYXllci10ZXN0LXNlY3JldC13aXRoLWVub3VnaC1lbnRyb3B5"}]}).to_string(),
