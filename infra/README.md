@@ -8,12 +8,19 @@ This repository intentionally does not invent Auth0 tenant resources or state. T
 - Allow the FidesLayer product API to reach port `8788`.
 - Do not expose `/v1/verify` directly to browsers or the public internet.
 - Provide `AUTH_SERVICE_API_KEY` to both services through the deployment secret manager.
-- Provide Auth0 issuer, the canonical Registry audience (`https://registry.fideslayer.com`), JWKS URL, and `RS256` algorithm to the Auth Service.
+- Provide Auth0 issuer, the Registry audience of the environment, JWKS URL, and `RS256` algorithm to the Auth Service.
+
+| Environment | Auth0 tenant | Registry audience |
+| --- | --- | --- |
+| Dev (local development) | `fideslayer-dev.us.auth0.com` | `https://registry.dev.fideslayer.com` |
+| Staging | `fideslayer-staging.us.auth0.com` | `https://registry.fideslayer.com` |
+| Production | production tenant | `https://registry.fideslayer.com` |
 
 ## Canonical Auth0 IaC
 
-The canonical OpenTofu module for the shared FidesLayer Auth0 tenant lives in
+Each environment has its own Auth0 tenant. The canonical OpenTofu module that
+configures each tenant lives in
 [`fideslayer/infrastructure`](https://github.com/fideslayer/infrastructure/tree/main/infra/auth0).
-It manages the Registry API resource server with audience
-`https://registry.fideslayer.com`. Inventory and import existing tenant objects
+It manages the Registry API resource server with the audience of each
+environment, as in the table above. Inventory and import existing tenant objects
 before any apply; see that module's README for bootstrap and migration steps.

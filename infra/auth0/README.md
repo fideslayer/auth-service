@@ -47,14 +47,22 @@ After apply, send a fresh Passwordless Email and inspect the received headers. R
 After a successful plan/apply, configure the service with:
 
 - `AUTH0_ISSUER=https://<AUTH0_DOMAIN>/`
-- `AUTH0_AUDIENCE=https://registry.fideslayer.com`
+- `AUTH0_AUDIENCE=<REGISTRY_AUDIENCE>`
 - `AUTH0_JWKS_URL=https://<AUTH0_DOMAIN>/.well-known/jwks.json`
 - `AUTH0_JWT_ALGORITHM=RS256`
 
 Configure the browser application with the output `spa_client_id`,
-`VITE_AUTH0_AUDIENCE=https://registry.fideslayer.com`, and
+`VITE_AUTH0_AUDIENCE=<REGISTRY_AUDIENCE>`, and
 `VITE_AUTH0_EMAIL_CONNECTION=email` for Passwordless Email. The Registry
 audience is the shared OAuth identifier for browser requests and Auth Service
 validation; it does not make either service public.
+
+| Environment | `AUTH0_DOMAIN` | `<REGISTRY_AUDIENCE>` |
+| --- | --- | --- |
+| Local development | `fideslayer-dev.us.auth0.com` | `https://registry.dev.fideslayer.com` |
+| Staging | `fideslayer-staging.us.auth0.com` | `https://registry.fideslayer.com` |
+| Production | production tenant | `https://registry.fideslayer.com` |
+
+Local development never uses the production tenant.
 
 OpenTofu state contains sensitive tenant configuration. Use encrypted remote state before shared or production use; local state is for bootstrap/reconciliation only.
