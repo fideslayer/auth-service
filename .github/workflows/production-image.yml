@@ -143,9 +143,18 @@ jobs:
       # The job waits for the dispatched run and fails with it. gcp-production
       # keeps one pending run, so a newer dispatch can cancel ours: that counts
       # as success only if the newer run then succeeds.
+      # A step cannot read its own env in its `if`, and `secrets` is not
+      # allowed there, so a step output carries whether the secret is set.
+      - name: Check the infrastructure dispatch token is set
+        id: dispatch
+        env:
+          TOKEN: ${{ secrets.INFRA_DISPATCH_TOKEN }}
+        run: |
+          if [ -n "$TOKEN" ]; then echo "set=true" >> "$GITHUB_OUTPUT"; else echo "set=false" >> "$GITHUB_OUTPUT"; fi
+
+      # Skipped while the secret is not set: the tag step above still runs.
       - name: Deploy production and wait for it
-        # Skipped while the secret is not set: the tag step above still runs.
-        if: steps.head.outputs.head == 'true' && env.GH_TOKEN != ''
+        if: steps.head.outputs.head == 'true' && steps.dispatch.outputs.set == 'true'
         env:
           GH_TOKEN: ${{ secrets.INFRA_DISPATCH_TOKEN }}
           INFRA: fideslayer/infrastructure
