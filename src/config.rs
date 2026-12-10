@@ -110,6 +110,10 @@ fn optional_web_client_id(value: Option<String>) -> Option<String> {
 mod tests;
 
 #[cfg(test)]
+#[path = "config_tests_more.rs"]
+mod tests_more;
+
+#[cfg(test)]
 mod web_client_id_tests {
     use super::optional_web_client_id;
 
