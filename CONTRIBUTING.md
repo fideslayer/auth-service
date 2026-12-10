@@ -43,7 +43,7 @@ service. The complete runtime contract is defined in `.env.example`:
 Run the service locally:
 
 ```sh
-cargo run
+cargo run --locked --bin fideslayer-auth-service
 ```
 
 The default local address is `http://127.0.0.1:8788` when `AUTH_SERVICE_BIND_ADDR` is set accordingly.
@@ -95,11 +95,13 @@ Use a real access token only in a controlled local environment. Do not put token
 
 ## Auth0 and integration boundaries
 
-The Auth0 tenant must expose the FidesLayer Registry API resource server with
-audience `https://registry.fideslayer.com`. This exact identifier must match
-`AUTH0_AUDIENCE` and the browser `VITE_AUTH0_AUDIENCE`; it is an OAuth audience,
-not a public Auth Service or Registry network address. Production validation
-uses `RS256` and remote JWKS.
+Local development uses the dev Auth0 tenant `fideslayer-dev.us.auth0.com` and
+the dev Registry API audience `https://registry.dev.fideslayer.com`, as in
+`.env.example`. Never point a local environment at the production tenant.
+Production uses the production tenant and audience `https://registry.fideslayer.com`.
+In each environment, the audience must match `AUTH0_AUDIENCE` and the browser
+`VITE_AUTH0_AUDIENCE`; it is an OAuth audience, not a public Auth Service or
+Registry network address. Production validation uses `RS256` and remote JWKS.
 
 Passwordless Email is configured in the Auth0 tenant/application, not through committed repository secrets. The browser application owns Universal Login, the PKCE callback, token caching, and bearer-token attachment. This Auth Service owns or invokes the ABAC Policy Engine; the FidesLayer product API supplies trusted resource/context attributes and enforces the returned decision.
 

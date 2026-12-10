@@ -982,7 +982,8 @@
         "type": "string",
         "enum": [
           "production",
-          "staging"
+          "staging",
+          "preview"
         ]
       },
       "GithubActionsClaims": {
@@ -1100,6 +1101,13 @@
           },
           "resource_type": {
             "type": "string"
+          },
+          "system_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The System the resource belongs to. Narrow grants need it."
           },
           "workspace_id": {
             "type": "string"
