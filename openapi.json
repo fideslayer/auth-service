@@ -774,6 +774,13 @@
               }
             ]
           },
+          "client_name": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The OAuth client's name from the Auth0 access token, when Auth0 sends one."
+          },
           "department": {
             "type": [
               "string",
@@ -798,6 +805,13 @@
           },
           "mfa_verified": {
             "type": "boolean"
+          },
+          "name": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The signed-in person's name from the Auth0 access token, when Auth0 sends one."
           },
           "plan": {
             "type": [

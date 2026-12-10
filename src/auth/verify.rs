@@ -37,6 +37,10 @@ struct JwtClaims {
     account_status: AccountStatus,
     #[serde(default, rename = "https://fideslayer.com/mfa_verified")]
     mfa_verified: bool,
+    #[serde(default, rename = "https://fideslayer.com/name")]
+    name: Option<String>,
+    #[serde(default, rename = "https://fideslayer.com/client_name")]
+    client_name: Option<String>,
 }
 
 /// A malformed roles claim becomes empty, so the token still decodes.
@@ -116,7 +120,14 @@ pub async fn verify_bearer(
         clearance: data.claims.clearance,
         account_status: data.claims.account_status,
         mfa_verified: data.claims.mfa_verified,
+        name: non_empty(data.claims.name),
+        client_name: non_empty(data.claims.client_name),
     })
+}
+
+/// Treats an empty or blank profile claim as absent.
+fn non_empty(value: Option<String>) -> Option<String> {
+    value.filter(|text| !text.trim().is_empty())
 }
 
 pub(super) fn bearer_token(headers: &HeaderMap) -> Result<&str, ServiceError> {

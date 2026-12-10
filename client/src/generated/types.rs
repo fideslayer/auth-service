@@ -315,6 +315,9 @@ pub struct AuthenticatedPrincipal {
     pub can_request_write: bool,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub clearance: Option<Clearance>,
+    ///The OAuth client's name from the Auth0 access token, when Auth0 sends one.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub client_name: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub department: Option<String>,
     ///Effective Custom Agent capabilities derived from the requested profile and verified scopes.
@@ -323,6 +326,9 @@ pub struct AuthenticatedPrincipal {
     pub email: Option<String>,
     pub email_verified: bool,
     pub mfa_verified: bool,
+    ///The signed-in person's name from the Auth0 access token, when Auth0 sends one.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub name: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub plan: Option<String>,
     ///Capabilities explicitly requested for the user's Custom Agent.
