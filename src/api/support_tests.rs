@@ -27,15 +27,8 @@ pub(super) fn settings() -> Settings {
         audiences: vec![AUDIENCE.to_string()],
         jwks_url: "https://issuer.example/.well-known/jwks.json".to_string(),
         jwks_json: Some(
-            json!({
-                "keys": [{
-                    "kty": "oct",
-                    "kid": KID,
-                    "alg": "HS256",
-                    "k": JWKS_KEY
-                }]
-            })
-            .to_string(),
+            json!({"keys": [{"kty": "oct", "kid": KID, "alg": "HS256", "k": JWKS_KEY}]})
+                .to_string(),
         ),
         algorithm: "HS256".to_string(),
         service_api_key: SERVICE_KEY.to_string(),
@@ -44,6 +37,7 @@ pub(super) fn settings() -> Settings {
         management_audience: None,
         web_client_id: None,
         jwks_cache_ttl: Duration::from_secs(300),
+        additional_issuers: Vec::new(),
         jwks_request_timeout: Duration::from_secs(5),
         github_oidc: crate::config::GithubOidcSettings::default(),
     }
