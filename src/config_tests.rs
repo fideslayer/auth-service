@@ -17,6 +17,7 @@ pub(super) fn settings() -> Settings {
         management_audience: None,
         web_client_id: None,
         jwks_cache_ttl: Duration::from_secs(300),
+        additional_issuers: Vec::new(),
         jwks_request_timeout: Duration::from_secs(5),
         github_oidc: crate::config::GithubOidcSettings::default(),
     }
