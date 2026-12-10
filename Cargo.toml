@@ -19,6 +19,10 @@ missing_errors_doc = "deny"
 # Require a trailing `;` on the last statement of a `()`-returning block, so a
 # block that only runs statements never looks like it yields a value.
 semicolon_if_nothing_returned = "deny"
+# Reject a `.clone()` / `.to_owned()` whose original value is never used
+# again: the copy is a wasted allocation, and dropping it shows the value is
+# simply moved.
+redundant_clone = "deny"
 
 [dependencies]
 async-trait = "0.1"
