@@ -113,9 +113,12 @@ mod tests {
 
     #[test]
     fn duration_from_setting_accepts_positive_seconds() {
-        let duration = duration_from_setting("AUTH0_JWKS_REQUEST_TIMEOUT_SECONDS", "5").unwrap();
-
-        assert_eq!(duration, Duration::from_secs(5));
+        for seconds in [1, 5, u64::MAX] {
+            let duration =
+                duration_from_setting("AUTH0_JWKS_REQUEST_TIMEOUT_SECONDS", &seconds.to_string())
+                    .unwrap();
+            assert_eq!(duration, Duration::from_secs(seconds));
+        }
     }
 
     #[test]
