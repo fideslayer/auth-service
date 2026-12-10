@@ -94,3 +94,38 @@ fn startup_rejects_an_empty_or_blank_service_api_key() {
         ));
     }
 }
+
+#[test]
+fn additional_issuers_accepts_trimmed_https_entries_and_skips_blanks() {
+    let issuers = additional_issuers_from_setting(
+        " https://auth.fideslayer.com/ , ,https://auth.staging.fideslayer.com/ ",
+    )
+    .unwrap();
+
+    assert_eq!(
+        issuers,
+        [
+            "https://auth.fideslayer.com/",
+            "https://auth.staging.fideslayer.com/"
+        ]
+    );
+}
+
+#[test]
+fn additional_issuers_rejects_malformed_entries() {
+    for value in [
+        "http://auth.fideslayer.com/",
+        "https://auth.fideslayer.com",
+        "auth.fideslayer.com/",
+        "not a url",
+    ] {
+        assert!(
+            matches!(
+                additional_issuers_from_setting(value),
+                Err(ServiceError::Configuration(message))
+                    if message.contains("AUTH0_ADDITIONAL_ISSUERS")
+            ),
+            "value: {value}"
+        );
+    }
+}
