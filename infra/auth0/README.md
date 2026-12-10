@@ -60,6 +60,7 @@ validation; it does not make either service public.
 | Environment | `AUTH0_DOMAIN` | `<REGISTRY_AUDIENCE>` |
 | --- | --- | --- |
 | Local development | `fideslayer-dev.us.auth0.com` | `https://registry.dev.fideslayer.com` |
+| Staging | `fideslayer-staging.us.auth0.com` | `https://registry.fideslayer.com` |
 | Production | production tenant | `https://registry.fideslayer.com` |
 
 Local development never uses the production tenant.
