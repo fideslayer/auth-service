@@ -59,7 +59,7 @@ async fn signed_in_user_can_read_and_replace_only_their_requested_custom_agent_c
     );
     assert_eq!(after_body["effective_capabilities"], json!(["read"]));
     assert_eq!(after_body["can_request_write"], false);
-    assert!(after_body["updated_at"].as_str().is_some());
+    assert_eq!(after_body["updated_at"], updated_body["updated_at"]);
 }
 
 #[tokio::test]
