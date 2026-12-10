@@ -7,11 +7,11 @@ use crate::{config::Settings, error::ServiceError};
 use axum::http::HeaderMap;
 
 const ISSUER: &str = "https://fideslayer-test.auth0.com/";
-const AUDIENCE: &str = "fideslayer-api";
-const KID: &str = "fideslayer-test-key";
+pub(super) const AUDIENCE: &str = "fideslayer-api";
+pub(super) const KID: &str = "fideslayer-test-key";
 const SECRET: &[u8] = b"fideslayer-test-secret-with-enough-entropy";
 
-fn settings() -> Settings {
+pub(super) fn settings() -> Settings {
     Settings {
         bind_addr: "127.0.0.1:0".to_string(),
         database_url: "postgres://localhost/auth-service".to_string(),
@@ -34,11 +34,15 @@ fn settings() -> Settings {
     }
 }
 
-fn jwt(audience: &str, lifetime: i64) -> String {
+pub(super) fn jwt(audience: &str, lifetime: i64) -> String {
     jwt_with_kid(audience, lifetime, KID)
 }
 
 fn jwt_with_kid(audience: &str, lifetime: i64, kid: &str) -> String {
+    jwt_with_issuer(ISSUER, audience, lifetime, kid)
+}
+
+pub(super) fn jwt_with_issuer(issuer: &str, audience: &str, lifetime: i64, kid: &str) -> String {
     let mut header = Header::new(Algorithm::HS256);
     header.kid = Some(kid.to_string());
     encode(
@@ -46,7 +50,7 @@ fn jwt_with_kid(audience: &str, lifetime: i64, kid: &str) -> String {
         &json!({
             "sub": "auth0|ofek",
             "aud": audience,
-            "iss": ISSUER,
+            "iss": issuer,
             "exp": jiff::Timestamp::now().as_second() + lifetime,
             "email": "ofek@example.com",
             "email_verified": true,
