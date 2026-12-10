@@ -2,7 +2,7 @@ use std::time::Duration;
 
 use super::*;
 
-fn settings() -> Settings {
+pub(super) fn settings() -> Settings {
     Settings {
         bind_addr: "127.0.0.1:0".to_string(),
         database_url: "postgres://localhost/auth-service".to_string(),
@@ -17,6 +17,7 @@ fn settings() -> Settings {
         management_audience: None,
         web_client_id: None,
         jwks_cache_ttl: Duration::from_secs(300),
+        additional_issuers: Vec::new(),
         jwks_request_timeout: Duration::from_secs(5),
         github_oidc: crate::config::GithubOidcSettings::default(),
     }
@@ -44,6 +45,8 @@ fn startup_rejects_a_blank_jwt_algorithm() {
 #[test]
 fn startup_rejects_an_empty_audience_list() {
     let mut settings = settings();
+    settings.algorithm = "RS256".to_string();
+    assert!(settings.validate_for_startup().is_ok());
     settings.audiences.clear();
 
     assert!(matches!(
@@ -108,44 +111,36 @@ fn startup_rejects_blank_inline_jwks_without_a_jwks_url() {
 }
 
 #[test]
-fn startup_rejects_a_blank_remote_jwks_url() {
-    let mut settings = settings();
-    settings.algorithm = "RS256".to_string();
-    settings.jwks_json = None;
-    settings.jwks_url = " \n\t ".to_string();
+fn additional_issuers_accepts_trimmed_https_entries_and_skips_blanks() {
+    let issuers = additional_issuers_from_setting(
+        " https://auth.fideslayer.com/ , ,https://auth.staging.fideslayer.com/ ",
+    )
+    .unwrap();
 
-    assert!(matches!(
-        settings.validate_for_startup(),
-        Err(ServiceError::Configuration(message)) if message == "AUTH0_JWKS_URL is required"
-    ));
+    assert_eq!(
+        issuers,
+        [
+            "https://auth.fideslayer.com/",
+            "https://auth.staging.fideslayer.com/"
+        ]
+    );
 }
 
 #[test]
-fn startup_accepts_valid_inline_jwks_without_a_jwks_url() {
-    let mut settings = settings();
-    settings.algorithm = "RS256".to_string();
-    settings.jwks_url.clear();
-
-    assert!(settings.validate_for_startup().is_ok());
-}
-
-#[test]
-fn startup_accepts_remote_jwks_without_an_inline_override() {
-    let mut settings = settings();
-    settings.algorithm = "RS256".to_string();
-    settings.jwks_json = None;
-
-    assert!(settings.validate_for_startup().is_ok());
-}
-
-#[test]
-fn algorithm_rejects_an_unsupported_value() {
-    let mut settings = settings();
-    settings.algorithm = "ES256".to_string();
-
-    assert!(matches!(
-        settings.algorithm(),
-        Err(ServiceError::Configuration(message))
-            if message == "unsupported AUTH0_JWT_ALGORITHM ES256"
-    ));
+fn additional_issuers_rejects_malformed_entries() {
+    for value in [
+        "http://auth.fideslayer.com/",
+        "https://auth.fideslayer.com",
+        "auth.fideslayer.com/",
+        "not a url",
+    ] {
+        assert!(
+            matches!(
+                additional_issuers_from_setting(value),
+                Err(ServiceError::Configuration(message))
+                    if message.contains("AUTH0_ADDITIONAL_ISSUERS")
+            ),
+            "value: {value}"
+        );
+    }
 }

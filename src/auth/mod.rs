@@ -27,6 +27,10 @@ mod email_tests;
 mod tests;
 
 #[cfg(test)]
+#[path = "issuer_tests.rs"]
+mod issuer_tests;
+
+#[cfg(test)]
 #[path = "service_key_tests.rs"]
 mod service_key_tests;
 
