@@ -19,6 +19,10 @@ mod account_status_tests;
 mod clearance_tests;
 
 #[cfg(test)]
+#[path = "email_tests.rs"]
+mod email_tests;
+
+#[cfg(test)]
 #[path = "mod_tests.rs"]
 mod tests;
 
