@@ -42,7 +42,7 @@ service. The complete runtime contract is defined in `.env.example`:
 Run the service locally:
 
 ```sh
-cargo run
+cargo run --locked --bin fideslayer-auth-service
 ```
 
 The default local address is `http://127.0.0.1:8788` when `AUTH_SERVICE_BIND_ADDR` is set accordingly.
