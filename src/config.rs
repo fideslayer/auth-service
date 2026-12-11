@@ -5,14 +5,15 @@ use reqwest::Url;
 
 use crate::error::ServiceError;
 
+mod audiences;
 #[path = "config/env.rs"]
 mod env;
 #[path = "config/github_oidc.rs"]
 mod github_oidc;
-
 pub use github_oidc::GithubOidcSettings;
 
-use env::{audiences_from_env, duration_from_env, env_first, env_or, require_env, require_setting};
+use audiences::audiences_from_env;
+use env::{duration_from_env, env_first, env_or, require_env, require_setting};
 
 #[derive(Debug, Clone)]
 pub struct Settings {
