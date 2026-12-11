@@ -44,7 +44,7 @@ pub(crate) fn request_span<B>(request: &Request<B>) -> Span {
         method = %request.method(),
         uri = %request.uri(),
         version = ?request.version(),
-        http.route = request.extensions().get::<MatchedPath>().map(MatchedPath::as_str),
+        http.route = request.extensions().get::<MatchedPath>().map_or("unmatched", MatchedPath::as_str),
         http.response.status_code = Empty,
         otel.status_code = Empty,
     );

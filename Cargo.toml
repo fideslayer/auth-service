@@ -43,10 +43,10 @@ opentelemetry-otlp = { version = "0.32", default-features = false, features = ["
 opentelemetry_sdk = { version = "0.32", features = ["rt-tokio", "logs"] }
 opentelemetry-appender-tracing = "0.32"
 tracing-opentelemetry = "0.33"
-tower = { version = "0.5", features = ["util"] }
 utoipa = { version = "6", features = ["axum_extras", "jiff_0_2"] }
 utoipa-swagger-ui = { version = "10", features = ["axum"] }
 uuid = { version = "1", features = ["serde", "v4"] }
 
 [dev-dependencies]
 opentelemetry_sdk = { version = "0.32", features = ["testing"] }
+tower = { version = "0.5", features = ["util"] }
