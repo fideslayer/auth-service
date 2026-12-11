@@ -204,6 +204,8 @@ pub enum WorkspaceAction {
     ManageAccess,
     #[serde(rename = "delete")]
     Delete,
+    #[serde(rename = "approve")]
+    Approve,
 }
 impl WorkspaceAction {
     pub fn as_str(&self) -> &'static str {
@@ -215,6 +217,7 @@ impl WorkspaceAction {
             Self::Run => "run",
             Self::ManageAccess => "manage_access",
             Self::Delete => "delete",
+            Self::Approve => "approve",
         }
     }
 }
