@@ -22,14 +22,21 @@ async fn health_endpoint_returns_public_contract() {
 }
 
 #[tokio::test]
-async fn health_head_returns_headers_without_body() {
+async fn health_head_returns_json_content_type_without_body() {
     let response = app()
         .oneshot(Request::head("/health").body(Body::empty()).unwrap())
         .await
         .unwrap();
 
     assert_eq!(response.status(), StatusCode::OK);
-    assert_eq!(response.headers()[CONTENT_TYPE], "application/json");
+    assert_eq!(
+        response
+            .headers()
+            .get(CONTENT_TYPE)
+            .and_then(|value| value.to_str().ok()),
+        Some("application/json"),
+        "HEAD /health must send a Content-Type of application/json"
+    );
     let body = to_bytes(response.into_body(), usize::MAX).await.unwrap();
     assert!(body.is_empty());
 }
