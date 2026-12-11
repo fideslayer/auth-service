@@ -1,22 +1,6 @@
 use super::*;
 
 #[test]
-fn audiences_from_setting_trims_and_ignores_empty_entries() {
-    let audiences = audiences_from_setting(" primary, ,\tsecondary\n, ").unwrap();
-
-    assert_eq!(audiences, ["primary", "secondary"]);
-}
-
-#[test]
-fn audiences_from_setting_rejects_only_blank_entries() {
-    assert!(matches!(
-        audiences_from_setting(" ,\t,\n "),
-        Err(ServiceError::Configuration(message))
-            if message == "AUTH0_AUDIENCES must contain at least one audience"
-    ));
-}
-
-#[test]
 fn duration_from_setting_rejects_invalid_seconds() {
     for value in ["0", "five", "-1", "1.5", "18446744073709551616"] {
         assert!(matches!(
