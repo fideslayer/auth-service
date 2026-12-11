@@ -18,7 +18,7 @@ pub(super) struct GrantRow {
 }
 
 /// Reads a membership's mode and its person grant rows in one transaction.
-/// A missing membership is None, which the caller denies. It is never DefaultFull.
+/// A missing membership is None, which the caller denies. It is never `DefaultFull`.
 pub(super) async fn get_member_access(
     pool: &PgPool,
     workspace: &str,

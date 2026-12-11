@@ -38,7 +38,7 @@ impl WorkspaceAction {
 }
 
 /// Decides a legacy workspace action for a member. A missing membership is denied
-/// by the caller. Owners always keep ManageAccess, on the Access resource. With a
+/// by the caller. Owners always keep `ManageAccess`, on the Access resource. With a
 /// resource, each mapped action must hold on its type, System and environment.
 /// Without one, only rows covering every System and environment count.
 pub(crate) fn workspace_action_allowed(
