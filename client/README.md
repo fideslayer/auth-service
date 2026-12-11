@@ -15,18 +15,34 @@ Configure the private API with both required credentials. `authenticated_client`
 adds the caller bearer token and internal service key on every request:
 
 ```rust
-use fideslayer_auth_service_client::{authenticated_client, generated::AuthorizationRequest};
+use fideslayer_auth_service_client::{
+    authenticated_client,
+    generated::{AuthorizationRequest, ResourceAttributes, WorkspaceAction},
+};
 
-let client = authenticated_client(
-    std::env::var("AUTH_SERVICE_URL")?,
-    user_access_token,
-    std::env::var("AUTH_SERVICE_API_KEY")?,
-);
-let decision = client.authorize(AuthorizationRequest {
-    action: "system.read".into(),
-    resource,
-    context: None,
-}).await?;
+async fn authorize(user_access_token: &str) -> Result<(), Box<dyn std::error::Error>> {
+    let client = authenticated_client(
+        std::env::var("AUTH_SERVICE_URL")?,
+        user_access_token,
+        std::env::var("AUTH_SERVICE_API_KEY")?,
+    );
+    let resource = ResourceAttributes {
+        classification: None,
+        environment: None,
+        resource_id: "document-1".into(),
+        resource_type: "document".into(),
+        system_id: None,
+        workspace_id: "workspace-1".into(),
+    };
+    let _decision = client
+        .authorize(AuthorizationRequest {
+            action: WorkspaceAction::Read,
+            resource,
+            context: None,
+        })
+        .await?;
+    Ok(())
+}
 ```
 
 The generated `HttpClient` exposes all OpenAPI operations and models under
