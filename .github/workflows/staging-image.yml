@@ -55,21 +55,14 @@ jobs:
 
       - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4
 
-      - name: Log in to GitHub Container Registry
-        run: echo "$GH_TOKEN" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
-        env:
-          GH_TOKEN: ${{ github.token }}
-
       - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7
         id: build
         with:
           context: .
           push: true
-          # The production image workflow copies this exact image from GHCR by digest.
           tags: |
             ${{ env.REGISTRY }}/${{ env.IMAGE }}:develop
             ${{ env.REGISTRY }}/${{ env.IMAGE }}:${{ github.sha }}
-            ghcr.io/fideslayer/${{ env.IMAGE }}-staging:${{ github.sha }}
 
       # The production image workflow trusts this record, not the GHCR tag:
       # only a develop push of this workflow writes it, and it holds the
@@ -85,6 +78,21 @@ jobs:
           path: staging-digest.txt
           retention-days: 90
           overwrite: true
+
+      # Production copies from GHCR by digest. This copy is separate from the
+      # push above, so a GHCR failure cannot fail the staging push. A missing
+      # GHCR image makes the production copy fail, and that run records it.
+      - name: Log in to GitHub Container Registry
+        continue-on-error: true
+        run: echo "$GH_TOKEN" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+        env:
+          GH_TOKEN: ${{ github.token }}
+
+      - name: Copy the staging image to GitHub Container Registry
+        continue-on-error: true
+        env:
+          DIGEST: ${{ steps.build.outputs.digest }}
+        run: docker buildx imagetools create --tag "ghcr.io/fideslayer/$IMAGE-staging:$GITHUB_SHA" "$REGISTRY/$IMAGE@$DIGEST"
 
       # Each push makes about 3 versions (index, image, attestation), so 90
       # versions keep the images of about the last 30 develop commits.
