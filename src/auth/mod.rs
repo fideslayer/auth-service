@@ -27,6 +27,10 @@ mod email_tests;
 mod mfa_verified_tests;
 
 #[cfg(test)]
+#[path = "department_plan_tests.rs"]
+mod department_plan_tests;
+
+#[cfg(test)]
 #[path = "mod_tests.rs"]
 mod tests;
 
