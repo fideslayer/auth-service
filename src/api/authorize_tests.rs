@@ -62,7 +62,7 @@ async fn authorize_endpoint_returns_allow_decision_for_valid_subject_and_resourc
     assert_eq!(response.status(), StatusCode::OK);
     assert_eq!(
         response_body(response).await,
-        json!({"allow": true, "policy_id": "fideslayer.abac.v1", "reason_code": "policy_allowed"})
+        json!({"allow": true, "policy_id": "fideslayer.abac.v1", "reason_code": "policy_allowed", "user_id": "auth0|integration"})
     );
 }
 
