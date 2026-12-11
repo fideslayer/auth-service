@@ -31,29 +31,6 @@ pub(super) fn require_env(key: &str) -> Result<String, ServiceError> {
     Ok(value)
 }
 
-pub(super) fn audiences_from_env() -> Result<Vec<String>, ServiceError> {
-    let configured = match std::env::var("AUTH0_AUDIENCES") {
-        Ok(value) if !value.trim().is_empty() => value,
-        _ => require_env("AUTH0_AUDIENCE")?,
-    };
-    audiences_from_setting(&configured)
-}
-
-fn audiences_from_setting(configured: &str) -> Result<Vec<String>, ServiceError> {
-    let audiences = configured
-        .split(',')
-        .map(str::trim)
-        .filter(|audience| !audience.is_empty())
-        .map(str::to_owned)
-        .collect::<Vec<_>>();
-    if audiences.is_empty() {
-        return Err(ServiceError::Configuration(
-            "AUTH0_AUDIENCES must contain at least one audience".to_string(),
-        ));
-    }
-    Ok(audiences)
-}
-
 pub(super) fn require_setting(key: &str, value: &str) -> Result<(), ServiceError> {
     if value.trim().is_empty() {
         return Err(ServiceError::Configuration(format!("{key} is required")));
