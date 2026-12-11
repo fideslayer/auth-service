@@ -868,11 +868,36 @@
           "allow": {
             "type": "boolean"
           },
+          "client_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The verified token's Auth0 `azp` client id, when it has safe characters."
+          },
+          "credential_type": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/CredentialType",
+                "description": "Session for the web app client; api_token for client-credentials tokens. Absent when unknown."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "policy_id": {
             "type": "string"
           },
           "reason_code": {
             "type": "string"
+          },
+          "user_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The verified principal's internal user id, the same value /v1/verify returns as `user_id`."
           }
         }
       },
