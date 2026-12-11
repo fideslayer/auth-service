@@ -1,6 +1,7 @@
 use axum::http::HeaderMap;
 
 use super::bearer_token;
+use super::JwtClaims;
 use crate::auth::{
     client_identity::{credential_type, safe_client_id},
     CredentialType,
@@ -47,6 +48,21 @@ fn credential_type_splits_web_session_from_machine_and_other_clients() {
     assert_eq!(credential_type(None, Some("other-app"), web), None);
     assert_eq!(credential_type(None, None, web), None);
     assert_eq!(credential_type(None, Some("web-app"), None), None);
+}
+
+#[test]
+fn jwt_claims_ignore_a_non_string_azp_or_gty() {
+    let claims: JwtClaims =
+        serde_json::from_str(r#"{"sub":"user-1","azp":["not-a-string"],"gty":42}"#)
+            .expect("claims with non-string azp/gty still decode");
+    assert_eq!(claims.azp, None);
+    assert_eq!(claims.gty, None);
+
+    let claims: JwtClaims =
+        serde_json::from_str(r#"{"sub":"user-1","azp":"client-1","gty":"client-credentials"}"#)
+            .expect("string claims decode");
+    assert_eq!(claims.azp.as_deref(), Some("client-1"));
+    assert_eq!(claims.gty.as_deref(), Some("client-credentials"));
 }
 
 #[test]

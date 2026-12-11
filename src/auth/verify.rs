@@ -38,8 +38,25 @@ struct JwtClaims {
     account_status: AccountStatus,
     #[serde(default, rename = "https://fideslayer.com/mfa_verified")]
     mfa_verified: bool,
+    #[serde(default, deserialize_with = "lenient_claim_string")]
     azp: Option<String>,
+    #[serde(default, deserialize_with = "lenient_claim_string")]
     gty: Option<String>,
+}
+
+/// A non-string azp or gty claim becomes absent, so the token still decodes.
+fn lenient_claim_string<'de, D>(deserializer: D) -> Result<Option<String>, D::Error>
+where
+    D: serde::Deserializer<'de>,
+{
+    match serde_json::Value::deserialize(deserializer)? {
+        serde_json::Value::String(value) => Ok(Some(value)),
+        serde_json::Value::Null => Ok(None),
+        other => {
+            tracing::warn!(claim_type = ?other, "non-string azp/gty claim ignored");
+            Ok(None)
+        }
+    }
 }
 
 /// A malformed roles claim becomes empty, so the token still decodes.
