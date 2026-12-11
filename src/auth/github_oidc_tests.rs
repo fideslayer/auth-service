@@ -10,7 +10,7 @@ use crate::{
 
 pub(crate) const ISSUER: &str = "https://token.actions.githubusercontent.com";
 pub(crate) const AUDIENCE: &str = "https://registry.fideslayer.com";
-const KID: &str = "github-oidc-test-key";
+pub(super) const KID: &str = "github-oidc-test-key";
 const PRIVATE_KEY_PEM: &[u8] = include_bytes!("github_oidc_test_key.pem");
 const MODULUS: &str = "v0MGGTguxui_aYT6dohuXb6wTbXbvx_pW_Ihxg0xmlMT1BrOD45Bc2BSplzVy19RoLnw9mCu72HHXa9WUj6e6QKgI8-Pc6gimjV3_7FXfKBUVeSJDpXO-6N5sdsoviyKYDxFGjRogllX582g23AG13Qp0TZsk_vyI8qDiAkl-y8dhFSy02ZGbSkH9AIyQRszuzTCdI15qa1olhs-6vsGzx6eEfiBwBkVNuPtvxHy88Mb_bgHJH9F0r0DjpPg-hW-aEd8w9GzmHOFZ8gEcZp9r2JwCnXKlVT1czprsoqIcmEFSTG3i7ZgzN0aSborLS2O_xOE-2n8B39IBzxiV5JukQ";
 
@@ -65,11 +65,15 @@ pub(crate) fn claims() -> Value {
 pub(crate) fn sign(claims: &Value) -> String {
     let mut header = Header::new(Algorithm::RS256);
     header.kid = Some(KID.to_string());
-    let key = EncodingKey::from_rsa_pem(PRIVATE_KEY_PEM).expect("test key");
-    encode(&header, claims, &key).expect("test jwt")
+    sign_with(&header, claims)
 }
 
-async fn verify(token: &str) -> Result<super::GithubActionsClaims, ServiceError> {
+pub(super) fn sign_with(header: &Header, claims: &Value) -> String {
+    let key = EncodingKey::from_rsa_pem(PRIVATE_KEY_PEM).expect("test key");
+    encode(header, claims, &key).expect("test jwt")
+}
+
+pub(super) async fn verify(token: &str) -> Result<super::GithubActionsClaims, ServiceError> {
     let mut headers = HeaderMap::new();
     headers.insert("authorization", format!("Bearer {token}").parse().unwrap());
     verify_github_actions_token(
@@ -81,7 +85,7 @@ async fn verify(token: &str) -> Result<super::GithubActionsClaims, ServiceError>
     .await
 }
 
-async fn assert_rejected(change: impl FnOnce(&mut Value)) {
+pub(super) async fn assert_rejected(change: impl FnOnce(&mut Value)) {
     let mut claims = claims();
     change(&mut claims);
     let result = verify(&sign(&claims)).await;

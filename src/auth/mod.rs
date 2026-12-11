@@ -55,3 +55,7 @@ mod workspace_ids_tests;
 #[cfg(test)]
 #[path = "github_oidc_tests.rs"]
 pub(crate) mod github_oidc_tests;
+
+#[cfg(test)]
+#[path = "github_oidc_rejection_tests.rs"]
+mod github_oidc_rejection_tests;
