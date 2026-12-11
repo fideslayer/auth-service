@@ -19,6 +19,7 @@ pub(crate) enum WorkspaceAction {
     Run,
     ManageAccess,
     Delete,
+    Approve,
 }
 
 impl WorkspaceAction {
@@ -31,6 +32,7 @@ impl WorkspaceAction {
             Self::Run => "run",
             Self::ManageAccess => "manage_access",
             Self::Delete => "delete",
+            Self::Approve => "approve",
         }
     }
 }
@@ -107,3 +109,7 @@ mod narrow_tests;
 #[cfg(test)]
 #[path = "workspace_action_access_tests.rs"]
 mod access_tests;
+
+#[cfg(test)]
+#[path = "workspace_action_approve_tests.rs"]
+mod approve_tests;
