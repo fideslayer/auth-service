@@ -28,6 +28,7 @@ fn settings() -> Settings {
         github_oidc: crate::config::GithubOidcSettings::default(),
         jwks_cache_ttl: StdDuration::from_secs(300),
         jwks_request_timeout: StdDuration::from_secs(5),
+        additional_issuers: Vec::new(),
     }
 }
 
