@@ -11,6 +11,26 @@ cargo fmt --all -- --check
 printf '%s\n' '→ linecheck .'
 linecheck .
 
+printf '%s\n' '→ changeset check (source changes relative to develop require a .changeset/*.md file)'
+while read -r local_ref local_sha remote_ref remote_sha; do
+  case "$local_ref" in refs/heads/*) ;; *) continue ;; esac
+  case "$remote_ref" in refs/heads/*) ;; *) continue ;; esac
+  branch=${local_ref#refs/heads/}
+  base=origin/develop
+  if ! git rev-parse --verify --quiet "$base" >/dev/null 2>&1; then
+    continue
+  fi
+  merge_base=$(git merge-base "$base" "$local_sha")
+  changed=$(git diff --name-only "$merge_base" "$local_sha" -- . ':(exclude).changeset' ':(exclude).github' || true)
+  [ -n "$changed" ] || continue
+  changesets=$(git diff --name-only "$merge_base" "$local_sha" -- .changeset | grep -E '\.md$' | grep -v '^\.changeset/README\.md$' || true)
+  if [ -z "$changesets" ]; then
+    printf '%s\n' "The push of '$branch' changes source files relative to develop without adding a changeset." >&2
+    printf '%s\n' 'Add one with `npx changeset add` (or `npx changeset add --empty` if the change needs no release note).' >&2
+    exit 1
+  fi
+done
+
 printf '%s\n' '→ cargo nextest run --locked'
 cargo nextest run --locked
 
