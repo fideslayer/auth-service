@@ -10,7 +10,6 @@ mod audiences;
 mod env;
 #[path = "config/github_oidc.rs"]
 mod github_oidc;
-
 pub use github_oidc::GithubOidcSettings;
 
 use audiences::audiences_from_env;
