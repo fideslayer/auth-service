@@ -2,6 +2,7 @@ mod account_status;
 mod github_oidc;
 mod jwks;
 mod principal;
+mod profile_claims;
 mod verify;
 
 pub use account_status::AccountStatus;

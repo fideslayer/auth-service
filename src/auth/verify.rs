@@ -7,6 +7,7 @@ use subtle::ConstantTimeEq;
 
 use super::{
     jwks::{auth0_source, decoding_key_for_kid},
+    profile_claims::non_empty,
     AccountStatus, AuthenticatedPrincipal, Clearance, JwksCache,
 };
 use crate::{config::Settings, error::ServiceError};
@@ -126,11 +127,6 @@ pub async fn verify_bearer(
         name: non_empty(data.claims.name),
         client_name: non_empty(data.claims.client_name),
     })
-}
-
-/// Treats an empty or blank profile claim as absent.
-fn non_empty(value: Option<String>) -> Option<String> {
-    value.filter(|text| !text.trim().is_empty())
 }
 
 pub(super) fn bearer_token(headers: &HeaderMap) -> Result<&str, ServiceError> {
