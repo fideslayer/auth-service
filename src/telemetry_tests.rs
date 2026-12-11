@@ -1,5 +1,7 @@
 use axum::{body::Body, http::Request, http::StatusCode, routing::get, Router};
-use opentelemetry::{global, trace::Status, trace::TracerProvider as _, Value};
+use opentelemetry::{
+    global, trace::noop::NoopTextMapPropagator, trace::Status, trace::TracerProvider as _, Value,
+};
 use opentelemetry_sdk::propagation::TraceContextPropagator;
 use opentelemetry_sdk::trace::{InMemorySpanExporter, SdkTracerProvider, SpanData};
 use tower::ServiceExt;
@@ -60,6 +62,20 @@ async fn success_leaves_request_span_status_unset() {
 }
 
 #[tokio::test]
+async fn client_error_leaves_request_span_status_unset() {
+    let span = exported_request_span(Request::get("/missing").body(Body::empty()).unwrap()).await;
+    assert_eq!(span.status, Status::Unset);
+    assert_eq!(
+        attribute(&span, "http.response.status_code"),
+        Some(Value::I64(404))
+    );
+    assert_eq!(
+        attribute(&span, "http.route"),
+        Some(Value::from("unmatched"))
+    );
+}
+
+#[tokio::test]
 async fn request_span_continues_the_traceparent_trace() {
     global::set_text_map_propagator(TraceContextPropagator::new());
     let trace_id = "4bf92f3577b34da6a3ce929d0e0e4736";
@@ -69,6 +85,8 @@ async fn request_span_continues_the_traceparent_trace() {
         .body(Body::empty())
         .unwrap();
     let span = exported_request_span(request).await;
+    // Reset the process-wide propagator so other tests see the default no-op.
+    global::set_text_map_propagator(NoopTextMapPropagator::new());
     assert_eq!(span.span_context.trace_id().to_string(), trace_id);
     assert_eq!(span.parent_span_id.to_string(), parent_span_id);
 }

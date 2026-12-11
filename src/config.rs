@@ -1,6 +1,7 @@
 use std::time::Duration;
 
 use jsonwebtoken::Algorithm;
+use reqwest::Url;
 
 use crate::error::ServiceError;
 
@@ -18,6 +19,7 @@ pub struct Settings {
     pub bind_addr: String,
     pub database_url: String,
     pub issuer: String,
+    pub additional_issuers: Vec<String>,
     pub audiences: Vec<String>,
     pub jwks_url: String,
     pub jwks_json: Option<String>,
@@ -33,12 +35,30 @@ pub struct Settings {
     pub github_oidc: GithubOidcSettings,
 }
 
+fn additional_issuers_from_setting(configured: &str) -> Result<Vec<String>, ServiceError> {
+    configured
+        .split(',')
+        .map(str::trim)
+        .filter(|issuer| !issuer.is_empty())
+        .map(|issuer| match Url::parse(issuer) {
+            Ok(url) if url.scheme() == "https" && issuer.ends_with('/') => Ok(issuer.to_owned()),
+            _ => Err(ServiceError::Configuration(format!(
+                "AUTH0_ADDITIONAL_ISSUERS entry {issuer} must be an https URL ending in /"
+            ))),
+        })
+        .collect()
+}
+
 impl Settings {
     pub fn from_env() -> Result<Self, ServiceError> {
         let settings = Self {
             bind_addr: env_or("AUTH_SERVICE_BIND_ADDR", "0.0.0.0:8788"),
             database_url: require_env("AUTH_SERVICE_DATABASE_URL")?,
             issuer: require_env("AUTH0_ISSUER")?,
+            additional_issuers: additional_issuers_from_setting(&env_or(
+                "AUTH0_ADDITIONAL_ISSUERS",
+                "",
+            ))?,
             audiences: audiences_from_env()?,
             jwks_url: env_or("AUTH0_JWKS_URL", ""),
             jwks_json: env_first(&["AUTH0_JWKS_JSON"]),
@@ -107,6 +127,10 @@ fn optional_web_client_id(value: Option<String>) -> Option<String> {
 #[cfg(test)]
 #[path = "config_tests.rs"]
 mod tests;
+
+#[cfg(test)]
+#[path = "config_tests_more.rs"]
+mod tests_more;
 
 #[cfg(test)]
 mod web_client_id_tests {

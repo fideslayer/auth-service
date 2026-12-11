@@ -20,8 +20,24 @@ mod account_status_tests;
 mod clearance_tests;
 
 #[cfg(test)]
+#[path = "email_tests.rs"]
+mod email_tests;
+
+#[cfg(test)]
+#[path = "mfa_verified_tests.rs"]
+mod mfa_verified_tests;
+
+#[cfg(test)]
+#[path = "department_plan_tests.rs"]
+mod department_plan_tests;
+
+#[cfg(test)]
 #[path = "mod_tests.rs"]
 mod tests;
+
+#[cfg(test)]
+#[path = "issuer_tests.rs"]
+mod issuer_tests;
 
 #[cfg(test)]
 #[path = "service_key_tests.rs"]

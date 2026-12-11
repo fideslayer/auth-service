@@ -45,6 +45,17 @@ jobs:
     # Covers a queued wait for the production deploy.
     timeout-minutes: 90
     steps:
+      # This job runs on a shared, persistent runner: keep the Docker and
+      # gcloud credentials of this run in a private folder, not in $HOME.
+      - name: Isolate the credentials of this run
+        run: |
+          creds="$RUNNER_TEMP/creds-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          (umask 077 && mkdir -p "$creds/docker" "$creds/gcloud")
+          {
+            echo "DOCKER_CONFIG=$creds/docker"
+            echo "CLOUDSDK_CONFIG=$creds/gcloud"
+          } >> "$GITHUB_ENV"
+
       # The trusted digest comes from the staging-image run of a develop
       # commit with main's exact tree, on a develop push: GitHub sets the
       # run's branch, event and workflow path, and only that run can hold its
@@ -114,6 +125,19 @@ jobs:
             echo "::error::Production digest $dst differs from staging digest $DIGEST"
             exit 1
           fi
+
+      # The promotion program waits for this status. A failed copy must not leave it pending.
+      - name: Record a failed production copy
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/statuses/$GITHUB_SHA" \
+            -f state=failure \
+            -f context=production-image \
+            -f "description=Copy to the production registry failed" \
+            -f "target_url=$RUN_URL" >/dev/null
 
       # A re-run of an old run must not move `main` back: production would roll back.
       - name: Check this commit is still main's head
@@ -203,3 +227,9 @@ jobs:
             -f context=production-image \
             -f "description=$DIGEST" \
             -f "target_url=$RUN_URL" >/dev/null
+
+      # Keep $DOCKER_CONFIG/buildx: the setup-buildx post step needs it to
+      # remove the builder container.
+      - name: Remove the credentials of this run
+        if: always()
+        run: rm -rf "$DOCKER_CONFIG/config.json" "$CLOUDSDK_CONFIG"

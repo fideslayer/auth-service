@@ -1245,7 +1245,8 @@
           "write",
           "run",
           "manage_access",
-          "delete"
+          "delete",
+          "approve"
         ]
       },
       "WorkspaceActionDecision": {
