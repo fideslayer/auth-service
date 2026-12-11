@@ -54,7 +54,7 @@ fn unknown_action_resource_or_scope_fails_the_row() {
         staging.clone()
     ))
     .is_err());
-    assert!(grant_from_row(row("view", "runs", serde_json::json!([1]), staging.clone())).is_err());
+    assert!(grant_from_row(row("view", "runs", serde_json::json!([1]), staging)).is_err());
     assert!(grant_from_row(row(
         "view",
         "runs",
