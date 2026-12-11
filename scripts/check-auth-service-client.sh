@@ -29,3 +29,9 @@ if ! diff --recursive --brief "${output_dir}" "${temporary_output_dir}"; then
   printf '%s\n' 'Generated Auth Service client is stale. Run ./scripts/generate-auth-service-client.sh.' >&2
   exit 1
 fi
+# client/Cargo.toml copies the generated dependencies by hand; the two lists must match.
+dependency_table() { awk '/^\[dependencies\]$/ { on = 1; next } /^\[/ { on = 0 } on && NF && !/^#/' "$1"; }
+if ! diff <(dependency_table "${repository_root}/client/Cargo.toml") <(dependency_table "${output_dir}/REQUIRED_DEPS.toml") >/dev/null; then
+  printf '%s\n' 'client/Cargo.toml [dependencies] differs from client/src/generated/REQUIRED_DEPS.toml.' >&2
+  exit 1
+fi
