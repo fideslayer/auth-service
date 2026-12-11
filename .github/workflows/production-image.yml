@@ -126,6 +126,19 @@ jobs:
             exit 1
           fi
 
+      # The promotion program waits for this status. A failed copy must not leave it pending.
+      - name: Record a failed production copy
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/statuses/$GITHUB_SHA" \
+            -f state=failure \
+            -f context=production-image \
+            -f "description=Copy to the production registry failed" \
+            -f "target_url=$RUN_URL" >/dev/null
+
       # A re-run of an old run must not move `main` back: production would roll back.
       - name: Check this commit is still main's head
         id: head
