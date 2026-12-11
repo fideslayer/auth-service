@@ -1,4 +1,6 @@
 mod account_status;
+mod claim_parsing;
+mod client_identity;
 mod github_oidc;
 mod jwks;
 mod principal;
@@ -7,7 +9,7 @@ mod verify;
 pub use account_status::AccountStatus;
 pub use github_oidc::{verify_github_actions_token, GithubActionsClaims};
 pub(crate) use jwks::JwksCache;
-pub use principal::{AuthenticatedPrincipal, Clearance};
+pub use principal::{AuthenticatedPrincipal, Clearance, CredentialType};
 pub use verify::{require_service_key, verify_bearer};
 
 #[cfg(test)]
