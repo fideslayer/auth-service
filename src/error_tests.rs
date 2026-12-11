@@ -3,10 +3,12 @@ use axum::{body::to_bytes, response::IntoResponse};
 use super::error::ServiceError;
 
 async fn error_response(error: ServiceError) -> (axum::http::StatusCode, serde_json::Value) {
+    let label = format!("{error:?}");
     let response = error.into_response();
     assert_eq!(
         response.headers().get(axum::http::header::CONTENT_TYPE),
-        Some(&axum::http::HeaderValue::from_static("application/json"))
+        Some(&axum::http::HeaderValue::from_static("application/json")),
+        "error case {label} must send a JSON content type"
     );
     let status = response.status();
     let body = to_bytes(response.into_body(), usize::MAX).await.unwrap();
