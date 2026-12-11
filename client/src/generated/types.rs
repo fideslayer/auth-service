@@ -318,9 +318,14 @@ pub struct AuthenticatedPrincipal {
     pub can_request_write: bool,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub clearance: Option<Clearance>,
+    ///The verified token's Auth0 `azp` client id, when it has safe characters.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub client_id: Option<String>,
     ///The OAuth client's name from the Auth0 access token, when Auth0 sends one.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub client_name: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub credential_type: Option<CredentialType>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub department: Option<String>,
     ///Effective Custom Agent capabilities derived from the requested profile and verified scopes.
@@ -349,6 +354,33 @@ pub struct AuthenticatedPrincipalWorkspaceRoles {
     /// `additionalProperties` value schema.
     #[serde(flatten)]
     pub additional_properties: std::collections::BTreeMap<String, String>,
+}
+///How the verified bearer token was issued. Additive: absent when unknown.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize, Default)]
+pub enum CredentialType {
+    #[default]
+    #[serde(rename = "session")]
+    Session,
+    #[serde(rename = "api_token")]
+    ApiToken,
+}
+impl CredentialType {
+    pub fn as_str(&self) -> &'static str {
+        match self {
+            Self::Session => "session",
+            Self::ApiToken => "api_token",
+        }
+    }
+}
+impl ::std::fmt::Display for CredentialType {
+    fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+        f.write_str(self.as_str())
+    }
+}
+impl AsRef<str> for CredentialType {
+    fn as_ref(&self) -> &str {
+        self.as_str()
+    }
 }
 ///The closed hierarchy of data clearances recognized by Auth Service.
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize, Default)]

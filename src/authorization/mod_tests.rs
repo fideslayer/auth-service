@@ -21,6 +21,8 @@ fn subject() -> AuthenticatedPrincipal {
         mfa_verified: true,
         name: None,
         client_name: None,
+        client_id: None,
+        credential_type: None,
     }
 }
 

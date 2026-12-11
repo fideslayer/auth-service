@@ -1,4 +1,5 @@
-use super::env::{env_first, env_or};
+use super::env::{env_first, env_or, env_or_non_blank};
+use crate::error::ServiceError;
 
 const DEFAULT_ISSUER: &str = "https://token.actions.githubusercontent.com";
 const DEFAULT_AUDIENCE: &str = "https://registry.fideslayer.com";
@@ -24,17 +25,17 @@ impl Default for GithubOidcSettings {
 }
 
 impl GithubOidcSettings {
-    pub(super) fn from_env() -> Self {
+    pub(super) fn from_env() -> Result<Self, ServiceError> {
         let defaults = Self::default();
-        let issuer = env_or("GITHUB_OIDC_ISSUER", &defaults.issuer);
-        Self {
+        let issuer = env_or_non_blank("GITHUB_OIDC_ISSUER", &defaults.issuer)?;
+        Ok(Self {
             jwks_url: env_or(
                 "GITHUB_OIDC_JWKS_URL",
                 &format!("{issuer}/.well-known/jwks"),
             ),
             issuer,
-            audience: env_or("GITHUB_OIDC_AUDIENCE", &defaults.audience),
+            audience: env_or_non_blank("GITHUB_OIDC_AUDIENCE", &defaults.audience)?,
             jwks_json: env_first(&["GITHUB_OIDC_JWKS_JSON"]),
-        }
+        })
     }
 }

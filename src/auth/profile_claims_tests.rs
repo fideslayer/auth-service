@@ -64,3 +64,34 @@ async fn verified_token_projects_profile_names_and_drops_blank_ones() {
     assert_eq!(principal.name.as_deref(), Some("Dana K."));
     assert_eq!(principal.client_name, None);
 }
+
+#[tokio::test]
+async fn non_string_profile_claims_still_verify_as_absent() {
+    let mut header = Header::new(Algorithm::HS256);
+    header.kid = Some(KID.to_string());
+    let token = encode(
+        &header,
+        &json!({
+            "sub": "auth0|ofek",
+            "aud": AUDIENCE,
+            "iss": ISSUER,
+            "exp": jiff::Timestamp::now().as_second() + 300,
+            "https://fideslayer.com/name": 42,
+            "https://fideslayer.com/client_name": ["not", "a", "name"]
+        }),
+        &EncodingKey::from_secret(SECRET),
+    )
+    .expect("test jwt");
+    let mut headers = HeaderMap::new();
+    headers.insert("authorization", format!("Bearer {token}").parse().unwrap());
+    let principal = verify_bearer(
+        &headers,
+        &reqwest::Client::new(),
+        &settings(),
+        &JwksCache::default(),
+    )
+    .await
+    .expect("verified token");
+    assert_eq!(principal.name, None);
+    assert_eq!(principal.client_name, None);
+}

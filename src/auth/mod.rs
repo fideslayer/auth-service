@@ -1,15 +1,19 @@
 mod account_status;
+mod claim_parsing;
+mod client_identity;
 mod github_oidc;
 mod jwks;
 mod principal;
 mod profile_claims;
+mod service_key;
 mod verify;
 
 pub use account_status::AccountStatus;
 pub use github_oidc::{verify_github_actions_token, GithubActionsClaims};
 pub(crate) use jwks::JwksCache;
-pub use principal::{AuthenticatedPrincipal, Clearance};
-pub use verify::{require_service_key, verify_bearer};
+pub use principal::{AuthenticatedPrincipal, Clearance, CredentialType};
+pub use service_key::require_service_key;
+pub use verify::verify_bearer;
 
 #[cfg(test)]
 #[path = "account_status_tests.rs"]
@@ -58,3 +62,7 @@ mod workspace_ids_tests;
 #[cfg(test)]
 #[path = "github_oidc_tests.rs"]
 pub(crate) mod github_oidc_tests;
+
+#[cfg(test)]
+#[path = "github_oidc_rejection_tests.rs"]
+mod github_oidc_rejection_tests;
