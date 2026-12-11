@@ -71,7 +71,7 @@ impl Settings {
             web_client_id: optional_web_client_id(env_first(&["AUTH0_WEB_CLIENT_ID"])),
             jwks_cache_ttl: duration_from_env("AUTH0_JWKS_CACHE_TTL_SECONDS", 300)?,
             jwks_request_timeout: duration_from_env("AUTH0_JWKS_REQUEST_TIMEOUT_SECONDS", 5)?,
-            github_oidc: GithubOidcSettings::from_env(),
+            github_oidc: GithubOidcSettings::from_env()?,
         };
         settings.validate_for_startup()?;
         Ok(settings)

@@ -6,6 +6,25 @@ pub(super) fn env_or(key: &str, fallback: &str) -> String {
     std::env::var(key).unwrap_or_else(|_| fallback.to_string())
 }
 
+/// Unset uses the fallback. Set but blank is an error, never an empty value.
+pub(super) fn env_or_non_blank(key: &str, fallback: &str) -> Result<String, ServiceError> {
+    non_blank_setting(key, std::env::var(key).ok(), fallback)
+}
+
+fn non_blank_setting(
+    key: &str,
+    value: Option<String>,
+    fallback: &str,
+) -> Result<String, ServiceError> {
+    match value {
+        None => Ok(fallback.to_string()),
+        Some(value) if value.trim().is_empty() => Err(ServiceError::Configuration(format!(
+            "{key} must not be blank when set"
+        ))),
+        Some(value) => Ok(value),
+    }
+}
+
 pub(super) fn require_env(key: &str) -> Result<String, ServiceError> {
     let value = env_or(key, "");
     require_setting(key, &value)?;
