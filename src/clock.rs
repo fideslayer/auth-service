@@ -27,7 +27,10 @@ fn format_rfc3339(ts: Timestamp) -> String {
 /// Formats like chrono's `to_rfc3339`: the same fraction digits with a `+00:00` offset.
 pub(crate) fn to_rfc3339(ts: Timestamp) -> String {
     let text = format_rfc3339(ts);
-    format!("{}+00:00", &text[..text.len() - 1])
+    let base = text
+        .strip_suffix('Z')
+        .expect("format_rfc3339 always ends with Z");
+    format!("{base}+00:00")
 }
 
 fn parse<E: Error>(text: &str) -> Result<Timestamp, E> {

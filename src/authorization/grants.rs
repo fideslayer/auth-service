@@ -126,6 +126,7 @@ pub(crate) fn legacy_actions(action: WorkspaceAction) -> &'static [GrantAction] 
             &[GrantAction::Create, GrantAction::Edit, GrantAction::Delete]
         }
         WorkspaceAction::Delete => &[GrantAction::Delete],
+        WorkspaceAction::Approve => &[GrantAction::Approve],
     }
 }
 
