@@ -23,6 +23,10 @@ mod clearance_tests;
 mod email_tests;
 
 #[cfg(test)]
+#[path = "mfa_verified_tests.rs"]
+mod mfa_verified_tests;
+
+#[cfg(test)]
 #[path = "mod_tests.rs"]
 mod tests;
 
