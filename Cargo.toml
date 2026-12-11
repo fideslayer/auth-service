@@ -23,7 +23,7 @@ semicolon_if_nothing_returned = "deny"
 [dependencies]
 async-trait = "0.1"
 axum = "0.8"
-jiff = "0.2"
+jiff = { version = "0.2", default-features = false, features = ["std"] }
 jiff-sqlx = { version = "0.1", features = ["postgres"] }
 jsonwebtoken = "9"
 percent-encoding = "2"
