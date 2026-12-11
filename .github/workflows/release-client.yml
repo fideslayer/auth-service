@@ -11,8 +11,24 @@ jobs:
   publish:
     runs-on: [self-hosted, nixos]
     steps:
-      - uses: actions/checkout@v4
-      - uses: dtolnay/rust-toolchain@stable
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      # The published version must match the tag, so a release names what it ships.
+      - name: Check the tag matches the client version
+        run: |
+          set -euo pipefail
+          version="$(sed -n 's/^version = "\(.*\)"$/\1/p' client/Cargo.toml | head -n 1)"
+          if [ "auth-service-client-v$version" != "$GITHUB_REF_NAME" ]; then
+            echo "::error::Tag $GITHUB_REF_NAME does not match client/Cargo.toml version $version"
+            exit 1
+          fi
+      - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
+        with:
+          toolchain: stable
+          components: clippy, rustfmt
+      - name: Check formatting and lints
+        run: |
+          cargo fmt --manifest-path client/Cargo.toml --all -- --check
+          cargo clippy --manifest-path client/Cargo.toml --all-targets --all-features -- -D warnings
       - name: Verify generated client is current
         run: |
           cargo install openapi-to-rust --version 0.12.1 --locked
