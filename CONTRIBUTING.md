@@ -34,6 +34,7 @@ service. The complete runtime contract is defined in `.env.example`:
 - `AUTH0_MANAGEMENT_CLIENT_ID`
 - `AUTH0_MANAGEMENT_CLIENT_SECRET`
 - `AUTH0_MANAGEMENT_AUDIENCE` (optional)
+- `AUTH0_WEB_CLIENT_ID` (optional; unset or blank means web session tokens get no `credential_type`)
 
 `AUTH0_JWKS_JSON` is a test-only inline-JWKS override. Never use it in production. Keep `.env`, provider credentials, client secrets, and production service keys untracked.
 

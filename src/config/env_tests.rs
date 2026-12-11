@@ -1,6 +1,35 @@
 use super::*;
 
 #[test]
+fn non_blank_setting_uses_fallback_only_when_unset() {
+    let fallback = "https://token.example";
+    assert_eq!(
+        non_blank_setting("GITHUB_OIDC_ISSUER", None, fallback).unwrap(),
+        fallback
+    );
+    assert_eq!(
+        non_blank_setting(
+            "GITHUB_OIDC_ISSUER",
+            Some("https://issuer.example".into()),
+            fallback
+        )
+        .unwrap(),
+        "https://issuer.example"
+    );
+}
+
+#[test]
+fn non_blank_setting_rejects_set_but_blank_value() {
+    for value in ["", " \t\n"] {
+        assert!(matches!(
+            non_blank_setting("GITHUB_OIDC_AUDIENCE", Some(value.into()), "fallback"),
+            Err(ServiceError::Configuration(message))
+                if message == "GITHUB_OIDC_AUDIENCE must not be blank when set"
+        ));
+    }
+}
+
+#[test]
 fn duration_from_setting_rejects_invalid_seconds() {
     for value in ["0", "five", "-1", "1.5", "18446744073709551616"] {
         assert!(matches!(

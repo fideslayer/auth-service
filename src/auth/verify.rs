@@ -5,7 +5,9 @@ use jsonwebtoken::{decode, decode_header, Validation};
 use serde::Deserialize;
 use subtle::ConstantTimeEq;
 
+use super::claim_parsing::{lenient_claim_string, lenient_workspace_roles};
 use super::{
+    client_identity::{credential_type, safe_client_id},
     jwks::{auth0_source, decoding_key_for_kid},
     AccountStatus, AuthenticatedPrincipal, Clearance, JwksCache,
 };
@@ -37,18 +39,10 @@ struct JwtClaims {
     account_status: AccountStatus,
     #[serde(default, rename = "https://fideslayer.com/mfa_verified")]
     mfa_verified: bool,
-}
-
-/// A malformed roles claim becomes empty, so the token still decodes.
-fn lenient_workspace_roles<'de, D>(deserializer: D) -> Result<BTreeMap<String, String>, D::Error>
-where
-    D: serde::Deserializer<'de>,
-{
-    let claim = serde_json::Value::deserialize(deserializer)?;
-    Ok(serde_json::from_value(claim).unwrap_or_else(|_| {
-        tracing::warn!("malformed workspace_roles claim ignored");
-        BTreeMap::new()
-    }))
+    #[serde(default, deserialize_with = "lenient_claim_string")]
+    azp: Option<String>,
+    #[serde(default, deserialize_with = "lenient_claim_string")]
+    gty: Option<String>,
 }
 
 pub fn require_service_key(headers: &HeaderMap, settings: &Settings) -> Result<(), ServiceError> {
@@ -97,7 +91,15 @@ pub async fn verify_bearer(
         tracing::warn!(error = %error, "jwt verification failed");
         ServiceError::Unauthorized
     })?;
+    let client_id = safe_client_id(data.claims.azp.as_deref());
+    let credential_type = credential_type(
+        data.claims.gty.as_deref(),
+        client_id.as_deref(),
+        settings.web_client_id.as_deref(),
+    );
     Ok(AuthenticatedPrincipal {
+        client_id,
+        credential_type,
         user_id: data.claims.sub.clone(),
         auth0_sub: data.claims.sub,
         email: data.claims.email,
