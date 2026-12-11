@@ -94,3 +94,24 @@ fn to_rfc3339_keeps_fraction_positive_before_epoch() {
         "1969-12-31T23:59:58.500+00:00"
     );
 }
+
+#[test]
+fn workspace_json_pins_the_model_timestamp_shape() {
+    let stamp = at(1_700_000_000, 123_000_000);
+    let workspace = crate::workspaces::Workspace {
+        id: "one".into(),
+        name: "Workspace one".into(),
+        created_by: "auth0|owner".into(),
+        archived_at: None,
+        created_at: stamp,
+        updated_at: stamp,
+    };
+    let json = serde_json::to_string(&workspace).expect("serialize workspace");
+    assert_eq!(
+        json,
+        r#"{"id":"one","name":"Workspace one","created_by":"auth0|owner","archived_at":null,"created_at":"2023-11-14T22:13:20.123Z","updated_at":"2023-11-14T22:13:20.123Z"}"#
+    );
+    let parsed: crate::workspaces::Workspace =
+        serde_json::from_str(&json).expect("parse workspace");
+    assert_eq!(parsed.created_at, stamp);
+}
