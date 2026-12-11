@@ -67,7 +67,7 @@ Enable the repository hook once per checkout:
 git config core.hooksPath .githooks
 ```
 
-The pre-push hook runs formatting, source-length checks, a changeset check (source changes relative to `develop` require a `.changeset/*.md` file), locked `cargo nextest` tests, Clippy, and documentation, all with warnings denied. GitHub Actions only builds images; it runs no tests, so the hook is the only gate. Install the test runner with `cargo install --locked cargo-nextest` if needed.
+The pre-push hook runs formatting, source-length checks, a changeset check (source changes relative to `develop` require a `.changeset/*.md` file), locked `cargo nextest` tests, Clippy, and documentation, all with warnings denied. GitHub Actions only builds images; it runs no tests, so the hook is the only gate. Install the test runner with `cargo install --locked cargo-nextest` if needed. Run `npm install` once to get the changesets CLI.
 
 ## Container validation
 
