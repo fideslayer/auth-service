@@ -38,6 +38,17 @@ async fn workspace_roles_rejects_missing_or_wrong_service_key() {
 }
 
 #[tokio::test]
+async fn workspace_roles_checks_the_key_before_parsing_the_body() {
+    let app = app_with_seeded_memberships(&["one"], &[]);
+    let request = Request::post("/v1/workspace-roles")
+        .header("content-type", "application/json")
+        .body(Body::from("not json"))
+        .unwrap();
+    let response = app.oneshot(request).await.unwrap();
+    assert_eq!(response.status(), StatusCode::UNAUTHORIZED);
+}
+
+#[tokio::test]
 async fn workspace_roles_returns_the_role_per_active_membership() {
     let app = app_with_seeded_memberships(
         &["one", "two", "stranger_only"],
