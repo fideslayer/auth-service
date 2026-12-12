@@ -11,7 +11,7 @@ pub(crate) enum GrantResource {
 }
 
 impl GrantResource {
-    /// Parses a request resource_type, singular or plural. Unknown names give None.
+    /// Parses a request `resource_type`, singular or plural. Unknown names give None.
     pub(crate) fn from_resource_type(value: &str) -> Option<Self> {
         match value {
             "run" | "runs" => Some(Self::Runs),
@@ -115,7 +115,7 @@ pub(crate) fn allows(grants: &[Grant], query: &GrantQuery<'_>) -> bool {
 /// The grant actions that a legacy workspace action covers. Every listed action
 /// must be allowed on the request's resource type (all, not any): Edit and
 /// Write need both Edit and Create there. Run starts a run, which creates one.
-/// ManageAccess maps to create, edit and delete on the `Access` resource, so
+/// `ManageAccess` maps to create, edit and delete on the `Access` resource, so
 /// callers pass that resource with it.
 pub(crate) fn legacy_actions(action: WorkspaceAction) -> &'static [GrantAction] {
     match action {
