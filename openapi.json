@@ -781,6 +781,13 @@
             ],
             "description": "The verified token's Auth0 `azp` client id, when it has safe characters."
           },
+          "client_name": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The OAuth client's name from the Auth0 access token, when Auth0 sends one."
+          },
           "credential_type": {
             "oneOf": [
               {
@@ -816,6 +823,13 @@
           },
           "mfa_verified": {
             "type": "boolean"
+          },
+          "name": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The signed-in person's name from the Auth0 access token, when Auth0 sends one."
           },
           "plan": {
             "type": [

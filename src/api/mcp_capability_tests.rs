@@ -26,6 +26,8 @@ pub(super) fn principal(user_id: &str) -> AuthenticatedPrincipal {
         clearance: None,
         account_status: AccountStatus::Active,
         mfa_verified: true,
+        name: None,
+        client_name: None,
         client_id: None,
         credential_type: None,
     }
