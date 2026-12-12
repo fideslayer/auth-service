@@ -792,7 +792,7 @@
             "oneOf": [
               {
                 "$ref": "#/components/schemas/CredentialType",
-                "description": "Session for the web app client; api_token for client-credentials tokens. Absent when unknown."
+                "description": "Session for the web app client; `api_token` for client-credentials tokens. Absent when unknown."
               },
               {
                 "type": "null"

@@ -68,7 +68,7 @@ pub struct AuthenticatedPrincipal {
     /// The verified token's Auth0 `azp` client id, when it has safe characters.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub client_id: Option<String>,
-    /// Session for the web app client; api_token for client-credentials tokens. Absent when unknown.
+    /// Session for the web app client; `api_token` for client-credentials tokens. Absent when unknown.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub credential_type: Option<CredentialType>,
 }

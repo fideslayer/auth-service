@@ -23,7 +23,7 @@ use telemetry::init as init_telemetry;
 use tower_http::trace::TraceLayer;
 use workspaces::PostgresWorkspaceRepository;
 
-/// Serializes the OpenAPI contract generated from Auth Service route annotations.
+/// Serializes the `OpenAPI` contract generated from Auth Service route annotations.
 ///
 /// # Errors
 ///
