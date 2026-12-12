@@ -119,6 +119,12 @@ for `AUTH0_JWKS_CACHE_TTL_SECONDS` (default 300 seconds), refreshed when an
 unknown key ID is encountered, and bounded by `AUTH0_JWKS_REQUEST_TIMEOUT_SECONDS`
 (default 5 seconds). Inline JWKS is for tests only.
 
+GitHub Actions OIDC tokens are verified by `POST /v1/github-actions/verify`. The issuer
+(`GITHUB_OIDC_ISSUER`, default `https://token.actions.githubusercontent.com`) and audience
+(`GITHUB_OIDC_AUDIENCE`, default `https://registry.fideslayer.com`) are optional. A value
+that is set but blank fails startup. `GITHUB_OIDC_JWKS_URL` defaults to `{GITHUB_OIDC_ISSUER}/.well-known/jwks`.
+It shares the JWKS cache TTL and request timeout above.
+
 ## Product integration
 
 The FidesLayer product API reaches this service through a private `AUTH_SERVICE_BASE_URL`

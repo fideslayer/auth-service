@@ -5,14 +5,15 @@ use reqwest::Url;
 
 use crate::error::ServiceError;
 
+mod audiences;
 #[path = "config/env.rs"]
 mod env;
 #[path = "config/github_oidc.rs"]
 mod github_oidc;
-
 pub use github_oidc::GithubOidcSettings;
 
-use env::{audiences_from_env, duration_from_env, env_first, env_or, require_env, require_setting};
+use audiences::audiences_from_env;
+use env::{duration_from_env, env_first, env_or, require_env, require_setting};
 
 #[derive(Debug, Clone)]
 pub struct Settings {
@@ -29,7 +30,6 @@ pub struct Settings {
     pub management_client_secret: Option<String>,
     pub management_audience: Option<String>,
     /// Public client id of the browser web app; used to tell session tokens apart.
-    #[allow(dead_code)] // shortcut: read by verify in the stacked PR, remove the allow there
     pub web_client_id: Option<String>,
     pub jwks_cache_ttl: Duration,
     pub jwks_request_timeout: Duration,
@@ -71,7 +71,7 @@ impl Settings {
             web_client_id: optional_web_client_id(env_first(&["AUTH0_WEB_CLIENT_ID"])),
             jwks_cache_ttl: duration_from_env("AUTH0_JWKS_CACHE_TTL_SECONDS", 300)?,
             jwks_request_timeout: duration_from_env("AUTH0_JWKS_REQUEST_TIMEOUT_SECONDS", 5)?,
-            github_oidc: GithubOidcSettings::from_env(),
+            github_oidc: GithubOidcSettings::from_env()?,
         };
         settings.validate_for_startup()?;
         Ok(settings)

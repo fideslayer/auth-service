@@ -4,7 +4,7 @@ use crate::authorization::{
     grants::{Grant, GrantAction, GrantQuery, GrantResource, SystemScope, ALL_ENVIRONMENTS},
 };
 
-/// The content resource types. Access is managed through ManageAccess only.
+/// The content resource types. Access is managed through `ManageAccess` only.
 const CONTENT_TYPES: [GrantResource; 4] = [
     GrantResource::Runs,
     GrantResource::Flows,
@@ -21,7 +21,7 @@ fn covers_everything(grant: &Grant) -> bool {
 }
 
 /// Decides a legacy action without a resource. Only rows that cover every System
-/// and every environment count for content actions. ManageAccess needs rows on
+/// and every environment count for content actions. `ManageAccess` needs rows on
 /// every System, and ignores environments, because Access is environment-free.
 pub(super) fn resource_free_allowed(
     access: &MemberAccess,

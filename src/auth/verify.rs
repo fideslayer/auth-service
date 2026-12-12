@@ -3,10 +3,12 @@ use std::collections::BTreeMap;
 use axum::http::{header, HeaderMap};
 use jsonwebtoken::{decode, decode_header, Validation};
 use serde::Deserialize;
-use subtle::ConstantTimeEq;
 
+use super::claim_parsing::{lenient_claim_string, lenient_workspace_roles};
 use super::{
+    client_identity::{credential_type, safe_client_id},
     jwks::{auth0_source, decoding_key_for_kid},
+    profile_claims::non_empty,
     AccountStatus, AuthenticatedPrincipal, Clearance, JwksCache,
 };
 use crate::{config::Settings, error::ServiceError};
@@ -37,33 +39,22 @@ struct JwtClaims {
     account_status: AccountStatus,
     #[serde(default, rename = "https://fideslayer.com/mfa_verified")]
     mfa_verified: bool,
-}
-
-/// A malformed roles claim becomes empty, so the token still decodes.
-fn lenient_workspace_roles<'de, D>(deserializer: D) -> Result<BTreeMap<String, String>, D::Error>
-where
-    D: serde::Deserializer<'de>,
-{
-    let claim = serde_json::Value::deserialize(deserializer)?;
-    Ok(serde_json::from_value(claim).unwrap_or_else(|_| {
-        tracing::warn!("malformed workspace_roles claim ignored");
-        BTreeMap::new()
-    }))
-}
-
-pub fn require_service_key(headers: &HeaderMap, settings: &Settings) -> Result<(), ServiceError> {
-    let provided = headers
-        .get("x-auth-service-key")
-        .and_then(|value| value.to_str().ok())
-        .ok_or(ServiceError::Unauthorized)?;
-    if !bool::from(
-        provided
-            .as_bytes()
-            .ct_eq(settings.service_api_key.as_bytes()),
-    ) {
-        return Err(ServiceError::Unauthorized);
-    }
-    Ok(())
+    #[serde(
+        default,
+        rename = "https://fideslayer.com/name",
+        deserialize_with = "lenient_claim_string"
+    )]
+    name: Option<String>,
+    #[serde(
+        default,
+        rename = "https://fideslayer.com/client_name",
+        deserialize_with = "lenient_claim_string"
+    )]
+    client_name: Option<String>,
+    #[serde(default, deserialize_with = "lenient_claim_string")]
+    azp: Option<String>,
+    #[serde(default, deserialize_with = "lenient_claim_string")]
+    gty: Option<String>,
 }
 
 pub async fn verify_bearer(
@@ -97,7 +88,15 @@ pub async fn verify_bearer(
         tracing::warn!(error = %error, "jwt verification failed");
         ServiceError::Unauthorized
     })?;
+    let client_id = safe_client_id(data.claims.azp.as_deref());
+    let credential_type = credential_type(
+        data.claims.gty.as_deref(),
+        client_id.as_deref(),
+        settings.web_client_id.as_deref(),
+    );
     Ok(AuthenticatedPrincipal {
+        client_id,
+        credential_type,
         user_id: data.claims.sub.clone(),
         auth0_sub: data.claims.sub,
         email: data.claims.email,
@@ -119,6 +118,8 @@ pub async fn verify_bearer(
         clearance: data.claims.clearance,
         account_status: data.claims.account_status,
         mfa_verified: data.claims.mfa_verified,
+        name: non_empty(data.claims.name),
+        client_name: non_empty(data.claims.client_name),
     })
 }
 

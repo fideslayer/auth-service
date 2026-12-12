@@ -1,5 +1,7 @@
 use axum::{body::Body, http::Request, http::StatusCode, routing::get, Router};
-use opentelemetry::{global, trace::Status, trace::TracerProvider as _, Value};
+use opentelemetry::{
+    global, trace::noop::NoopTextMapPropagator, trace::Status, trace::TracerProvider as _, Value,
+};
 use opentelemetry_sdk::propagation::TraceContextPropagator;
 use opentelemetry_sdk::trace::{InMemorySpanExporter, SdkTracerProvider, SpanData};
 use tower::ServiceExt;
@@ -60,7 +62,31 @@ async fn success_leaves_request_span_status_unset() {
 }
 
 #[tokio::test]
+async fn client_error_leaves_request_span_status_unset() {
+    let span = exported_request_span(Request::get("/missing").body(Body::empty()).unwrap()).await;
+    assert_eq!(span.status, Status::Unset);
+    assert_eq!(
+        attribute(&span, "http.response.status_code"),
+        Some(Value::I64(404))
+    );
+    assert_eq!(
+        attribute(&span, "http.route"),
+        Some(Value::from("unmatched"))
+    );
+}
+
+/// Restores the default no-op propagator, even when an assertion panics.
+struct PropagatorReset;
+
+impl Drop for PropagatorReset {
+    fn drop(&mut self) {
+        global::set_text_map_propagator(NoopTextMapPropagator::new());
+    }
+}
+
+#[tokio::test]
 async fn request_span_continues_the_traceparent_trace() {
+    let _reset = PropagatorReset;
     global::set_text_map_propagator(TraceContextPropagator::new());
     let trace_id = "4bf92f3577b34da6a3ce929d0e0e4736";
     let parent_span_id = "00f067aa0ba902b7";

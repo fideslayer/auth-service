@@ -5,11 +5,31 @@
 use std::collections::BTreeMap;
 
 use axum::{body::Bytes, extract::State, http::HeaderMap, Json};
+use axum::{
+    extract::{FromRequestParts, State},
+    http::request::Parts,
+    Json,
+};
 use serde::{Deserialize, Serialize};
 use utoipa::ToSchema;
 
 use super::state::AppState;
 use crate::{auth, error::ServiceError};
+
+/// Checks the service key before the body extractor runs, so a bad body without a key gets 401.
+pub(crate) struct RequireServiceKey;
+
+impl FromRequestParts<AppState> for RequireServiceKey {
+    type Rejection = ServiceError;
+
+    async fn from_request_parts(
+        parts: &mut Parts,
+        state: &AppState,
+    ) -> Result<Self, Self::Rejection> {
+        auth::require_service_key(&parts.headers, &state.settings)?;
+        Ok(Self)
+    }
+}
 
 #[derive(Debug, Deserialize, ToSchema)]
 pub(crate) struct WorkspaceRolesRequest {
@@ -35,6 +55,7 @@ pub(crate) struct WorkspaceRolesResponse {
     )
 )]
 pub(crate) async fn list_workspace_roles(
+    _key: RequireServiceKey,
     State(state): State<AppState>,
     headers: HeaderMap,
     body: Bytes,
@@ -43,6 +64,8 @@ pub(crate) async fn list_workspace_roles(
     auth::require_service_key(&headers, &state.settings)?;
     let request: WorkspaceRolesRequest = serde_json::from_slice(&body)
         .map_err(|error| ServiceError::BadRequest(error.to_string()))?;
+    Json(request): Json<WorkspaceRolesRequest>,
+) -> Result<Json<WorkspaceRolesResponse>, ServiceError> {
     let repository = &state.workspace_repository;
     let mut workspace_roles = BTreeMap::new();
     for workspace in repository.list_user_workspaces(&request.user_id).await? {

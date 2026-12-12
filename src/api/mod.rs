@@ -96,6 +96,9 @@ pub(crate) fn router(
 #[path = "account_status_tests.rs"]
 mod account_status_tests;
 #[cfg(test)]
+#[path = "authorize_credential_type_tests.rs"]
+mod authorize_credential_type_tests;
+#[cfg(test)]
 #[path = "authorize_tests.rs"]
 mod authorize_tests;
 #[cfg(test)]
@@ -116,6 +119,9 @@ mod tokens_tests;
 #[cfg(test)]
 #[path = "user_capabilities_tests.rs"]
 mod user_capabilities_tests;
+#[cfg(test)]
+#[path = "verify_credential_type_tests.rs"]
+mod verify_credential_type_tests;
 #[cfg(test)]
 #[path = "verify_tests.rs"]
 mod verify_tests;

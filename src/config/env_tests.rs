@@ -1,19 +1,32 @@
 use super::*;
 
 #[test]
-fn audiences_from_setting_trims_and_ignores_empty_entries() {
-    let audiences = audiences_from_setting(" primary, ,\tsecondary\n, ").unwrap();
-
-    assert_eq!(audiences, ["primary", "secondary"]);
+fn non_blank_setting_uses_fallback_only_when_unset() {
+    let fallback = "https://token.example";
+    assert_eq!(
+        non_blank_setting("GITHUB_OIDC_ISSUER", None, fallback).unwrap(),
+        fallback
+    );
+    assert_eq!(
+        non_blank_setting(
+            "GITHUB_OIDC_ISSUER",
+            Some("https://issuer.example".into()),
+            fallback
+        )
+        .unwrap(),
+        "https://issuer.example"
+    );
 }
 
 #[test]
-fn audiences_from_setting_rejects_only_blank_entries() {
-    assert!(matches!(
-        audiences_from_setting(" ,\t,\n "),
-        Err(ServiceError::Configuration(message))
-            if message == "AUTH0_AUDIENCES must contain at least one audience"
-    ));
+fn non_blank_setting_rejects_set_but_blank_value() {
+    for value in ["", " \t\n"] {
+        assert!(matches!(
+            non_blank_setting("GITHUB_OIDC_AUDIENCE", Some(value.into()), "fallback"),
+            Err(ServiceError::Configuration(message))
+                if message == "GITHUB_OIDC_AUDIENCE must not be blank when set"
+        ));
+    }
 }
 
 #[test]
