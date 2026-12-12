@@ -4,13 +4,16 @@ mod client_identity;
 mod github_oidc;
 mod jwks;
 mod principal;
+mod profile_claims;
+mod service_key;
 mod verify;
 
 pub use account_status::AccountStatus;
 pub use github_oidc::{verify_github_actions_token, GithubActionsClaims};
 pub(crate) use jwks::JwksCache;
 pub use principal::{AuthenticatedPrincipal, Clearance, CredentialType};
-pub use verify::{require_service_key, verify_bearer};
+pub use service_key::require_service_key;
+pub use verify::verify_bearer;
 
 #[cfg(test)]
 #[path = "account_status_tests.rs"]
@@ -35,6 +38,10 @@ mod department_plan_tests;
 #[cfg(test)]
 #[path = "mod_tests.rs"]
 mod tests;
+
+#[cfg(test)]
+#[path = "profile_claims_tests.rs"]
+mod profile_claims_tests;
 
 #[cfg(test)]
 #[path = "issuer_tests.rs"]

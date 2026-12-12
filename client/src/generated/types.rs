@@ -321,6 +321,9 @@ pub struct AuthenticatedPrincipal {
     ///The verified token's Auth0 `azp` client id, when it has safe characters.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub client_id: Option<String>,
+    ///The OAuth client's name from the Auth0 access token, when Auth0 sends one.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub client_name: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub credential_type: Option<CredentialType>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -331,6 +334,9 @@ pub struct AuthenticatedPrincipal {
     pub email: Option<String>,
     pub email_verified: bool,
     pub mfa_verified: bool,
+    ///The signed-in person's name from the Auth0 access token, when Auth0 sends one.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub name: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub plan: Option<String>,
     ///Capabilities explicitly requested for the user's Custom Agent.
