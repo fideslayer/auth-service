@@ -23,6 +23,9 @@ semicolon_if_nothing_returned = "deny"
 # again: the copy is a wasted allocation, and dropping it shows the value is
 # simply moved.
 redundant_clone = "deny"
+# Require backticks around code identifiers named in doc comments, so a type,
+# variant or field name never reads as ordinary prose in the rendered docs.
+doc_markdown = "deny"
 
 [dependencies]
 async-trait = "0.1"
