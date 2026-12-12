@@ -6,7 +6,7 @@ use crate::authorization::grants::{
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum WorkspacePreset {
     /// Full access to every resource type, System and environment. Used by a
-    /// member in DefaultFull mode, and it includes delete and access management.
+    /// member in `DefaultFull` mode, and it includes delete and access management.
     /// Owner decision (2026-12-05, in chat): "existing members have full access
     /// for all attributes, also if a user is alone in a workspace they have
     /// access to all".
