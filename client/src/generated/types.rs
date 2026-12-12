@@ -311,6 +311,20 @@ pub struct RequestContext {
     pub mfa_required: Option<bool>,
 }
 #[derive(Debug, Clone, Deserialize, Serialize)]
+pub struct AuthorizationDecision {
+    pub allow: bool,
+    ///The verified token's Auth0 `azp` client id, when it has safe characters.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub client_id: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub credential_type: Option<CredentialType>,
+    pub policy_id: String,
+    pub reason_code: String,
+    ///The verified principal's internal user id, the same value /v1/verify returns as `user_id`.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub user_id: Option<String>,
+}
+#[derive(Debug, Clone, Deserialize, Serialize)]
 pub struct AuthenticatedPrincipal {
     pub account_status: AccountStatus,
     pub auth0_sub: String,
@@ -441,12 +455,6 @@ impl AsRef<str> for AccountStatus {
     fn as_ref(&self) -> &str {
         self.as_str()
     }
-}
-#[derive(Debug, Clone, Deserialize, Serialize)]
-pub struct AuthorizationDecision {
-    pub allow: bool,
-    pub policy_id: String,
-    pub reason_code: String,
 }
 #[derive(Debug, Clone, Deserialize, Serialize)]
 pub struct CreateWorkspaceRequest {
