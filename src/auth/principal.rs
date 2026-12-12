@@ -61,6 +61,10 @@ pub struct AuthenticatedPrincipal {
     pub clearance: Option<Clearance>,
     pub account_status: AccountStatus,
     pub mfa_verified: bool,
+    /// The signed-in person's name from the Auth0 access token, when Auth0 sends one.
+    pub name: Option<String>,
+    /// The OAuth client's name from the Auth0 access token, when Auth0 sends one.
+    pub client_name: Option<String>,
     /// The verified token's Auth0 `azp` client id, when it has safe characters.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub client_id: Option<String>,
