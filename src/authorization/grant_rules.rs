@@ -9,7 +9,7 @@ use crate::authorization::{
 /// all attributes, also if a user is alone in a workspace they have access to all".
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum PermissionsMode {
-    /// No grants were ever set: the member has the MemberFull preset.
+    /// No grants were ever set: the member has the `MemberFull` preset.
     DefaultFull,
     /// The grant rows are the whole access. No rows means no access.
     Custom,
@@ -38,7 +38,7 @@ pub(crate) struct AgentAccess {
     pub(crate) mode: PermissionsMode,
 }
 
-/// A person's access. A sole member of a workspace and a DefaultFull member have
+/// A person's access. A sole member of a workspace and a `DefaultFull` member have
 /// full access. A Custom member is narrowed by its rows, and fails closed when
 /// the query lacks an environment or System that a row needs.
 pub(crate) fn person_allows(
@@ -53,7 +53,7 @@ pub(crate) fn person_allows(
     allows(explicit, query)
 }
 
-/// An agent's access. Its mode works like a member's: DefaultFull means its
+/// An agent's access. Its mode works like a member's: `DefaultFull` means its
 /// person's access (no grants ever set); Custom means its rows are the whole
 /// agent access, so no rows means no access. An agent is narrowed from its
 /// person, never wider.
