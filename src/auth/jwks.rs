@@ -24,6 +24,8 @@ struct CachedJwks {
 pub(crate) struct JwksSource<'a> {
     pub(crate) issuer: &'a str,
     pub(crate) url: &'a str,
+    /// Environment variable that sets `url`, named in the error when it is blank.
+    pub(crate) url_setting: &'static str,
     pub(crate) json: Option<&'a str>,
     pub(crate) cache_ttl: Duration,
     pub(crate) request_timeout: Duration,
@@ -33,6 +35,7 @@ pub(crate) fn auth0_source(settings: &Settings) -> JwksSource<'_> {
     JwksSource {
         issuer: &settings.issuer,
         url: &settings.jwks_url,
+        url_setting: "AUTH0_JWKS_URL",
         json: settings.jwks_json.as_deref(),
         cache_ttl: settings.jwks_cache_ttl,
         request_timeout: settings.jwks_request_timeout,
@@ -43,6 +46,7 @@ pub(crate) fn github_source(settings: &Settings) -> JwksSource<'_> {
     JwksSource {
         issuer: &settings.github_oidc.issuer,
         url: &settings.github_oidc.jwks_url,
+        url_setting: "GITHUB_OIDC_JWKS_URL",
         json: settings.github_oidc.jwks_json.as_deref(),
         cache_ttl: settings.jwks_cache_ttl,
         request_timeout: settings.jwks_request_timeout,
@@ -60,8 +64,8 @@ pub(crate) async fn load_jwks(
     }
     if source.url.trim().is_empty() {
         return Err(ServiceError::Configuration(format!(
-            "JWKS URL is required for issuer {}",
-            source.issuer
+            "{} is required for issuer {}",
+            source.url_setting, source.issuer
         )));
     }
     if !force_refresh {
