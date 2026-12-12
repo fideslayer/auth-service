@@ -75,8 +75,18 @@ async fn client_error_leaves_request_span_status_unset() {
     );
 }
 
+/// Restores the default no-op propagator, even when an assertion panics.
+struct PropagatorReset;
+
+impl Drop for PropagatorReset {
+    fn drop(&mut self) {
+        global::set_text_map_propagator(NoopTextMapPropagator::new());
+    }
+}
+
 #[tokio::test]
 async fn request_span_continues_the_traceparent_trace() {
+    let _reset = PropagatorReset;
     global::set_text_map_propagator(TraceContextPropagator::new());
     let trace_id = "4bf92f3577b34da6a3ce929d0e0e4736";
     let parent_span_id = "00f067aa0ba902b7";
@@ -85,8 +95,6 @@ async fn request_span_continues_the_traceparent_trace() {
         .body(Body::empty())
         .unwrap();
     let span = exported_request_span(request).await;
-    // Reset the process-wide propagator so other tests see the default no-op.
-    global::set_text_map_propagator(NoopTextMapPropagator::new());
     assert_eq!(span.span_context.trace_id().to_string(), trace_id);
     assert_eq!(span.parent_span_id.to_string(), parent_span_id);
 }
