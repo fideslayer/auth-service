@@ -4,6 +4,7 @@
 
 use std::collections::BTreeMap;
 
+use axum::{body::Bytes, extract::State, http::HeaderMap, Json};
 use axum::{
     extract::{FromRequestParts, State},
     http::request::Parts,
@@ -56,6 +57,13 @@ pub(crate) struct WorkspaceRolesResponse {
 pub(crate) async fn list_workspace_roles(
     _key: RequireServiceKey,
     State(state): State<AppState>,
+    headers: HeaderMap,
+    body: Bytes,
+) -> Result<Json<WorkspaceRolesResponse>, ServiceError> {
+    // Parse the body only after the key check, so a request without a key always gets 401.
+    auth::require_service_key(&headers, &state.settings)?;
+    let request: WorkspaceRolesRequest = serde_json::from_slice(&body)
+        .map_err(|error| ServiceError::BadRequest(error.to_string()))?;
     Json(request): Json<WorkspaceRolesRequest>,
 ) -> Result<Json<WorkspaceRolesResponse>, ServiceError> {
     let repository = &state.workspace_repository;
