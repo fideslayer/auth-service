@@ -13,6 +13,7 @@ pub struct AuthorizationDecision {
     /// The verified token's Auth0 `azp` client id, when it has safe characters.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub client_id: Option<String>,
+    #[allow(clippy::doc_markdown)] // keeps the OpenAPI description text unchanged
     /// Session for the web app client; api_token for client-credentials tokens. Absent when unknown.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub credential_type: Option<CredentialType>,
