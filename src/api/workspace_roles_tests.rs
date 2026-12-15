@@ -49,14 +49,6 @@ async fn workspace_roles_checks_the_service_key_before_the_body() {
         .unwrap();
     let response = app.oneshot(request).await.unwrap();
     assert_eq!(response.status(), StatusCode::BAD_REQUEST);
-async fn workspace_roles_checks_the_key_before_parsing_the_body() {
-    let app = app_with_seeded_memberships(&["one"], &[]);
-    let request = Request::post("/v1/workspace-roles")
-        .header("content-type", "application/json")
-        .body(Body::from("not json"))
-        .unwrap();
-    let response = app.oneshot(request).await.unwrap();
-    assert_eq!(response.status(), StatusCode::UNAUTHORIZED);
 }
 
 #[tokio::test]
