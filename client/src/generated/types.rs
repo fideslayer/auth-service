@@ -111,9 +111,40 @@ pub struct WorkspaceMembership {
 #[derive(Debug, Clone, Deserialize, Serialize)]
 pub struct InvitationResponse {
     pub email: String,
+    pub email_delivery: EmailDelivery,
     pub role: WorkspaceRole,
     pub status: String,
     pub workspace_id: String,
+}
+///What happened to the invitation email. Returned to the caller as `email_delivery`.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize, Default)]
+pub enum EmailDelivery {
+    #[default]
+    #[serde(rename = "sent")]
+    Sent,
+    #[serde(rename = "skipped")]
+    Skipped,
+    #[serde(rename = "failed")]
+    Failed,
+}
+impl EmailDelivery {
+    pub fn as_str(&self) -> &'static str {
+        match self {
+            Self::Sent => "sent",
+            Self::Skipped => "skipped",
+            Self::Failed => "failed",
+        }
+    }
+}
+impl ::std::fmt::Display for EmailDelivery {
+    fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+        f.write_str(self.as_str())
+    }
+}
+impl AsRef<str> for EmailDelivery {
+    fn as_ref(&self) -> &str {
+        self.as_str()
+    }
 }
 ///Send exactly one of `user_id` (adds the member now) or `email` (stores a pending invitation).
 #[derive(Debug, Clone, Deserialize, Serialize)]

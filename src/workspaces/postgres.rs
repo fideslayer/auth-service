@@ -90,7 +90,7 @@ impl WorkspaceRepository for PostgresWorkspaceRepository {
     ) -> Result<Option<WorkspaceMembership>, ServiceError> {
         memberships::delete_membership(&self.pool, w, u).await
     }
-    async fn upsert_invitation(&self, i: WorkspaceInvitation) -> Result<(), ServiceError> {
+    async fn upsert_invitation(&self, i: WorkspaceInvitation) -> Result<bool, ServiceError> {
         invitations::upsert_invitation(&self.pool, i).await
     }
     async fn claim_invitations(

@@ -10,10 +10,15 @@ mod audiences;
 mod env;
 #[path = "config/github_oidc.rs"]
 mod github_oidc;
+#[path = "config/invite_email.rs"]
+mod invite_email;
 pub use github_oidc::GithubOidcSettings;
+pub use invite_email::InviteEmailSettings;
 
 use audiences::audiences_from_env;
-use env::{duration_from_env, env_first, env_or, require_env, require_setting};
+use env::{
+    duration_from_env, env_first, env_or, optional_web_client_id, require_env, require_setting,
+};
 
 #[derive(Debug, Clone)]
 pub struct Settings {
@@ -34,6 +39,7 @@ pub struct Settings {
     pub jwks_cache_ttl: Duration,
     pub jwks_request_timeout: Duration,
     pub github_oidc: GithubOidcSettings,
+    pub invite_email: InviteEmailSettings,
 }
 
 fn additional_issuers_from_setting(configured: &str) -> Result<Vec<String>, ServiceError> {
@@ -72,6 +78,7 @@ impl Settings {
             jwks_cache_ttl: duration_from_env("AUTH0_JWKS_CACHE_TTL_SECONDS", 300)?,
             jwks_request_timeout: duration_from_env("AUTH0_JWKS_REQUEST_TIMEOUT_SECONDS", 5)?,
             github_oidc: GithubOidcSettings::from_env()?,
+            invite_email: InviteEmailSettings::from_env()?,
         };
         settings.validate_for_startup()?;
         Ok(settings)
@@ -118,13 +125,6 @@ impl Settings {
     }
 }
 
-/// Blank or whitespace-only values count as unset.
-fn optional_web_client_id(value: Option<String>) -> Option<String> {
-    value
-        .map(|id| id.trim().to_owned())
-        .filter(|id| !id.is_empty())
-}
-
 #[cfg(test)]
 #[path = "config_tests.rs"]
 mod tests;
@@ -132,18 +132,3 @@ mod tests;
 #[cfg(test)]
 #[path = "config_tests_more.rs"]
 mod tests_more;
-
-#[cfg(test)]
-mod web_client_id_tests {
-    use super::optional_web_client_id;
-
-    #[test]
-    fn web_client_id_is_trimmed_and_blank_or_missing_is_unset() {
-        assert_eq!(
-            optional_web_client_id(Some(" id \n".into())),
-            Some("id".into())
-        );
-        assert_eq!(optional_web_client_id(Some(" \t".into())), None);
-        assert_eq!(optional_web_client_id(None), None);
-    }
-}

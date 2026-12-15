@@ -1057,6 +1057,15 @@
           }
         }
       },
+      "EmailDelivery": {
+        "type": "string",
+        "description": "What happened to the invitation email. Returned to the caller as `email_delivery`.",
+        "enum": [
+          "sent",
+          "skipped",
+          "failed"
+        ]
+      },
       "Environment": {
         "type": "string",
         "enum": [
@@ -1130,11 +1139,15 @@
           "workspace_id",
           "email",
           "role",
-          "status"
+          "status",
+          "email_delivery"
         ],
         "properties": {
           "email": {
             "type": "string"
+          },
+          "email_delivery": {
+            "$ref": "#/components/schemas/EmailDelivery"
           },
           "role": {
             "$ref": "#/components/schemas/WorkspaceRole"

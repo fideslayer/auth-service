@@ -25,7 +25,8 @@ async fn owner_invite_by_email_returns_a_normalized_pending_invitation() {
             "workspace_id": "workspace_1",
             "email": "invitee@example.com",
             "role": "member",
-            "status": "pending"
+            "status": "pending",
+            "email_delivery": "skipped"
         })
     );
 }

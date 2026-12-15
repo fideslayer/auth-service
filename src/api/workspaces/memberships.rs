@@ -2,7 +2,7 @@ use crate::{
     api::{
         state::AppState,
         workspaces::{
-            helpers::{memberships, principal, require_relation},
+            helpers::{memberships, prevent_last_owner_change, principal, require_relation},
             models::{
                 CreateMembershipRequest, CreateMembershipResponse, InvitationResponse,
                 UpdateMembershipRequest,
@@ -10,37 +10,14 @@ use crate::{
         },
     },
     error::ServiceError,
-    workspaces::{
-        invitations::normalize_email, WorkspaceInvitation, WorkspaceMembership, WorkspaceRole,
-    },
+    invitation_email::{send, EmailDelivery, Invite},
+    workspaces::{invitations::normalize_email, WorkspaceInvitation, WorkspaceMembership},
 };
 use axum::{
     extract::{Path, State},
     http::HeaderMap,
     Json,
 };
-async fn prevent_last_owner_change(
-    s: &AppState,
-    w: &str,
-    u: &str,
-    current: WorkspaceRole,
-) -> Result<(), ServiceError> {
-    if current == WorkspaceRole::Owner
-        && s.workspace_repository
-            .list_memberships(w)
-            .await?
-            .into_iter()
-            .filter(|m| m.role == WorkspaceRole::Owner)
-            .count()
-            <= 1
-    {
-        return Err(ServiceError::Conflict(
-            "a workspace must retain at least one owner".into(),
-        ));
-    }
-    let _ = u;
-    Ok(())
-}
 pub(crate) async fn list_memberships(
     State(s): State<AppState>,
     Path(w): Path<String>,
@@ -57,7 +34,7 @@ pub(crate) async fn create_membership(
     Json(r): Json<CreateMembershipRequest>,
 ) -> Result<Json<CreateMembershipResponse>, ServiceError> {
     let p = principal(&s, &h).await?;
-    require_relation(&s, &p.user_id, &w, "owner").await?;
+    let workspace = require_relation(&s, &p.user_id, &w, "owner").await?;
     let user_id = r.user_id.filter(|id| !id.trim().is_empty());
     let email = r.email.filter(|email| !email.trim().is_empty());
     match (user_id, email) {
@@ -76,7 +53,8 @@ pub(crate) async fn create_membership(
             let email = normalize_email(&raw_email).ok_or_else(|| {
                 ServiceError::BadRequest("membership email must be a valid email address".into())
             })?;
-            s.workspace_repository
+            let inserted = s
+                .workspace_repository
                 .upsert_invitation(WorkspaceInvitation {
                     workspace_id: w.clone(),
                     email: email.clone(),
@@ -84,12 +62,25 @@ pub(crate) async fn create_membership(
                     invited_by: p.user_id,
                 })
                 .await?;
+            // Only a new invitation sends mail; a re-invite updates the row silently.
+            let email_delivery = if inserted {
+                let invite = Invite {
+                    to: &email,
+                    workspace_name: &workspace.name,
+                    inviter: p.email.as_deref(),
+                    role: r.role.as_str(),
+                };
+                send(&s.client, &s.settings.invite_email, &invite).await
+            } else {
+                EmailDelivery::Skipped
+            };
             Ok(Json(CreateMembershipResponse::Invitation(
                 InvitationResponse {
                     workspace_id: w,
                     email,
                     role: r.role,
                     status: "pending".into(),
+                    email_delivery,
                 },
             )))
         }

@@ -29,6 +29,7 @@ fn settings() -> Settings {
         additional_issuers: Vec::new(),
         jwks_request_timeout: StdDuration::from_secs(5),
         github_oidc: crate::config::GithubOidcSettings::default(),
+        invite_email: crate::config::InviteEmailSettings::default(),
     }
 }
 

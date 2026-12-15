@@ -40,6 +40,7 @@ pub(crate) fn settings() -> Settings {
                     .to_string(),
             ),
         },
+        invite_email: crate::config::InviteEmailSettings::default(),
     }
 }
 
