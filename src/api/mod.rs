@@ -17,6 +17,8 @@ mod verify_controller;
 mod verify_service;
 #[cfg(test)]
 mod workspace_access_api_tests;
+#[cfg(test)]
+mod workspace_invitations;
 mod workspace_roles;
 #[cfg(test)]
 mod workspace_service_action_tests;

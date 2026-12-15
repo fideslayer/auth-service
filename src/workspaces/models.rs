@@ -38,6 +38,15 @@ pub struct WorkspaceMembership {
     pub role: WorkspaceRole,
 }
 
+/// A pending invitation. `email` is already normalized; `created_at` is set by storage.
+#[derive(Debug, Clone)]
+pub struct WorkspaceInvitation {
+    pub workspace_id: String,
+    pub email: String,
+    pub role: WorkspaceRole,
+    pub invited_by: String,
+}
+
 #[derive(Debug, Clone)]
 pub struct CreateWorkspaceInput {
     pub name: String,

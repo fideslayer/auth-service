@@ -528,8 +528,8 @@ impl HttpClient {
     pub async fn create_membership(
         &self,
         workspace_id: impl AsRef<str>,
-        request: UpsertMembershipRequest,
-    ) -> Result<WorkspaceMembership, ApiOpError<serde_json::Value>> {
+        request: CreateMembershipRequest,
+    ) -> Result<CreateMembershipResponse, ApiOpError<serde_json::Value>> {
         let request_url = format!(
             "{}{}",
             self.base_url,
@@ -1434,7 +1434,7 @@ impl HttpClient {
         &self,
         workspace_id: impl AsRef<str>,
         user_id: impl AsRef<str>,
-        request: UpsertMembershipRequest,
+        request: UpdateMembershipRequest,
     ) -> Result<WorkspaceMembership, ApiOpError<serde_json::Value>> {
         let request_url = format!(
             "{}{}",

@@ -19,8 +19,8 @@ use crate::{
 };
 
 pub(crate) use models::{
-    CreateWorkspaceRequest, DefaultWorkspaceResponse, UpdateWorkspaceRequest,
-    UpsertMembershipRequest,
+    CreateMembershipRequest, CreateMembershipResponse, CreateWorkspaceRequest,
+    DefaultWorkspaceResponse, InvitationResponse, UpdateMembershipRequest, UpdateWorkspaceRequest,
 };
 pub(crate) use service_action::{CheckWorkspaceActionRequest, WorkspaceActionDecision};
 
@@ -86,22 +86,22 @@ pub(crate) async fn list_memberships(
     memberships::list_memberships(state, workspace_id, headers).await
 }
 
-#[utoipa::path(post,path="/v1/workspaces/{workspace_id}/memberships",tag="workspaces",params(("workspace_id"=String,Path)),request_body=UpsertMembershipRequest,security(("service_key"=[]),("bearer_auth"=[])),responses((status=200, description = "Successful response", body=WorkspaceMembership)))]
+#[utoipa::path(post,path="/v1/workspaces/{workspace_id}/memberships",tag="workspaces",params(("workspace_id"=String,Path)),request_body=CreateMembershipRequest,security(("service_key"=[]),("bearer_auth"=[])),responses((status=200, description = "Membership added when user_id is sent, or a pending invitation when email is sent", body=CreateMembershipResponse),(status=400, description = "Exactly one of user_id or email is required, and email must be valid"),(status=403, description = "Caller is not an owner of this workspace")))]
 pub(crate) async fn create_membership(
     state: State<AppState>,
     workspace_id: Path<String>,
     headers: HeaderMap,
-    request: Json<UpsertMembershipRequest>,
-) -> Result<Json<WorkspaceMembership>, ServiceError> {
+    request: Json<CreateMembershipRequest>,
+) -> Result<Json<CreateMembershipResponse>, ServiceError> {
     memberships::create_membership(state, workspace_id, headers, request).await
 }
 
-#[utoipa::path(patch,path="/v1/workspaces/{workspace_id}/memberships/{user_id}",tag="workspaces",params(("workspace_id"=String,Path),("user_id"=String,Path)),request_body=UpsertMembershipRequest,security(("service_key"=[]),("bearer_auth"=[])),responses((status=200, description = "Successful response", body=WorkspaceMembership)))]
+#[utoipa::path(patch,path="/v1/workspaces/{workspace_id}/memberships/{user_id}",tag="workspaces",params(("workspace_id"=String,Path),("user_id"=String,Path)),request_body=UpdateMembershipRequest,security(("service_key"=[]),("bearer_auth"=[])),responses((status=200, description = "Successful response", body=WorkspaceMembership)))]
 pub(crate) async fn update_membership(
     state: State<AppState>,
     ids: Path<(String, String)>,
     headers: HeaderMap,
-    request: Json<UpsertMembershipRequest>,
+    request: Json<UpdateMembershipRequest>,
 ) -> Result<Json<WorkspaceMembership>, ServiceError> {
     memberships::update_membership(state, ids, headers, request).await
 }
