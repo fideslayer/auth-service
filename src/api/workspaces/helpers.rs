@@ -56,3 +56,26 @@ pub(super) async fn memberships(
         .list_memberships(workspace_id)
         .await
 }
+
+pub(super) async fn prevent_last_owner_change(
+    s: &AppState,
+    w: &str,
+    u: &str,
+    current: WorkspaceRole,
+) -> Result<(), ServiceError> {
+    if current == WorkspaceRole::Owner
+        && s.workspace_repository
+            .list_memberships(w)
+            .await?
+            .into_iter()
+            .filter(|m| m.role == WorkspaceRole::Owner)
+            .count()
+            <= 1
+    {
+        return Err(ServiceError::Conflict(
+            "a workspace must retain at least one owner".into(),
+        ));
+    }
+    let _ = u;
+    Ok(())
+}

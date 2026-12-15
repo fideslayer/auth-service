@@ -1,7 +1,10 @@
 use serde::{Deserialize, Serialize};
 use utoipa::ToSchema;
 
-use crate::workspaces::{Workspace, WorkspaceMembership, WorkspaceRole};
+use crate::{
+    invitation_email::EmailDelivery,
+    workspaces::{Workspace, WorkspaceMembership, WorkspaceRole},
+};
 
 #[derive(Debug, Deserialize, ToSchema)]
 pub(crate) struct CreateWorkspaceRequest {
@@ -32,6 +35,7 @@ pub(crate) struct InvitationResponse {
     pub(crate) email: String,
     pub(crate) role: WorkspaceRole,
     pub(crate) status: String,
+    pub(crate) email_delivery: EmailDelivery,
 }
 
 #[derive(Debug, Serialize, ToSchema)]

@@ -55,7 +55,11 @@ pub trait WorkspaceRepository: Send + Sync {
         workspace_id: &str,
         user_id: &str,
     ) -> Result<Option<WorkspaceMembership>, ServiceError>;
-    async fn upsert_invitation(&self, invitation: WorkspaceInvitation) -> Result<(), ServiceError>;
+    /// Stores the invitation. Returns `true` when it was newly created, `false` when an existing one was updated.
+    async fn upsert_invitation(
+        &self,
+        invitation: WorkspaceInvitation,
+    ) -> Result<bool, ServiceError>;
     /// Turns every pending invitation for `email` into a membership of `user_id`, skipping
     /// archived workspaces. Claimed invitations are deleted in the same atomic step.
     /// Returns the ids of the claimed workspaces, including ones the user already belonged to.

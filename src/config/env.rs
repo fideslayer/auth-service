@@ -67,6 +67,13 @@ fn duration_from_setting(key: &str, value: &str) -> Result<Duration, ServiceErro
     Ok(Duration::from_secs(seconds))
 }
 
+/// Blank or whitespace-only values count as unset.
+pub(super) fn optional_web_client_id(value: Option<String>) -> Option<String> {
+    value
+        .map(|id| id.trim().to_owned())
+        .filter(|id| !id.is_empty())
+}
+
 #[cfg(test)]
 #[path = "env_tests.rs"]
 mod tests;
