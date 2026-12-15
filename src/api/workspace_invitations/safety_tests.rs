@@ -117,3 +117,32 @@ async fn existing_user_with_a_default_keeps_it_after_an_invite() {
     assert_eq!(body["workspace"]["id"], first["workspace"]["id"]);
     assert_eq!(body["created"], false);
 }
+
+#[tokio::test]
+async fn invited_new_user_second_default_call_does_not_create_my_workspace() {
+    let app = app_with_repository(repository_with_owned_workspace());
+    invite(&app, "newcomer@example.com").await;
+    let first = response_body(
+        app.clone()
+            .oneshot(default_workspace_request(
+                "auth0|newcomer",
+                "newcomer@example.com",
+            ))
+            .await
+            .unwrap(),
+    )
+    .await;
+
+    let second = response_body(
+        app.oneshot(default_workspace_request(
+            "auth0|newcomer",
+            "newcomer@example.com",
+        ))
+        .await
+        .unwrap(),
+    )
+    .await;
+    assert_eq!(second["workspace"]["id"], first["workspace"]["id"]);
+    assert_eq!(second["workspace"]["id"], "workspace_1");
+    assert_eq!(second["created"], false);
+}

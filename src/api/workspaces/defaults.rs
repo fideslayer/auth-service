@@ -4,10 +4,7 @@ use crate::{
         workspaces::{helpers::principal, DefaultWorkspaceResponse},
     },
     error::ServiceError,
-    workspaces::{
-        ensure_workspace_membership::{active_workspace_ids, claim_verified_invitations},
-        CreateWorkspaceInput,
-    },
+    workspaces::{ensure_workspace_membership::claim_verified_invitations, CreateWorkspaceInput},
 };
 use axum::{extract::State, http::HeaderMap, Json};
 pub(crate) async fn provision_default_workspace(
@@ -15,19 +12,23 @@ pub(crate) async fn provision_default_workspace(
     h: HeaderMap,
 ) -> Result<Json<DefaultWorkspaceResponse>, ServiceError> {
     let p = principal(&s, &h).await?;
-    // Only a user with no workspace yet gets an invited workspace back. Others keep their default.
-    let had_workspace = !active_workspace_ids(&s.workspace_repository, &p.user_id)
+    claim_verified_invitations(&s.workspace_repository, &p).await?;
+    // A user who already has a default keeps it. A user with workspaces but no default
+    // gets their first one, so an invite never creates "My workspace" next to it.
+    let existing = match s
+        .workspace_repository
+        .get_default_workspace(&p.user_id)
         .await?
-        .is_empty();
-    let claimed = claim_verified_invitations(&s.workspace_repository, &p).await?;
-    if !had_workspace && !claimed.is_empty() {
-        let workspace = s
+    {
+        Some(workspace) => Some(workspace),
+        None => s
             .workspace_repository
-            .get_workspaces(&claimed)
+            .list_user_workspaces(&p.user_id)
             .await?
             .into_iter()
-            .next()
-            .ok_or(ServiceError::NotFound)?;
+            .next(),
+    };
+    if let Some(workspace) = existing {
         return Ok(Json(DefaultWorkspaceResponse {
             workspace,
             created: false,

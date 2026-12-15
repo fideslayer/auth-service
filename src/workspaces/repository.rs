@@ -69,6 +69,8 @@ pub trait WorkspaceRepository: Send + Sync {
         input: CreateWorkspaceInput,
     ) -> Result<Workspace, ServiceError>;
     async fn delete_workspace(&self, workspace_id: &str) -> Result<(), ServiceError>;
+    async fn get_default_workspace(&self, user_id: &str)
+        -> Result<Option<Workspace>, ServiceError>;
     async fn provision_default_workspace(
         &self,
         input: CreateWorkspaceInput,

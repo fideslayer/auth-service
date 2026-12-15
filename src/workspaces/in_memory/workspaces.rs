@@ -89,6 +89,17 @@ impl WorkspaceRepository for InMemoryWorkspaceRepository {
     async fn delete_workspace(&self, id: &str) -> Result<(), ServiceError> {
         self.delete_workspace_inner(id).await
     }
+    async fn get_default_workspace(
+        &self,
+        user_id: &str,
+    ) -> Result<Option<Workspace>, ServiceError> {
+        let state = self.state.read().unwrap();
+        Ok(state
+            .defaults
+            .get(user_id)
+            .and_then(|id| state.workspaces.get(id))
+            .cloned())
+    }
     async fn provision_default_workspace(
         &self,
         input: CreateWorkspaceInput,

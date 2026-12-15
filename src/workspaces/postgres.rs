@@ -109,6 +109,12 @@ impl WorkspaceRepository for PostgresWorkspaceRepository {
     async fn delete_workspace(&self, id: &str) -> Result<(), ServiceError> {
         queries::delete_workspace(self, id).await
     }
+    async fn get_default_workspace(
+        &self,
+        user_id: &str,
+    ) -> Result<Option<Workspace>, ServiceError> {
+        defaults::get_default_workspace(&self.pool, user_id).await
+    }
     async fn provision_default_workspace(
         &self,
         input: CreateWorkspaceInput,
