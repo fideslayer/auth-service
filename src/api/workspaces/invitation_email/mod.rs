@@ -102,5 +102,4 @@ fn escape_html(value: &str) -> String {
 }
 
 #[cfg(test)]
-#[path = "invitation_email_tests.rs"]
 mod tests;
