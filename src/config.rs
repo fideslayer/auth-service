@@ -10,9 +10,12 @@ mod audiences;
 mod env;
 #[path = "config/github_oidc.rs"]
 mod github_oidc;
+#[path = "config/idp_user_deletion.rs"]
+mod idp_user_deletion;
 #[path = "config/invite_email.rs"]
 mod invite_email;
 pub use github_oidc::GithubOidcSettings;
+pub use idp_user_deletion::IdpUserDeletion;
 pub use invite_email::InviteEmailSettings;
 
 use audiences::audiences_from_env;
@@ -34,6 +37,8 @@ pub struct Settings {
     pub management_client_id: Option<String>,
     pub management_client_secret: Option<String>,
     pub management_audience: Option<String>,
+    /// IDP_USER_DELETION: whether DELETE /v1/account also deletes the IdP user.
+    pub idp_user_deletion: IdpUserDeletion,
     /// Public client id of the browser web app; used to tell session tokens apart.
     pub web_client_id: Option<String>,
     pub jwks_cache_ttl: Duration,
@@ -74,6 +79,7 @@ impl Settings {
             management_client_id: env_first(&["AUTH0_MANAGEMENT_CLIENT_ID"]),
             management_client_secret: env_first(&["AUTH0_MANAGEMENT_CLIENT_SECRET"]),
             management_audience: env_first(&["AUTH0_MANAGEMENT_AUDIENCE"]),
+            idp_user_deletion: idp_user_deletion::from_env()?,
             web_client_id: optional_web_client_id(env_first(&["AUTH0_WEB_CLIENT_ID"])),
             jwks_cache_ttl: duration_from_env("AUTH0_JWKS_CACHE_TTL_SECONDS", 300)?,
             jwks_request_timeout: duration_from_env("AUTH0_JWKS_REQUEST_TIMEOUT_SECONDS", 5)?,

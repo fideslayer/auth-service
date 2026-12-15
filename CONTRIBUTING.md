@@ -34,11 +34,19 @@ service. The complete runtime contract is defined in `.env.example`:
 - `AUTH0_MANAGEMENT_CLIENT_ID`
 - `AUTH0_MANAGEMENT_CLIENT_SECRET`
 - `AUTH0_MANAGEMENT_AUDIENCE` (optional)
+- `IDP_USER_DELETION` (optional; `auth0` default, or `none` to keep the IdP user on `DELETE /v1/account`)
 - `AUTH0_WEB_CLIENT_ID` (optional; unset or blank means web session tokens get no `credential_type`)
 - `RESEND_API_KEY` (optional; unset skips invitation emails)
 - `INVITE_EMAIL_FROM` (optional)
 - `WEB_APP_URL` (optional; linked from invitation emails)
 - `RESEND_API_URL` (optional; points tests at a mock server)
+
+An OIDC provider other than Auth0 must issue access tokens that the service accepts. Verification is generic RS256 with `iss`, `aud`, `exp` and `sub` required. The service reads these claims from the token:
+
+- `sub` (required), `email`, `email_verified` (optional, default `false`)
+- `scope` (optional; space-separated)
+- `azp`, `gty` (optional; used to tell session tokens from API tokens)
+- `https://fideslayer.com/workspace_ids`, `https://fideslayer.com/workspace_roles`, `https://fideslayer.com/department`, `https://fideslayer.com/plan`, `https://fideslayer.com/clearance`, `https://fideslayer.com/account_status`, `https://fideslayer.com/mfa_verified`, `https://fideslayer.com/name`, `https://fideslayer.com/client_name` (all optional)
 
 `AUTH0_JWKS_JSON` is a test-only inline-JWKS override. Never use it in production. Keep `.env`, provider credentials, client secrets, and production service keys untracked.
 

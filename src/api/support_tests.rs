@@ -35,6 +35,7 @@ pub(super) fn settings() -> Settings {
         management_client_id: Some("client".to_string()),
         management_client_secret: Some("secret".to_string()),
         management_audience: None,
+        idp_user_deletion: crate::config::IdpUserDeletion::Auth0,
         web_client_id: None,
         jwks_cache_ttl: Duration::from_secs(300),
         additional_issuers: Vec::new(),

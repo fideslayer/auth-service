@@ -7,7 +7,9 @@ use reqwest::Url;
 use serde::Deserialize;
 
 use super::state::AppState;
-use crate::{auth::require_service_key, auth::verify_bearer, error::ServiceError};
+use crate::{
+    auth::require_service_key, auth::verify_bearer, config::IdpUserDeletion, error::ServiceError,
+};
 
 #[derive(Debug, Deserialize)]
 struct ManagementToken {
@@ -34,6 +36,12 @@ pub(crate) async fn delete_account(
 ) -> std::result::Result<StatusCode, ServiceError> {
     require_service_key(&headers, &state.settings)?;
     let principal = verify_bearer(&headers, &state.client, &state.settings, &state.cache).await?;
+    if state.settings.idp_user_deletion == IdpUserDeletion::Keep {
+        tracing::info!(
+            "IdP user kept: IDP_USER_DELETION=none, the identity-provider admin removes it"
+        );
+        return Ok(StatusCode::NO_CONTENT);
+    }
     let client_id = state
         .settings
         .management_client_id
