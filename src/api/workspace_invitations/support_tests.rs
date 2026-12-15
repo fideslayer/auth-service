@@ -7,7 +7,7 @@ use axum::{
 use serde_json::{json, Value};
 use tower::ServiceExt;
 
-use super::{
+use crate::api::{
     support_tests::{valid_claims, SERVICE_KEY},
     tokens_tests::token,
 };
@@ -71,4 +71,12 @@ pub(super) async fn invite(app: &axum::Router, email: &str) {
         .await
         .unwrap();
     assert_eq!(response.status(), StatusCode::OK);
+}
+
+pub(super) fn default_workspace_request(sub: &str, email: &str) -> Request<Body> {
+    Request::post("/v1/workspaces/default")
+        .header("x-auth-service-key", SERVICE_KEY)
+        .header("authorization", bearer(sub, email, true))
+        .body(Body::empty())
+        .unwrap()
 }

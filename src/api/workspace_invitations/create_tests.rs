@@ -2,12 +2,8 @@ use axum::http::StatusCode;
 use serde_json::json;
 use tower::ServiceExt;
 
-use super::{
-    support_tests::{app_with_repository, response_body},
-    workspace_invitations_support_tests::{
-        post_membership, repository_with_owned_workspace, OWNER,
-    },
-};
+use super::support_tests::{post_membership, repository_with_owned_workspace, OWNER};
+use crate::api::support_tests::{app_with_repository, response_body};
 use crate::workspaces::{WorkspaceMembership, WorkspaceRole};
 
 #[tokio::test]

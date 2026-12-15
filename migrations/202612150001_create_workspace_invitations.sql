@@ -5,7 +5,7 @@ CREATE TABLE workspace_invitations (
     email TEXT NOT NULL,
     role TEXT NOT NULL CHECK (role IN ('owner', 'member')),
     invited_by TEXT NOT NULL,
-    created_at TIMESTAMPTZ DEFAULT NOW(),
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     PRIMARY KEY (workspace_id, email)
 );
 

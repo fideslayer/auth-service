@@ -4,12 +4,8 @@ use axum::{
 };
 use tower::ServiceExt;
 
-use super::{
-    support_tests::{app_with_repository, response_body, SERVICE_KEY},
-    workspace_invitations_support_tests::{
-        bearer, invite, list_workspaces, repository_with_owned_workspace,
-    },
-};
+use super::support_tests::{bearer, invite, list_workspaces, repository_with_owned_workspace};
+use crate::api::support_tests::{app_with_repository, response_body, SERVICE_KEY};
 use crate::workspaces::{WorkspaceRepository, WorkspaceRole};
 
 #[tokio::test]

@@ -1,12 +1,10 @@
 use axum::http::StatusCode;
 use tower::ServiceExt;
 
-use super::{
-    support_tests::{app_with_repository, response_body},
-    workspace_invitations_support_tests::{
-        invite, list_workspaces, repository_with_owned_workspace,
-    },
+use super::support_tests::{
+    default_workspace_request, invite, list_workspaces, repository_with_owned_workspace,
 };
+use crate::api::support_tests::{app_with_repository, response_body};
 use crate::workspaces::{WorkspaceMembership, WorkspaceRepository, WorkspaceRole};
 
 #[tokio::test]
@@ -90,4 +88,32 @@ async fn claimed_invitation_never_demotes_an_existing_owner() {
     )
     .await;
     assert_eq!(body[0]["name"], "My workspace");
+}
+
+#[tokio::test]
+async fn existing_user_with_a_default_keeps_it_after_an_invite() {
+    let app = app_with_repository(repository_with_owned_workspace());
+    let first = response_body(
+        app.clone()
+            .oneshot(default_workspace_request(
+                "auth0|member",
+                "member@example.com",
+            ))
+            .await
+            .unwrap(),
+    )
+    .await;
+    invite(&app, "member@example.com").await;
+
+    let body = response_body(
+        app.oneshot(default_workspace_request(
+            "auth0|member",
+            "member@example.com",
+        ))
+        .await
+        .unwrap(),
+    )
+    .await;
+    assert_eq!(body["workspace"]["id"], first["workspace"]["id"]);
+    assert_eq!(body["created"], false);
 }
