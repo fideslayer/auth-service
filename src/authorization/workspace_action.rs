@@ -19,6 +19,7 @@ pub(crate) enum WorkspaceAction {
     Run,
     ManageAccess,
     Delete,
+    Approve,
 }
 
 impl WorkspaceAction {
@@ -31,12 +32,13 @@ impl WorkspaceAction {
             Self::Run => "run",
             Self::ManageAccess => "manage_access",
             Self::Delete => "delete",
+            Self::Approve => "approve",
         }
     }
 }
 
 /// Decides a legacy workspace action for a member. A missing membership is denied
-/// by the caller. Owners always keep ManageAccess, on the Access resource. With a
+/// by the caller. Owners always keep `ManageAccess`, on the Access resource. With a
 /// resource, each mapped action must hold on its type, System and environment.
 /// Without one, only rows covering every System and environment count.
 pub(crate) fn workspace_action_allowed(
@@ -107,3 +109,7 @@ mod narrow_tests;
 #[cfg(test)]
 #[path = "workspace_action_access_tests.rs"]
 mod access_tests;
+
+#[cfg(test)]
+#[path = "workspace_action_approve_tests.rs"]
+mod approve_tests;

@@ -19,6 +19,10 @@ fn subject() -> AuthenticatedPrincipal {
         clearance: Some(Clearance::Internal),
         account_status: AccountStatus::Active,
         mfa_verified: true,
+        name: None,
+        client_name: None,
+        client_id: None,
+        credential_type: None,
     }
 }
 

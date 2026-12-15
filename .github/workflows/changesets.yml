@@ -1,0 +1,29 @@
+name: changesets
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  changeset-check:
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: [self-hosted, nixos]
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 0
+      - name: Require changeset
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          changed="$(git diff --name-only "$BASE...$HEAD")"
+          src="$(printf '%s\n' "$changed" | grep -v -e '^\.changeset/' -e '^\.github/' || true)"
+          note="$(printf '%s\n' "$changed" | grep -E '^\.changeset/.+\.md$' | grep -v '^\.changeset/README\.md$' || true)"
+          if [ -n "$src" ] && [ -z "$note" ]; then
+            echo '::error::Source files changed but no .changeset/*.md file was added. Run `npx changeset add` (or `npx changeset add --empty` if the change needs no release note).'
+            exit 1
+          fi

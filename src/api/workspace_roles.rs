@@ -4,7 +4,7 @@
 
 use std::collections::BTreeMap;
 
-use axum::{extract::State, http::HeaderMap, Json};
+use axum::{body::Bytes, extract::State, http::HeaderMap, Json};
 use serde::{Deserialize, Serialize};
 use utoipa::ToSchema;
 
@@ -37,9 +37,12 @@ pub(crate) struct WorkspaceRolesResponse {
 pub(crate) async fn list_workspace_roles(
     State(state): State<AppState>,
     headers: HeaderMap,
-    Json(request): Json<WorkspaceRolesRequest>,
+    body: Bytes,
 ) -> Result<Json<WorkspaceRolesResponse>, ServiceError> {
+    // Parse the body only after the key check, so a request without a key always gets 401.
     auth::require_service_key(&headers, &state.settings)?;
+    let request: WorkspaceRolesRequest = serde_json::from_slice(&body)
+        .map_err(|error| ServiceError::BadRequest(error.to_string()))?;
     let repository = &state.workspace_repository;
     let mut workspace_roles = BTreeMap::new();
     for workspace in repository.list_user_workspaces(&request.user_id).await? {

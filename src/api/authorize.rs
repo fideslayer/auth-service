@@ -9,40 +9,41 @@ pub(crate) async fn authorize(
 ) -> Result<Json<authorization::AuthorizationDecision>, ServiceError> {
     auth::require_service_key(&headers, &state.settings)?;
     let subject = state.authenticate(&headers).await?;
-    let decision = authorization::evaluate(&subject, &request);
-    if !decision.allow {
-        return Ok(Json(decision));
-    }
-    let membership = state
-        .workspace_repository
-        .get_membership(&request.resource.workspace_id, &subject.user_id)
-        .await?;
-    let allowed = match state
-        .workspace_repository
-        .get_member_access(&request.resource.workspace_id, &subject.user_id)
-        .await?
-    {
-        Some(access) => {
-            let sole_member = access.mode
-                == crate::authorization::grant_rules::PermissionsMode::Custom
-                && state
-                    .workspace_repository
-                    .count_memberships(&request.resource.workspace_id)
-                    .await?
-                    == 1;
-            authorization::workspace_action_allowed(
-                membership.as_ref(),
-                &access,
-                sole_member,
-                request.action,
-                Some(&request.resource),
-            )
+    let mut decision = authorization::evaluate(&subject, &request);
+    if decision.allow {
+        let membership = state
+            .workspace_repository
+            .get_membership(&request.resource.workspace_id, &subject.user_id)
+            .await?;
+        let allowed = match state
+            .workspace_repository
+            .get_member_access(&request.resource.workspace_id, &subject.user_id)
+            .await?
+        {
+            Some(access) => {
+                let sole_member = access.mode
+                    == crate::authorization::grant_rules::PermissionsMode::Custom
+                    && state
+                        .workspace_repository
+                        .count_memberships(&request.resource.workspace_id)
+                        .await?
+                        == 1;
+                authorization::workspace_action_allowed(
+                    membership.as_ref(),
+                    &access,
+                    sole_member,
+                    request.action,
+                    Some(&request.resource),
+                )
+            }
+            None => false,
+        };
+        if !allowed {
+            decision = authorization::decision::deny("workspace_membership_denied");
         }
-        None => false,
-    };
-    Ok(Json(if allowed {
-        decision
-    } else {
-        authorization::decision::deny("workspace_membership_denied")
-    }))
+    }
+    decision.client_id = subject.client_id;
+    decision.credential_type = subject.credential_type;
+    decision.user_id = Some(subject.user_id);
+    Ok(Json(decision))
 }

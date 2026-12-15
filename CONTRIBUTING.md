@@ -34,6 +34,7 @@ service. The complete runtime contract is defined in `.env.example`:
 - `AUTH0_MANAGEMENT_CLIENT_ID`
 - `AUTH0_MANAGEMENT_CLIENT_SECRET`
 - `AUTH0_MANAGEMENT_AUDIENCE` (optional)
+- `AUTH0_WEB_CLIENT_ID` (optional; unset or blank means web session tokens get no `credential_type`)
 
 `AUTH0_JWKS_JSON` is a test-only inline-JWKS override. Never use it in production. Keep `.env`, provider credentials, client secrets, and production service keys untracked.
 
@@ -42,7 +43,7 @@ service. The complete runtime contract is defined in `.env.example`:
 Run the service locally:
 
 ```sh
-cargo run
+cargo run --locked --bin fideslayer-auth-service
 ```
 
 The default local address is `http://127.0.0.1:8788` when `AUTH_SERVICE_BIND_ADDR` is set accordingly.
@@ -59,15 +60,9 @@ RUSTDOCFLAGS="-D warnings" cargo doc --no-deps --document-private-items
 
 The test suite uses the inline JWKS override where needed, so tests do not require live Auth0 credentials.
 
-## Pre-push validation
+## CI validation
 
-Enable the repository hook once per checkout:
-
-```sh
-git config core.hooksPath .githooks
-```
-
-The pre-push hook runs formatting, source-length checks, locked `cargo nextest` tests, Clippy, and documentation, all with warnings denied. GitHub Actions only builds images; it runs no tests, so the hook is the only gate. Install the test runner with `cargo install --locked cargo-nextest` if needed.
+The `checks` GitHub Actions workflow runs formatting, locked `cargo nextest` tests, Clippy, the client crate checks, `cargo deny check advisories`, and documentation, all with warnings denied. The `changesets` workflow requires a `.changeset/*.md` file when source files change relative to `develop`, and the `linecheck` workflow enforces the source-length limits. Run the same commands locally before you push. Install the test runner with `cargo install --locked cargo-nextest` if needed. Run `npm install` once to get the changesets CLI.
 
 ## Container validation
 

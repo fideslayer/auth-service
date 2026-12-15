@@ -5,7 +5,7 @@ use super::InMemoryWorkspaceRepository;
 use crate::error::ServiceError;
 use crate::workspaces::{
     CreateWorkspaceInput, ProvisionedWorkspace, UpdateWorkspaceInput, Workspace,
-    WorkspaceMembership, WorkspaceRepository, WorkspaceRole,
+    WorkspaceInvitation, WorkspaceMembership, WorkspaceRepository, WorkspaceRole,
 };
 
 #[async_trait]
@@ -70,6 +70,16 @@ impl WorkspaceRepository for InMemoryWorkspaceRepository {
     ) -> Result<Option<WorkspaceMembership>, ServiceError> {
         InMemoryWorkspaceRepository::delete_membership(self, workspace, user).await
     }
+    async fn upsert_invitation(&self, invitation: WorkspaceInvitation) -> Result<(), ServiceError> {
+        self.upsert_invitation_inner(invitation).await
+    }
+    async fn claim_invitations(
+        &self,
+        email: &str,
+        user_id: &str,
+    ) -> Result<Vec<String>, ServiceError> {
+        self.claim_invitations_inner(email, user_id).await
+    }
     async fn create_workspace(
         &self,
         input: CreateWorkspaceInput,
@@ -78,6 +88,17 @@ impl WorkspaceRepository for InMemoryWorkspaceRepository {
     }
     async fn delete_workspace(&self, id: &str) -> Result<(), ServiceError> {
         self.delete_workspace_inner(id).await
+    }
+    async fn get_default_workspace(
+        &self,
+        user_id: &str,
+    ) -> Result<Option<Workspace>, ServiceError> {
+        let state = self.state.read().unwrap();
+        Ok(state
+            .defaults
+            .get(user_id)
+            .and_then(|id| state.workspaces.get(id))
+            .cloned())
     }
     async fn provision_default_workspace(
         &self,

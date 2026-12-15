@@ -17,6 +17,8 @@ mod verify_controller;
 mod verify_service;
 #[cfg(test)]
 mod workspace_access_api_tests;
+#[cfg(test)]
+mod workspace_invitations;
 mod workspace_roles;
 #[cfg(test)]
 mod workspace_service_action_tests;
@@ -96,6 +98,9 @@ pub(crate) fn router(
 #[path = "account_status_tests.rs"]
 mod account_status_tests;
 #[cfg(test)]
+#[path = "authorize_credential_type_tests.rs"]
+mod authorize_credential_type_tests;
+#[cfg(test)]
 #[path = "authorize_tests.rs"]
 mod authorize_tests;
 #[cfg(test)]
@@ -117,11 +122,17 @@ mod tokens_tests;
 #[path = "user_capabilities_tests.rs"]
 mod user_capabilities_tests;
 #[cfg(test)]
+#[path = "verify_credential_type_tests.rs"]
+mod verify_credential_type_tests;
+#[cfg(test)]
 #[path = "verify_tests.rs"]
 mod verify_tests;
 #[cfg(test)]
 #[path = "verify_workspace_roles_tests.rs"]
 mod verify_workspace_roles_tests;
+#[cfg(test)]
+#[path = "workspace_roles_removed_admin_tests.rs"]
+mod workspace_roles_removed_admin_tests;
 #[cfg(test)]
 #[path = "workspace_roles_tests.rs"]
 mod workspace_roles_tests;

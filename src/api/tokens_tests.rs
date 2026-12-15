@@ -3,19 +3,8 @@ use serde_json::{json, Value};
 
 use super::support_tests::{AUDIENCE, ISSUER, KID, SECRET};
 
-pub(super) fn token(mut claims: Value) -> String {
-    let object = claims.as_object_mut().expect("claims object");
-    object
-        .entry("sub")
-        .or_insert_with(|| json!("auth0|integration"));
-    object.entry("aud").or_insert_with(|| json!(AUDIENCE));
-    object.entry("iss").or_insert_with(|| json!(ISSUER));
-    object
-        .entry("exp")
-        .or_insert_with(|| json!(jiff::Timestamp::now().as_second() + 300));
-    let mut header = Header::new(Algorithm::HS256);
-    header.kid = Some(KID.to_string());
-    encode(&header, &claims, &EncodingKey::from_secret(SECRET)).expect("integration JWT")
+pub(super) fn token(claims: Value) -> String {
+    token_with_secret(claims, SECRET)
 }
 
 pub(super) fn token_without_sub() -> String {

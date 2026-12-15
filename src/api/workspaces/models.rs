@@ -1,7 +1,7 @@
 use serde::{Deserialize, Serialize};
 use utoipa::ToSchema;
 
-use crate::workspaces::{Workspace, WorkspaceRole};
+use crate::workspaces::{Workspace, WorkspaceMembership, WorkspaceRole};
 
 #[derive(Debug, Deserialize, ToSchema)]
 pub(crate) struct CreateWorkspaceRequest {
@@ -14,9 +14,31 @@ pub(crate) struct UpdateWorkspaceRequest {
 }
 
 #[derive(Debug, Deserialize, ToSchema)]
-pub(crate) struct UpsertMembershipRequest {
-    pub(crate) user_id: String,
+pub(crate) struct UpdateMembershipRequest {
     pub(crate) role: WorkspaceRole,
+}
+
+/// Send exactly one of `user_id` (adds the member now) or `email` (stores a pending invitation).
+#[derive(Debug, Deserialize, ToSchema)]
+pub(crate) struct CreateMembershipRequest {
+    pub(crate) user_id: Option<String>,
+    pub(crate) email: Option<String>,
+    pub(crate) role: WorkspaceRole,
+}
+
+#[derive(Debug, Serialize, ToSchema)]
+pub(crate) struct InvitationResponse {
+    pub(crate) workspace_id: String,
+    pub(crate) email: String,
+    pub(crate) role: WorkspaceRole,
+    pub(crate) status: String,
+}
+
+#[derive(Debug, Serialize, ToSchema)]
+#[serde(untagged)]
+pub(crate) enum CreateMembershipResponse {
+    Membership(WorkspaceMembership),
+    Invitation(InvitationResponse),
 }
 
 #[derive(Debug, Serialize, ToSchema)]

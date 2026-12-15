@@ -19,11 +19,18 @@ missing_errors_doc = "deny"
 # Require a trailing `;` on the last statement of a `()`-returning block, so a
 # block that only runs statements never looks like it yields a value.
 semicolon_if_nothing_returned = "deny"
+# Reject a `.clone()` / `.to_owned()` whose original value is never used
+# again: the copy is a wasted allocation, and dropping it shows the value is
+# simply moved.
+redundant_clone = "deny"
+# Require backticks around code identifiers named in doc comments, so a type,
+# variant or field name never reads as ordinary prose in the rendered docs.
+doc_markdown = "deny"
 
 [dependencies]
 async-trait = "0.1"
 axum = "0.8"
-jiff = "0.2"
+jiff = { version = "0.2", default-features = false, features = ["std"] }
 jiff-sqlx = { version = "0.1", features = ["postgres"] }
 jsonwebtoken = "9"
 percent-encoding = "2"
@@ -43,10 +50,10 @@ opentelemetry-otlp = { version = "0.32", default-features = false, features = ["
 opentelemetry_sdk = { version = "0.32", features = ["rt-tokio", "logs"] }
 opentelemetry-appender-tracing = "0.32"
 tracing-opentelemetry = "0.33"
-tower = { version = "0.5", features = ["util"] }
 utoipa = { version = "6", features = ["axum_extras", "jiff_0_2"] }
 utoipa-swagger-ui = { version = "10", features = ["axum"] }
 uuid = { version = "1", features = ["serde", "v4"] }
 
 [dev-dependencies]
 opentelemetry_sdk = { version = "0.32", features = ["testing"] }
+tower = { version = "0.5", features = ["util"] }

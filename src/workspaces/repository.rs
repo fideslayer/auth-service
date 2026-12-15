@@ -9,7 +9,7 @@ use crate::{
 
 use super::{
     CreateWorkspaceInput, ProvisionedWorkspace, UpdateWorkspaceInput, Workspace,
-    WorkspaceMembership, WorkspaceRole,
+    WorkspaceInvitation, WorkspaceMembership, WorkspaceRole,
 };
 
 #[async_trait]
@@ -55,11 +55,22 @@ pub trait WorkspaceRepository: Send + Sync {
         workspace_id: &str,
         user_id: &str,
     ) -> Result<Option<WorkspaceMembership>, ServiceError>;
+    async fn upsert_invitation(&self, invitation: WorkspaceInvitation) -> Result<(), ServiceError>;
+    /// Turns every pending invitation for `email` into a membership of `user_id`, skipping
+    /// archived workspaces. Claimed invitations are deleted in the same atomic step.
+    /// Returns the ids of the claimed workspaces, including ones the user already belonged to.
+    async fn claim_invitations(
+        &self,
+        email: &str,
+        user_id: &str,
+    ) -> Result<Vec<String>, ServiceError>;
     async fn create_workspace(
         &self,
         input: CreateWorkspaceInput,
     ) -> Result<Workspace, ServiceError>;
     async fn delete_workspace(&self, workspace_id: &str) -> Result<(), ServiceError>;
+    async fn get_default_workspace(&self, user_id: &str)
+        -> Result<Option<Workspace>, ServiceError>;
     async fn provision_default_workspace(
         &self,
         input: CreateWorkspaceInput,

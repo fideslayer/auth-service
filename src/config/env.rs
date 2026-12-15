@@ -6,33 +6,29 @@ pub(super) fn env_or(key: &str, fallback: &str) -> String {
     std::env::var(key).unwrap_or_else(|_| fallback.to_string())
 }
 
+/// Unset uses the fallback. Set but blank is an error, never an empty value.
+pub(super) fn env_or_non_blank(key: &str, fallback: &str) -> Result<String, ServiceError> {
+    non_blank_setting(key, std::env::var(key).ok(), fallback)
+}
+
+fn non_blank_setting(
+    key: &str,
+    value: Option<String>,
+    fallback: &str,
+) -> Result<String, ServiceError> {
+    match value {
+        None => Ok(fallback.to_string()),
+        Some(value) if value.trim().is_empty() => Err(ServiceError::Configuration(format!(
+            "{key} must not be blank when set"
+        ))),
+        Some(value) => Ok(value),
+    }
+}
+
 pub(super) fn require_env(key: &str) -> Result<String, ServiceError> {
     let value = env_or(key, "");
     require_setting(key, &value)?;
     Ok(value)
-}
-
-pub(super) fn audiences_from_env() -> Result<Vec<String>, ServiceError> {
-    let configured = match std::env::var("AUTH0_AUDIENCES") {
-        Ok(value) if !value.trim().is_empty() => value,
-        _ => require_env("AUTH0_AUDIENCE")?,
-    };
-    audiences_from_setting(&configured)
-}
-
-fn audiences_from_setting(configured: &str) -> Result<Vec<String>, ServiceError> {
-    let audiences = configured
-        .split(',')
-        .map(str::trim)
-        .filter(|audience| !audience.is_empty())
-        .map(str::to_owned)
-        .collect::<Vec<_>>();
-    if audiences.is_empty() {
-        return Err(ServiceError::Configuration(
-            "AUTH0_AUDIENCES must contain at least one audience".to_string(),
-        ));
-    }
-    Ok(audiences)
 }
 
 pub(super) fn require_setting(key: &str, value: &str) -> Result<(), ServiceError> {
@@ -72,75 +68,5 @@ fn duration_from_setting(key: &str, value: &str) -> Result<Duration, ServiceErro
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn audiences_from_setting_trims_and_ignores_empty_entries() {
-        let audiences = audiences_from_setting(" primary, ,\tsecondary\n, ").unwrap();
-
-        assert_eq!(audiences, ["primary", "secondary"]);
-    }
-
-    #[test]
-    fn audiences_from_setting_rejects_only_blank_entries() {
-        assert!(matches!(
-            audiences_from_setting(" ,\t,\n "),
-            Err(ServiceError::Configuration(message))
-                if message == "AUTH0_AUDIENCES must contain at least one audience"
-        ));
-    }
-
-    #[test]
-    fn duration_from_setting_rejects_invalid_seconds() {
-        for value in ["0", "five", "-1", "1.5", "18446744073709551616"] {
-            assert!(matches!(
-                duration_from_setting("AUTH0_JWKS_CACHE_TTL_SECONDS", value),
-                Err(ServiceError::Configuration(message))
-                    if message.contains("AUTH0_JWKS_CACHE_TTL_SECONDS")
-            ));
-        }
-    }
-
-    #[test]
-    fn duration_from_setting_rejects_whitespace_only_value() {
-        assert!(matches!(
-            duration_from_setting("AUTH0_JWKS_CACHE_TTL_SECONDS", " \t\n "),
-            Err(ServiceError::Configuration(message))
-                if message.contains("AUTH0_JWKS_CACHE_TTL_SECONDS")
-        ));
-    }
-
-    #[test]
-    fn duration_from_setting_accepts_positive_seconds() {
-        let duration = duration_from_setting("AUTH0_JWKS_REQUEST_TIMEOUT_SECONDS", "5").unwrap();
-
-        assert_eq!(duration, Duration::from_secs(5));
-    }
-
-    #[test]
-    fn duration_from_setting_accepts_surrounding_whitespace() {
-        let duration =
-            duration_from_setting("AUTH0_JWKS_REQUEST_TIMEOUT_SECONDS", " \t5\n").unwrap();
-
-        assert_eq!(duration, Duration::from_secs(5));
-    }
-
-    #[test]
-    fn first_non_blank_skips_whitespace_only_value_for_later_non_blank_value() {
-        let values = [Some("   ".to_string()), Some("second".to_string())];
-        assert_eq!(first_non_blank(values.into_iter()), Some("second".into()));
-    }
-
-    #[test]
-    fn first_non_blank_returns_none_when_all_values_are_blank_or_missing() {
-        let values = [None, Some("".to_string()), Some("  \t\n".to_string())];
-        assert_eq!(first_non_blank(values.into_iter()), None);
-    }
-
-    #[test]
-    fn first_non_blank_returns_first_non_blank_value() {
-        let values = [Some("first".to_string()), Some("second".to_string())];
-        assert_eq!(first_non_blank(values.into_iter()), Some("first".into()));
-    }
-}
+#[path = "env_tests.rs"]
+mod tests;

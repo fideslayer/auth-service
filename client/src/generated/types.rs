@@ -44,9 +44,8 @@ pub struct UserCapabilityProfile {
     pub updated_at: Option<chrono::DateTime<chrono::Utc>>,
 }
 #[derive(Debug, Clone, Deserialize, Serialize)]
-pub struct UpsertMembershipRequest {
+pub struct UpdateMembershipRequest {
     pub role: WorkspaceRole,
-    pub user_id: String,
 }
 #[derive(Debug, Clone, Deserialize, Serialize)]
 pub struct ReplaceUserCapabilityProfileRequest {
@@ -83,10 +82,91 @@ impl AsRef<str> for CustomAgentCapability {
 pub type ListWorkspacesResponse = Vec<Workspace>;
 pub type ListMembershipsResponse = Vec<WorkspaceMembership>;
 #[derive(Debug, Clone, Deserialize, Serialize)]
+pub struct DefaultWorkspaceResponse {
+    pub created: bool,
+    pub workspace: Workspace,
+}
+#[derive(Debug, Clone, Deserialize, Serialize)]
+pub struct Workspace {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub archived_at: Option<chrono::DateTime<chrono::Utc>>,
+    pub created_at: chrono::DateTime<chrono::Utc>,
+    pub created_by: String,
+    pub id: String,
+    pub name: String,
+    pub updated_at: chrono::DateTime<chrono::Utc>,
+}
+#[derive(Debug, Clone, Deserialize, Serialize)]
+#[serde(untagged)]
+pub enum CreateMembershipResponse {
+    WorkspaceMembership(WorkspaceMembership),
+    InvitationResponse(InvitationResponse),
+}
+#[derive(Debug, Clone, Deserialize, Serialize)]
 pub struct WorkspaceMembership {
     pub role: WorkspaceRole,
     pub user_id: String,
     pub workspace_id: String,
+}
+#[derive(Debug, Clone, Deserialize, Serialize)]
+pub struct InvitationResponse {
+    pub email: String,
+    pub role: WorkspaceRole,
+    pub status: String,
+    pub workspace_id: String,
+}
+///Send exactly one of `user_id` (adds the member now) or `email` (stores a pending invitation).
+#[derive(Debug, Clone, Deserialize, Serialize)]
+pub struct CreateMembershipRequest {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub email: Option<String>,
+    pub role: WorkspaceRole,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub user_id: Option<String>,
+}
+impl CreateMembershipRequest {
+    /// Construct this request with every required wire field.
+    pub fn new(role: WorkspaceRole) -> Self {
+        Self {
+            role,
+            email: None,
+            user_id: None,
+        }
+    }
+    /// Start a dependency-free builder with every required wire field.
+    pub fn builder(role: WorkspaceRole) -> CreateMembershipRequestBuilder {
+        CreateMembershipRequestBuilder::new(role)
+    }
+}
+/// Dependency-free builder for [`#struct_name`].
+#[derive(Debug, Clone)]
+#[must_use]
+pub struct CreateMembershipRequestBuilder {
+    value: CreateMembershipRequest,
+}
+impl CreateMembershipRequestBuilder {
+    /// Start a builder with every required wire field.
+    pub fn new(role: WorkspaceRole) -> Self {
+        Self {
+            value: CreateMembershipRequest::new(role),
+        }
+    }
+    #[doc = concat!("Set the optional `", "email", "` request field.")]
+    #[must_use]
+    pub fn email(mut self, email: String) -> Self {
+        self.value.email = Some(email);
+        self
+    }
+    #[doc = concat!("Set the optional `", "user_id", "` request field.")]
+    #[must_use]
+    pub fn user_id(mut self, user_id: String) -> Self {
+        self.value.user_id = Some(user_id);
+        self
+    }
+    /// Finish building the request model.
+    pub fn build(self) -> CreateMembershipRequest {
+        self.value
+    }
 }
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize, Default)]
 pub enum WorkspaceRole {
@@ -113,21 +193,6 @@ impl AsRef<str> for WorkspaceRole {
     fn as_ref(&self) -> &str {
         self.as_str()
     }
-}
-#[derive(Debug, Clone, Deserialize, Serialize)]
-pub struct DefaultWorkspaceResponse {
-    pub created: bool,
-    pub workspace: Workspace,
-}
-#[derive(Debug, Clone, Deserialize, Serialize)]
-pub struct Workspace {
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub archived_at: Option<chrono::DateTime<chrono::Utc>>,
-    pub created_at: chrono::DateTime<chrono::Utc>,
-    pub created_by: String,
-    pub id: String,
-    pub name: String,
-    pub updated_at: chrono::DateTime<chrono::Utc>,
 }
 /**Requests a workspace action decision for a subject a trusted internal caller has
 already cryptographically verified (no bearer token is available to forward).*/
@@ -204,6 +269,8 @@ pub enum WorkspaceAction {
     ManageAccess,
     #[serde(rename = "delete")]
     Delete,
+    #[serde(rename = "approve")]
+    Approve,
 }
 impl WorkspaceAction {
     pub fn as_str(&self) -> &'static str {
@@ -215,6 +282,7 @@ impl WorkspaceAction {
             Self::Run => "run",
             Self::ManageAccess => "manage_access",
             Self::Delete => "delete",
+            Self::Approve => "approve",
         }
     }
 }
@@ -308,6 +376,20 @@ pub struct RequestContext {
     pub mfa_required: Option<bool>,
 }
 #[derive(Debug, Clone, Deserialize, Serialize)]
+pub struct AuthorizationDecision {
+    pub allow: bool,
+    ///The verified token's Auth0 `azp` client id, when it has safe characters.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub client_id: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub credential_type: Option<CredentialType>,
+    pub policy_id: String,
+    pub reason_code: String,
+    ///The verified principal's internal user id, the same value /v1/verify returns as `user_id`.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub user_id: Option<String>,
+}
+#[derive(Debug, Clone, Deserialize, Serialize)]
 pub struct AuthenticatedPrincipal {
     pub account_status: AccountStatus,
     pub auth0_sub: String,
@@ -315,6 +397,14 @@ pub struct AuthenticatedPrincipal {
     pub can_request_write: bool,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub clearance: Option<Clearance>,
+    ///The verified token's Auth0 `azp` client id, when it has safe characters.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub client_id: Option<String>,
+    ///The OAuth client's name from the Auth0 access token, when Auth0 sends one.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub client_name: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub credential_type: Option<CredentialType>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub department: Option<String>,
     ///Effective Custom Agent capabilities derived from the requested profile and verified scopes.
@@ -323,6 +413,9 @@ pub struct AuthenticatedPrincipal {
     pub email: Option<String>,
     pub email_verified: bool,
     pub mfa_verified: bool,
+    ///The signed-in person's name from the Auth0 access token, when Auth0 sends one.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub name: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub plan: Option<String>,
     ///Capabilities explicitly requested for the user's Custom Agent.
@@ -340,6 +433,33 @@ pub struct AuthenticatedPrincipalWorkspaceRoles {
     /// `additionalProperties` value schema.
     #[serde(flatten)]
     pub additional_properties: std::collections::BTreeMap<String, String>,
+}
+///How the verified bearer token was issued. Additive: absent when unknown.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize, Default)]
+pub enum CredentialType {
+    #[default]
+    #[serde(rename = "session")]
+    Session,
+    #[serde(rename = "api_token")]
+    ApiToken,
+}
+impl CredentialType {
+    pub fn as_str(&self) -> &'static str {
+        match self {
+            Self::Session => "session",
+            Self::ApiToken => "api_token",
+        }
+    }
+}
+impl ::std::fmt::Display for CredentialType {
+    fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+        f.write_str(self.as_str())
+    }
+}
+impl AsRef<str> for CredentialType {
+    fn as_ref(&self) -> &str {
+        self.as_str()
+    }
 }
 ///The closed hierarchy of data clearances recognized by Auth Service.
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize, Default)]
@@ -400,12 +520,6 @@ impl AsRef<str> for AccountStatus {
     fn as_ref(&self) -> &str {
         self.as_str()
     }
-}
-#[derive(Debug, Clone, Deserialize, Serialize)]
-pub struct AuthorizationDecision {
-    pub allow: bool,
-    pub policy_id: String,
-    pub reason_code: String,
 }
 #[derive(Debug, Clone, Deserialize, Serialize)]
 pub struct CreateWorkspaceRequest {
