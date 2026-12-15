@@ -18,7 +18,13 @@ mod verify_service;
 #[cfg(test)]
 mod workspace_access_api_tests;
 #[cfg(test)]
-mod workspace_invitations_tests;
+mod workspace_invitation_claim_tests;
+#[cfg(test)]
+mod workspace_invitation_create_tests;
+#[cfg(test)]
+mod workspace_invitation_safety_tests;
+#[cfg(test)]
+mod workspace_invitations_support_tests;
 mod workspace_roles;
 #[cfg(test)]
 mod workspace_service_action_tests;
