@@ -26,6 +26,7 @@ pub(crate) struct Invite<'a> {
     pub(crate) role: &'a str,
 }
 
+#[tracing::instrument(name = "invitation_email.send", skip_all, fields(otel.status_code = tracing::field::Empty))]
 pub(crate) async fn send(
     client: &reqwest::Client,
     settings: &InviteEmailSettings,
@@ -54,14 +55,20 @@ pub(crate) async fn send(
     match response {
         Ok(response) if response.status().is_success() => EmailDelivery::Sent,
         Ok(response) => {
-            tracing::warn!(status = %response.status(), "invitation email rejected by Resend");
+            tracing::error!(status = %response.status(), "invitation email rejected by Resend");
+            fail_span();
             EmailDelivery::Failed
         }
         Err(error) => {
-            tracing::warn!(error = %error.without_url(), "invitation email request failed");
+            tracing::error!(error = %error.without_url(), "invitation email request failed");
+            fail_span();
             EmailDelivery::Failed
         }
     }
+}
+
+fn fail_span() {
+    tracing::Span::current().record("otel.status_code", "ERROR");
 }
 
 /// Returns `(subject, html, text)`. Names and addresses are escaped in the HTML part only.
