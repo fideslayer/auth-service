@@ -1,7 +1,7 @@
 use crate::{
     auth::AuthenticatedPrincipal,
     error::ServiceError,
-    workspaces::{CreateWorkspaceInput, DynWorkspaceRepository},
+    workspaces::{invitations::normalize_email, CreateWorkspaceInput, DynWorkspaceRepository},
 };
 pub(crate) async fn active_workspace_ids(
     repository: &DynWorkspaceRepository,
@@ -14,10 +14,31 @@ pub(crate) async fn active_workspace_ids(
         .map(|w| w.id)
         .collect())
 }
+/// Claims pending invitations for a verified email. Returns the claimed workspace ids.
+/// Unverified emails never claim.
+pub(crate) async fn claim_verified_invitations(
+    repository: &DynWorkspaceRepository,
+    principal: &AuthenticatedPrincipal,
+) -> Result<Vec<String>, ServiceError> {
+    if !principal.email_verified {
+        return Ok(Vec::new());
+    }
+    match principal.email.as_deref().and_then(normalize_email) {
+        Some(email) => {
+            repository
+                .claim_invitations(&email, &principal.user_id)
+                .await
+        }
+        None => Ok(Vec::new()),
+    }
+}
+
 pub(crate) async fn ensure_workspace_membership(
     repository: &DynWorkspaceRepository,
     principal: &mut AuthenticatedPrincipal,
 ) -> Result<(), ServiceError> {
+    // Claim before the default-workspace branch, so an invited new user does not get "My workspace".
+    claim_verified_invitations(repository, principal).await?;
     let ids = active_workspace_ids(repository, &principal.user_id).await?;
     if ids.is_empty() {
         let p = repository

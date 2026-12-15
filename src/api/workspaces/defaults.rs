@@ -4,7 +4,7 @@ use crate::{
         workspaces::{helpers::principal, DefaultWorkspaceResponse},
     },
     error::ServiceError,
-    workspaces::CreateWorkspaceInput,
+    workspaces::{ensure_workspace_membership::claim_verified_invitations, CreateWorkspaceInput},
 };
 use axum::{extract::State, http::HeaderMap, Json};
 pub(crate) async fn provision_default_workspace(
@@ -12,6 +12,21 @@ pub(crate) async fn provision_default_workspace(
     h: HeaderMap,
 ) -> Result<Json<DefaultWorkspaceResponse>, ServiceError> {
     let p = principal(&s, &h).await?;
+    // An invited user gets the invited workspace, not a new default one.
+    let claimed = claim_verified_invitations(&s.workspace_repository, &p).await?;
+    if !claimed.is_empty() {
+        let workspace = s
+            .workspace_repository
+            .get_workspaces(&claimed)
+            .await?
+            .into_iter()
+            .next()
+            .ok_or(ServiceError::NotFound)?;
+        return Ok(Json(DefaultWorkspaceResponse {
+            workspace,
+            created: false,
+        }));
+    }
     let x = s
         .workspace_repository
         .provision_default_workspace(CreateWorkspaceInput {

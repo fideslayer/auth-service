@@ -58,6 +58,9 @@ impl InMemoryWorkspaceRepository {
         state
             .memberships
             .retain(|(workspace, _), _| workspace != id);
+        state
+            .invitations
+            .retain(|(workspace, _), _| workspace != id);
         Ok(())
     }
     pub(super) async fn provision_default_workspace_inner(

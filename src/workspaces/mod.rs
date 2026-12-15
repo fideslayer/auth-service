@@ -1,4 +1,5 @@
 pub(crate) mod ensure_workspace_membership;
+pub(crate) mod invitations;
 mod models;
 mod postgres;
 mod repository;
@@ -10,7 +11,7 @@ mod in_memory;
 pub use in_memory::InMemoryWorkspaceRepository;
 pub use models::{
     CreateWorkspaceInput, ProvisionedWorkspace, UpdateWorkspaceInput, Workspace,
-    WorkspaceMembership, WorkspaceRole,
+    WorkspaceInvitation, WorkspaceMembership, WorkspaceRole,
 };
 pub use postgres::PostgresWorkspaceRepository;
 pub use repository::{DynWorkspaceRepository, WorkspaceRepository};

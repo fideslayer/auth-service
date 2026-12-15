@@ -1,9 +1,10 @@
 mod defaults;
+mod invitations;
 mod member_access;
 mod queries;
 use super::{
     CreateWorkspaceInput, ProvisionedWorkspace, UpdateWorkspaceInput, Workspace,
-    WorkspaceMembership, WorkspaceRepository, WorkspaceRole,
+    WorkspaceInvitation, WorkspaceMembership, WorkspaceRepository, WorkspaceRole,
 };
 use crate::{
     authorization::grant_rules::{AgentAccess, MemberAccess},
@@ -104,6 +105,16 @@ impl WorkspaceRepository for PostgresWorkspaceRepository {
                 .await?;
         }
         Ok(m)
+    }
+    async fn upsert_invitation(&self, i: WorkspaceInvitation) -> Result<(), ServiceError> {
+        invitations::upsert_invitation(&self.pool, i).await
+    }
+    async fn claim_invitations(
+        &self,
+        email: &str,
+        user_id: &str,
+    ) -> Result<Vec<String>, ServiceError> {
+        invitations::claim_invitations(&self.pool, email, user_id).await
     }
     async fn create_workspace(
         &self,

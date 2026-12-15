@@ -1,10 +1,11 @@
+mod invitations;
 mod lifecycle;
 mod memberships;
 mod workspaces;
 
 use std::{collections::HashMap, sync::RwLock};
 
-use super::{Workspace, WorkspaceMembership};
+use super::{Workspace, WorkspaceInvitation, WorkspaceMembership};
 use crate::authorization::grant_rules::{AgentAccess, MemberAccess};
 
 #[derive(Default)]
@@ -17,6 +18,8 @@ pub(super) struct InMemoryWorkspaceState {
     pub(super) workspaces: HashMap<String, Workspace>,
     pub(super) defaults: HashMap<String, String>,
     pub(super) memberships: HashMap<(String, String), WorkspaceMembership>,
+    /// Keyed by (`workspace_id`, email), like the Postgres primary key.
+    pub(super) invitations: HashMap<(String, String), WorkspaceInvitation>,
     pub(super) member_access: HashMap<(String, String), MemberAccess>,
     pub(super) agent_access: HashMap<(String, String), AgentAccess>,
 }
