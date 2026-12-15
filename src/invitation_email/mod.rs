@@ -2,11 +2,14 @@
 
 use std::time::Duration;
 
+use opentelemetry::global;
+use opentelemetry_http::HeaderInjector;
 use serde::Serialize;
 use serde_json::json;
 use utoipa::ToSchema;
 
 use crate::config::InviteEmailSettings;
+use tracing_opentelemetry::OpenTelemetrySpanExt;
 
 const SEND_TIMEOUT: Duration = Duration::from_secs(5);
 
@@ -45,8 +48,14 @@ pub(crate) async fn send(
         "html": html,
         "text": text,
     });
+    let mut headers = reqwest::header::HeaderMap::new();
+    let context = tracing::Span::current().context();
+    global::get_text_map_propagator(|propagator| {
+        propagator.inject_context(&context, &mut HeaderInjector(&mut headers));
+    });
     let response = client
         .post(url)
+        .headers(headers)
         .bearer_auth(api_key)
         .timeout(SEND_TIMEOUT)
         .json(&body)
