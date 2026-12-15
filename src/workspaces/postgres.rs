@@ -1,6 +1,8 @@
+mod create;
 mod defaults;
 mod invitations;
 mod member_access;
+mod memberships;
 mod queries;
 use super::{
     CreateWorkspaceInput, ProvisionedWorkspace, UpdateWorkspaceInput, Workspace,
@@ -62,7 +64,7 @@ impl WorkspaceRepository for PostgresWorkspaceRepository {
         w: &str,
         u: &str,
     ) -> Result<Option<WorkspaceMembership>, ServiceError> {
-        sqlx::query_as::<_,(String,String,String)>("SELECT workspace_id,user_id,role FROM workspace_memberships WHERE workspace_id=$1 AND user_id=$2").bind(w).bind(u).fetch_optional(&self.pool).await.map(|r|r.map(membership)).map_err(ServiceError::from)
+        memberships::get_membership(&self.pool, w, u).await
     }
     async fn list_memberships(&self, w: &str) -> Result<Vec<WorkspaceMembership>, ServiceError> {
         sqlx::query_as::<_,(String,String,String)>("SELECT workspace_id,user_id,role FROM workspace_memberships WHERE workspace_id=$1 ORDER BY user_id").bind(w).fetch_all(&self.pool).await.map(|r|r.into_iter().map(membership).collect()).map_err(ServiceError::from)
@@ -71,8 +73,7 @@ impl WorkspaceRepository for PostgresWorkspaceRepository {
         &self,
         m: WorkspaceMembership,
     ) -> Result<WorkspaceMembership, ServiceError> {
-        sqlx::query("INSERT INTO workspace_memberships(workspace_id,user_id,role) VALUES($1,$2,$3) ON CONFLICT(workspace_id,user_id) DO UPDATE SET role=EXCLUDED.role,updated_at=NOW()").bind(&m.workspace_id).bind(&m.user_id).bind(m.role.as_str()).execute(&self.pool).await?;
-        Ok(m)
+        memberships::upsert_membership(&self.pool, m).await
     }
     async fn update_membership(
         &self,
@@ -80,31 +81,14 @@ impl WorkspaceRepository for PostgresWorkspaceRepository {
         u: &str,
         r: WorkspaceRole,
     ) -> Result<Option<WorkspaceMembership>, ServiceError> {
-        if self.get_membership(w, u).await?.is_none() {
-            return Ok(None);
-        };
-        self.upsert_membership(WorkspaceMembership {
-            workspace_id: w.into(),
-            user_id: u.into(),
-            role: r,
-        })
-        .await
-        .map(Some)
+        memberships::update_membership(&self.pool, w, u, r).await
     }
     async fn delete_membership(
         &self,
         w: &str,
         u: &str,
     ) -> Result<Option<WorkspaceMembership>, ServiceError> {
-        let m = self.get_membership(w, u).await?;
-        if m.is_some() {
-            sqlx::query("DELETE FROM workspace_memberships WHERE workspace_id=$1 AND user_id=$2")
-                .bind(w)
-                .bind(u)
-                .execute(&self.pool)
-                .await?;
-        }
-        Ok(m)
+        memberships::delete_membership(&self.pool, w, u).await
     }
     async fn upsert_invitation(&self, i: WorkspaceInvitation) -> Result<(), ServiceError> {
         invitations::upsert_invitation(&self.pool, i).await
@@ -120,19 +104,7 @@ impl WorkspaceRepository for PostgresWorkspaceRepository {
         &self,
         input: CreateWorkspaceInput,
     ) -> Result<Workspace, ServiceError> {
-        let mut tx = self.pool.begin().await?;
-        let id = generated_workspace_id();
-        let row=sqlx::query_as::<_,queries::WorkspaceRow>("INSERT INTO workspaces(id,name,created_by) VALUES($1,$2,$3) RETURNING id,name,created_by,archived_at,created_at,updated_at").bind(&id).bind(&input.name).bind(&input.created_by).fetch_one(&mut *tx).await?;
-        sqlx::query(
-            "INSERT INTO workspace_memberships(workspace_id,user_id,role) VALUES($1,$2,$3)",
-        )
-        .bind(&id)
-        .bind(&input.created_by)
-        .bind("owner")
-        .execute(&mut *tx)
-        .await?;
-        tx.commit().await?;
-        Ok(Workspace::from(row))
+        create::create_workspace(&self.pool, input).await
     }
     async fn delete_workspace(&self, id: &str) -> Result<(), ServiceError> {
         queries::delete_workspace(self, id).await
