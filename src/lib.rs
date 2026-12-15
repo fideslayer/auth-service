@@ -8,7 +8,6 @@ mod config;
 mod error;
 #[cfg(test)]
 mod error_tests;
-mod invitation_email;
 
 mod telemetry;
 #[cfg(test)]

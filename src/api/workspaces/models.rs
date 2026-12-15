@@ -2,7 +2,7 @@ use serde::{Deserialize, Serialize};
 use utoipa::ToSchema;
 
 use crate::{
-    invitation_email::EmailDelivery,
+    api::workspaces::invitation_email::EmailDelivery,
     workspaces::{Workspace, WorkspaceMembership, WorkspaceRole},
 };
 

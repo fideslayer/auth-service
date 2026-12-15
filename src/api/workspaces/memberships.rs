@@ -3,6 +3,7 @@ use crate::{
         state::AppState,
         workspaces::{
             helpers::{memberships, prevent_last_owner_change, principal, require_relation},
+            invitation_email::{send, EmailDelivery, Invite},
             models::{
                 CreateMembershipRequest, CreateMembershipResponse, InvitationResponse,
                 UpdateMembershipRequest,
@@ -10,7 +11,6 @@ use crate::{
         },
     },
     error::ServiceError,
-    invitation_email::{send, EmailDelivery, Invite},
     workspaces::{invitations::normalize_email, WorkspaceInvitation, WorkspaceMembership},
 };
 use axum::{

@@ -1,5 +1,5 @@
+use super::{render, Invite};
 use crate::config::InviteEmailSettings;
-use crate::invitation_email::{render, Invite};
 
 #[test]
 fn invite_email_escapes_names_in_the_html_part_only() {

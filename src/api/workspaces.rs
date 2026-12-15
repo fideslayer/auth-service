@@ -1,6 +1,7 @@
 mod defaults;
 mod handlers;
 mod helpers;
+mod invitation_email;
 mod list;
 mod memberships;
 mod models;
