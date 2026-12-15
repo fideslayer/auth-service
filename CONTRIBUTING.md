@@ -60,15 +60,9 @@ RUSTDOCFLAGS="-D warnings" cargo doc --no-deps --document-private-items
 
 The test suite uses the inline JWKS override where needed, so tests do not require live Auth0 credentials.
 
-## Pre-push validation
+## CI validation
 
-Enable the repository hook once per checkout:
-
-```sh
-git config core.hooksPath .githooks
-```
-
-The pre-push hook runs formatting, source-length checks, a changeset check (source changes relative to `develop` require a `.changeset/*.md` file), locked `cargo nextest` tests, Clippy, and documentation, all with warnings denied. GitHub Actions only builds images; it runs no tests, so the hook is the only gate. Install the test runner with `cargo install --locked cargo-nextest` if needed. Run `npm install` once to get the changesets CLI.
+The `checks` GitHub Actions workflow runs formatting, locked `cargo nextest` tests, Clippy, the client crate checks, `cargo deny check advisories`, and documentation, all with warnings denied. The `changesets` workflow requires a `.changeset/*.md` file when source files change relative to `develop`, and the `linecheck` workflow enforces the source-length limits. Run the same commands locally before you push. Install the test runner with `cargo install --locked cargo-nextest` if needed. Run `npm install` once to get the changesets CLI.
 
 ## Container validation
 
