@@ -10,8 +10,7 @@ name: Production image
 # fideslayer/infrastructure, which resolves each service from that tag,
 # and waits for it: the job fails if the deploy fails.
 
-# GitHub Actions only copies images here; it does not run tests or lints.
-# Those run locally in the pre-push hook before code reaches GitHub.
+# This workflow only copies images; the `checks` workflow runs tests and lints.
 
 on:
   push:
