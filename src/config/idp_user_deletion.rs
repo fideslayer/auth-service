@@ -6,11 +6,11 @@ use crate::error::ServiceError;
 pub enum IdpUserDeletion {
     /// Delete the user through the Auth0 Management API. The default.
     Auth0,
-    /// Make no identity-provider call. The customer IdP admin removes the user.
+    /// Make no identity-provider call. The customer identity admin removes the user.
     Keep,
 }
 
-/// IDP_USER_DELETION: `auth0` (default) or `none`. Set but blank or any other value fails startup.
+/// `IDP_USER_DELETION`: `auth0` (default) or `none`. Set but blank or any other value fails startup.
 pub(super) fn from_env() -> Result<IdpUserDeletion, ServiceError> {
     parse(&env_or_non_blank("IDP_USER_DELETION", "auth0")?)
 }

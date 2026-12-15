@@ -37,7 +37,7 @@ pub struct Settings {
     pub management_client_id: Option<String>,
     pub management_client_secret: Option<String>,
     pub management_audience: Option<String>,
-    /// IDP_USER_DELETION: whether DELETE /v1/account also deletes the IdP user.
+    /// `IDP_USER_DELETION`: whether DELETE /v1/account also deletes the identity-provider user.
     pub idp_user_deletion: IdpUserDeletion,
     /// Public client id of the browser web app; used to tell session tokens apart.
     pub web_client_id: Option<String>,
