@@ -13,7 +13,10 @@ mod github_oidc;
 #[path = "config/invite_email.rs"]
 mod invite_email;
 pub use github_oidc::GithubOidcSettings;
+#[path = "config/smtp.rs"]
+mod smtp;
 pub use invite_email::InviteEmailSettings;
+pub use smtp::{SmtpSettings, SmtpTls};
 
 use audiences::audiences_from_env;
 use env::{

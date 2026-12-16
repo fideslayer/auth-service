@@ -39,6 +39,7 @@ service. The complete runtime contract is defined in `.env.example`:
 - `INVITE_EMAIL_FROM` (optional)
 - `WEB_APP_URL` (optional; linked from invitation emails)
 - `RESEND_API_URL` (optional; points tests at a mock server)
+- `SMTP_HOST`, `SMTP_PORT`, `SMTP_TLS`, `SMTP_USER`, `SMTP_PASSWORD`, `SMTP_FROM` (optional; SMTP invitation email when `RESEND_API_KEY` is unset)
 
 `AUTH0_JWKS_JSON` is a test-only inline-JWKS override. Never use it in production. Keep `.env`, provider credentials, client secrets, and production service keys untracked.
 
