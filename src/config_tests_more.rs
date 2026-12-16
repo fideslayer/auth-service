@@ -56,3 +56,50 @@ fn algorithm_rejects_an_unsupported_value() {
             if message == "unsupported AUTH0_JWT_ALGORITHM PS256"
     ));
 }
+
+#[test]
+fn additional_issuers_accepts_http_and_no_trailing_slash() {
+    let issuers = additional_issuers_from_setting(
+        "http://keycloak:8080/realms/fideslayer,https://idp.example/realms/a",
+    )
+    .unwrap();
+
+    assert_eq!(issuers.len(), 2);
+}
+
+#[test]
+fn accepted_issuers_cover_both_slash_forms_of_every_issuer() {
+    let mut settings = settings();
+    settings.issuer = "http://keycloak:8080/realms/fideslayer".to_string();
+    settings.additional_issuers = vec!["https://idp.example/".to_string()];
+
+    assert_eq!(
+        settings.accepted_issuers(),
+        [
+            "http://keycloak:8080/realms/fideslayer",
+            "http://keycloak:8080/realms/fideslayer/",
+            "https://idp.example",
+            "https://idp.example/",
+        ]
+    );
+}
+
+#[test]
+fn startup_accepts_es256() {
+    let mut settings = settings();
+    settings.algorithm = "ES256".to_string();
+
+    assert!(settings.validate_for_startup().is_ok());
+}
+
+#[test]
+fn startup_skips_github_jwks_when_github_oidc_is_disabled() {
+    let mut settings = settings();
+    settings.algorithm = "RS256".to_string();
+    settings.github_oidc.jwks_url.clear();
+    settings.github_oidc.jwks_json = None;
+    assert!(settings.validate_for_startup().is_err());
+
+    settings.github_oidc.enabled = false;
+    assert!(settings.validate_for_startup().is_ok());
+}
