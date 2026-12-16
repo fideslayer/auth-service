@@ -7,11 +7,12 @@ use axum::{
 };
 use serde::Serialize;
 use serde_json::{json, Value};
+use utoipa::ToSchema;
 
 use crate::{api::state::AppState, auth, error::ServiceError};
 use signing::{effective_registry_url, public_jwk, sign, RegistryTokenSettings, TOKEN_TTL_SECONDS};
 
-#[derive(Debug, Serialize)]
+#[derive(Debug, Serialize, ToSchema)]
 pub(crate) struct RegistryTokenResponse {
     pub(crate) access_token: String,
     pub(crate) token_type: String,
@@ -21,6 +22,7 @@ pub(crate) struct RegistryTokenResponse {
     pub(crate) workspace_id: String,
 }
 
+#[utoipa::path(post,path="/v1/workspaces/{workspace_id}/registry-token",tag="workspaces",params(("workspace_id"=String,Path)),security(("bearer_auth"=[])),responses((status=200, description = "Registry token issued for the workspace registry", body=RegistryTokenResponse),(status=403, description = "Caller is not a member of this workspace"),(status=404, description = "Requested resource not found")))]
 pub(crate) async fn issue_registry_token(
     State(s): State<AppState>,
     Path(workspace_id): Path<String>,
@@ -61,6 +63,7 @@ pub(crate) async fn issue_registry_token(
 }
 
 /// Public keys that registries use to verify registry tokens. Empty when no key is configured.
+#[utoipa::path(get,path="/v1/registry-token/jwks.json",tag="workspaces",responses((status=200, description = "Public keys that verify registry tokens (JWK set)")))]
 pub(crate) async fn registry_token_jwks() -> Result<Json<Value>, ServiceError> {
     let keys = match RegistryTokenSettings::from_env()? {
         Some(settings) => vec![public_jwk(&settings.signing_key_pem)?],
