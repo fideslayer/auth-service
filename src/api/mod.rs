@@ -20,6 +20,7 @@ mod workspace_access_api_tests;
 #[cfg(test)]
 mod workspace_invitations;
 #[cfg(test)]
+#[path = "workspace_registry_url/tests.rs"]
 mod workspace_registry_url_tests;
 mod workspace_roles;
 #[cfg(test)]
