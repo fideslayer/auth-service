@@ -4,7 +4,7 @@ use jsonwebtoken::{encode, Algorithm, EncodingKey, Header};
 use serde_json::{json, Value};
 
 use super::tests::settings;
-use super::{verify_bearer, AuthenticatedPrincipal, JwksCache};
+use super::{verify_bearer, AuthenticatedPrincipal, CredentialType, JwksCache};
 use crate::{config::Settings, error::ServiceError};
 
 pub(super) const ISSUER: &str = "http://keycloak:8080/realms/fideslayer";
@@ -85,4 +85,51 @@ async fn rs256_configured_service_rejects_an_es256_token() {
     };
 
     assert!(verify(&settings, &keycloak_token(json!({}))).await.is_err());
+}
+
+const SERVICE_ACCOUNT: &str = "service-account-ci-bot";
+
+#[tokio::test]
+async fn keycloak_client_credentials_token_is_an_api_token() {
+    let token = keycloak_token(json!({
+        "azp": "ci-bot", "client_id": "ci-bot", "preferred_username": SERVICE_ACCOUNT,
+    }));
+
+    let principal = verify(&keycloak_settings(), &token).await.unwrap();
+
+    assert_eq!(principal.credential_type, Some(CredentialType::ApiToken));
+    assert_eq!(principal.client_id.as_deref(), Some("ci-bot"));
+}
+
+#[tokio::test]
+async fn service_account_sub_without_gty_is_an_api_token() {
+    let token = keycloak_token(json!({"sub": SERVICE_ACCOUNT, "client_id": "ci-bot"}));
+
+    let principal = verify(&keycloak_settings(), &token).await.unwrap();
+
+    assert_eq!(principal.credential_type, Some(CredentialType::ApiToken));
+}
+
+#[tokio::test]
+async fn keycloak_user_token_is_not_an_api_token_and_web_client_is_a_session() {
+    let mut settings = keycloak_settings();
+    settings.web_client_id = Some("fideslayer-web".to_string());
+
+    let principal = verify(&settings, &keycloak_token(json!({}))).await.unwrap();
+
+    assert_eq!(principal.credential_type, Some(CredentialType::Session));
+    let other = keycloak_token(json!({"azp": "other-app"}));
+    assert_eq!(
+        verify(&settings, &other).await.unwrap().credential_type,
+        None
+    );
+}
+
+#[tokio::test]
+async fn a_service_account_name_without_a_client_id_claim_is_not_an_api_token() {
+    let token = keycloak_token(json!({"preferred_username": SERVICE_ACCOUNT}));
+
+    let principal = verify(&keycloak_settings(), &token).await.unwrap();
+
+    assert_eq!(principal.credential_type, None);
 }

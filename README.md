@@ -68,6 +68,8 @@ membership are stored in Postgres; the service runs the versioned migrations in
 - `GET` / `POST` `/v1/workspaces/{workspace_id}/memberships` lists memberships for a member or adds one as an owner.
 - `PATCH` / `DELETE` `/v1/workspaces/{workspace_id}/memberships/{user_id}` updates or removes a membership as an owner. The service rejects removal or demotion of the last owner.
 
+The `https://fideslayer.com/*` claims are optional, so tokens from Keycloak or another OIDC IdP work without them: workspace ids and roles come from the service database by `sub`. A token counts as an API token (client credentials) when `gty` is `client-credentials`, or when it has a `client_id` claim and a `service-account-*` `sub` or `preferred_username` (the Keycloak shape).
+
 An Auth0 `https://fideslayer.com/workspace_ids` claim may remain in a token for compatibility, but it is not an authorization source. Every local workspace membership check, including `/v1/authorize` and resource-owner relationship writes, is derived from persisted memberships. Archived workspaces are excluded from authorization and cannot be mutated.
 
 `GET /health` is public. `POST /v1/verify` returns the trusted principal projection, including the current persisted workspace membership IDs. `POST /v1/authorize` verifies the same bearer token, loads its persisted memberships, evaluates the ABAC request, and returns a decision without exposing policy internals to the caller:

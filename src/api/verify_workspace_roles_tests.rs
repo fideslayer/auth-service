@@ -33,11 +33,13 @@ async fn verify_endpoint_projects_the_workspace_roles_claim_onto_the_principal()
 }
 
 #[tokio::test]
-async fn verify_endpoint_gives_empty_workspace_roles_when_the_claim_is_absent() {
+async fn verify_endpoint_resolves_workspace_roles_from_the_database_when_the_claim_is_absent() {
     let response = app().oneshot(verify_request(valid_claims())).await.unwrap();
 
     assert_eq!(response.status(), StatusCode::OK);
-    assert_eq!(response_body(response).await["workspace_roles"], json!({}));
+    let body = response_body(response).await;
+    let id = body["workspace_ids"][0].as_str().unwrap();
+    assert_eq!(body["workspace_roles"], json!({ id: "owner" }));
 }
 
 #[tokio::test]
@@ -48,5 +50,7 @@ async fn verify_endpoint_ignores_a_malformed_workspace_roles_claim() {
     let response = app().oneshot(verify_request(claims)).await.unwrap();
 
     assert_eq!(response.status(), StatusCode::OK);
-    assert_eq!(response_body(response).await["workspace_roles"], json!({}));
+    let body = response_body(response).await;
+    let id = body["workspace_ids"][0].as_str().unwrap();
+    assert_eq!(body["workspace_roles"], json!({ id: "owner" }));
 }
