@@ -19,6 +19,8 @@ mod verify_service;
 mod workspace_access_api_tests;
 #[cfg(test)]
 mod workspace_invitations;
+#[cfg(test)]
+mod workspace_registry_url_tests;
 mod workspace_roles;
 #[cfg(test)]
 mod workspace_service_action_tests;
@@ -27,7 +29,7 @@ use crate::{
     config::Settings, user_capabilities::DynUserCapabilityRepository,
     workspaces::DynWorkspaceRepository,
 };
-use axum::{routing::delete, routing::get, routing::patch, routing::post, Router};
+use axum::{routing::delete, routing::get, routing::patch, routing::post, routing::put, Router};
 use reqwest::Client;
 pub(crate) use server::serve;
 use state::AppState;
@@ -61,6 +63,10 @@ pub(crate) fn router(
         .route(
             "/v1/workspaces/default",
             post(workspaces::provision_default_workspace),
+        )
+        .route(
+            "/v1/workspaces/{workspace_id}/registry-url",
+            put(workspaces::set_registry_url),
         )
         .route(
             "/v1/workspaces/{workspace_id}/archive",

@@ -37,6 +37,7 @@ impl InMemoryWorkspaceRepository {
             archived_at: None,
             created_at: now,
             updated_at: now,
+            registry_url: None,
         };
         let mut state = self.state.write().unwrap();
         state
@@ -82,6 +83,7 @@ impl InMemoryWorkspaceRepository {
             archived_at: None,
             created_at: now,
             updated_at: now,
+            registry_url: None,
         };
         state
             .defaults
@@ -115,6 +117,22 @@ impl InMemoryWorkspaceRepository {
             return Ok(None);
         };
         workspace.name = input.name;
+        workspace.updated_at = Timestamp::now();
+        Ok(Some(workspace.clone()))
+    }
+    pub(super) async fn set_registry_url_inner(
+        &self,
+        id: &str,
+        registry_url: Option<String>,
+    ) -> Result<Option<Workspace>, ServiceError> {
+        let mut state = self.state.write().unwrap();
+        let Some(workspace) = state.workspaces.get_mut(id) else {
+            return Ok(None);
+        };
+        if workspace.archived_at.is_some() {
+            return Ok(None);
+        };
+        workspace.registry_url = registry_url;
         workspace.updated_at = Timestamp::now();
         Ok(Some(workspace.clone()))
     }

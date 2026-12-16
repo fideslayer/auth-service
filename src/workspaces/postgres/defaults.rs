@@ -10,7 +10,7 @@ pub(super) async fn provision_default_workspace(
 ) -> Result<ProvisionedWorkspace, ServiceError> {
     let mut tx = repository.pool.begin().await?;
     if let Some(row) = sqlx::query_as::<_, WorkspaceRow>(
-        "SELECT w.id, w.name, w.created_by, w.archived_at, w.created_at, w.updated_at FROM user_default_workspaces d JOIN workspaces w ON w.id = d.workspace_id WHERE d.user_id = $1 FOR UPDATE",
+        "SELECT w.id, w.name, w.created_by, w.archived_at, w.created_at, w.updated_at, w.registry_url FROM user_default_workspaces d JOIN workspaces w ON w.id = d.workspace_id WHERE d.user_id = $1 FOR UPDATE",
     )
     .bind(&input.created_by)
     .fetch_optional(&mut *tx)
@@ -25,7 +25,7 @@ pub(super) async fn provision_default_workspace(
 
     let workspace_id = generated_workspace_id();
     let row = sqlx::query_as::<_, WorkspaceRow>(
-        "INSERT INTO workspaces (id, name, created_by) VALUES ($1, $2, $3) RETURNING id, name, created_by, archived_at, created_at, updated_at",
+        "INSERT INTO workspaces (id, name, created_by) VALUES ($1, $2, $3) RETURNING id, name, created_by, archived_at, created_at, updated_at, registry_url",
     )
     .bind(&workspace_id)
     .bind(&input.name)
@@ -56,7 +56,7 @@ pub(super) async fn provision_default_workspace(
     }
 
     let existing = sqlx::query_as::<_, WorkspaceRow>(
-        "SELECT w.id, w.name, w.created_by, w.archived_at, w.created_at, w.updated_at FROM user_default_workspaces d JOIN workspaces w ON w.id = d.workspace_id WHERE d.user_id = $1",
+        "SELECT w.id, w.name, w.created_by, w.archived_at, w.created_at, w.updated_at, w.registry_url FROM user_default_workspaces d JOIN workspaces w ON w.id = d.workspace_id WHERE d.user_id = $1",
     )
     .bind(&input.created_by)
     .fetch_one(&mut *tx)
@@ -73,7 +73,7 @@ pub(super) async fn get_default_workspace(
     user_id: &str,
 ) -> Result<Option<Workspace>, ServiceError> {
     sqlx::query_as::<_, WorkspaceRow>(
-        "SELECT w.id, w.name, w.created_by, w.archived_at, w.created_at, w.updated_at FROM user_default_workspaces d JOIN workspaces w ON w.id = d.workspace_id WHERE d.user_id = $1",
+        "SELECT w.id, w.name, w.created_by, w.archived_at, w.created_at, w.updated_at, w.registry_url FROM user_default_workspaces d JOIN workspaces w ON w.id = d.workspace_id WHERE d.user_id = $1",
     )
     .bind(user_id)
     .fetch_optional(pool)

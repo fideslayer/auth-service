@@ -732,6 +732,63 @@
           }
         ]
       }
+    },
+    "/v1/workspaces/{workspace_id}/registry-url": {
+      "put": {
+        "tags": [
+          "workspaces"
+        ],
+        "operationId": "set_registry_url",
+        "parameters": [
+          {
+            "name": "workspace_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetRegistryUrlRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Workspace"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "registry_url must be an absolute https URL"
+          },
+          "403": {
+            "description": "Caller is not an owner of this workspace"
+          },
+          "404": {
+            "description": "Requested resource not found"
+          }
+        },
+        "security": [
+          {
+            "service_key": []
+          },
+          {
+            "bearer_auth": []
+          }
+        ]
+      }
     }
   },
   "components": {
@@ -1229,6 +1286,18 @@
           }
         }
       },
+      "SetRegistryUrlRequest": {
+        "type": "object",
+        "description": "`registry_url` of `null` or an empty string clears it and restores the hosted default.",
+        "properties": {
+          "registry_url": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
       "UpdateMembershipRequest": {
         "type": "object",
         "required": [
@@ -1340,6 +1409,13 @@
           },
           "name": {
             "type": "string"
+          },
+          "registry_url": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Registry this workspace uses. `None` means the hosted default registry."
           },
           "updated_at": {
             "type": "string",

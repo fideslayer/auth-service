@@ -116,6 +116,13 @@ impl WorkspaceRepository for InMemoryWorkspaceRepository {
     ) -> Result<Option<Workspace>, ServiceError> {
         self.update_workspace_inner(id, input).await
     }
+    async fn set_registry_url(
+        &self,
+        id: &str,
+        registry_url: Option<String>,
+    ) -> Result<Option<Workspace>, ServiceError> {
+        self.set_registry_url_inner(id, registry_url).await
+    }
     async fn archive_workspace(&self, id: &str) -> Result<Option<Workspace>, ServiceError> {
         self.archive_workspace_inner(id).await
     }

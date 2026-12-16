@@ -108,6 +108,7 @@ pub(super) fn app_with_seeded_memberships(
             archived_at: None,
             created_at: now,
             updated_at: now,
+            registry_url: None,
         });
     }
     for (workspace_id, user_id, role) in memberships {
