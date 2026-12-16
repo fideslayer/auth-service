@@ -136,6 +136,7 @@ async fn rejects_urls_that_are_not_plain_https_origins() {
         "https://registry.example.com/./a",
         "https://registry.example.com\\evil",
         "https://registry.example.com/%2e%2e/admin",
+        "https://registry.example.com/a%2Fb",
         "https://",
     ];
     for value in rejected {

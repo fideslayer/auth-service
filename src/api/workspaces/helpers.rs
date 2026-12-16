@@ -35,6 +35,7 @@ pub(super) fn registry_url(value: Option<String>) -> Result<Option<String>, Serv
         || url.query().is_some()
         || url.fragment().is_some()
         || canonical != value
+        || value.contains('%')
     {
         return Err(invalid());
     }
