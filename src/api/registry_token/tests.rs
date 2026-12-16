@@ -99,3 +99,27 @@ fn member_gets_a_registry_token_with_only_a_bearer_token() {
     });
     set_env(None);
 }
+
+// Test-only key from `openssl genpkey -algorithm ed25519`: PKCS#8 v1, no embedded public key.
+const OPENSSL_V1_KEY_PEM: &str = "-----BEGIN PRIVATE KEY-----
+MC4CAQAwBQYDK2VwBCIEIN0lPa/wVftU+ZWNjUiQCTpGFD5JwikQPlILMdQOsGy0
+-----END PRIVATE KEY-----
+";
+const OPENSSL_V1_PUBLIC_X: &str = "KN-PVkSzwKmQHr7K7nlK08J0RgFKDOz-x1Nrcb-b5A0";
+
+#[test]
+fn openssl_pkcs8_v1_ed25519_key_publishes_jwk_and_signs_tokens() {
+    let _guard = ENV_LOCK.lock().unwrap();
+    set_env(Some(OPENSSL_V1_KEY_PEM));
+    block_on(async {
+        let app = app(None);
+        let published = jwks(&app).await;
+        assert_eq!(published["keys"][0]["x"], json!(OPENSSL_V1_PUBLIC_X));
+        let response = post_token(&app, "auth0|member").await;
+        assert_eq!(response.status(), StatusCode::OK);
+        let body = response_body(response).await;
+        let claims = verify(body["access_token"].as_str().unwrap(), &published, HOSTED);
+        assert_eq!(claims["sub"], json!("auth0|member"));
+    });
+    set_env(None);
+}

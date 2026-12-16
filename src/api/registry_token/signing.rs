@@ -83,7 +83,8 @@ pub(super) fn public_jwk(private_pem: &str) -> Result<Value, ServiceError> {
         )
     };
     let der = der_from_pem(private_pem).ok_or_else(invalid)?;
-    let pair = Ed25519KeyPair::from_pkcs8(&der).map_err(|_| invalid())?;
+    // Accepts PKCS#8 v1 (OpenSSL output) and v2; `from_pkcs8` accepts only v2.
+    let pair = Ed25519KeyPair::from_pkcs8_maybe_unchecked(&der).map_err(|_| invalid())?;
     Ok(json!({
         "kty": "OKP",
         "crv": "Ed25519",
