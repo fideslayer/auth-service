@@ -120,22 +120,6 @@ impl InMemoryWorkspaceRepository {
         workspace.updated_at = Timestamp::now();
         Ok(Some(workspace.clone()))
     }
-    pub(super) async fn set_registry_url_inner(
-        &self,
-        id: &str,
-        registry_url: Option<String>,
-    ) -> Result<Option<Workspace>, ServiceError> {
-        let mut state = self.state.write().unwrap();
-        let Some(workspace) = state.workspaces.get_mut(id) else {
-            return Ok(None);
-        };
-        if workspace.archived_at.is_some() {
-            return Ok(None);
-        };
-        workspace.registry_url = registry_url;
-        workspace.updated_at = Timestamp::now();
-        Ok(Some(workspace.clone()))
-    }
     pub(super) async fn archive_workspace_inner(
         &self,
         id: &str,
