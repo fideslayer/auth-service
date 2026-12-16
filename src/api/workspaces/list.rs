@@ -1,7 +1,7 @@
 use axum::{extract::State, http::HeaderMap, Json};
 
 use crate::{
-    api::{state::AppState, workspaces::helpers::principal},
+    api::{state::AppState, workspaces::helpers::user_principal},
     error::ServiceError,
     workspaces::Workspace,
 };
@@ -10,7 +10,7 @@ pub(crate) async fn list_workspaces(
     State(state): State<AppState>,
     headers: HeaderMap,
 ) -> Result<Json<Vec<Workspace>>, ServiceError> {
-    let mut principal = principal(&state, &headers).await?;
+    let mut principal = user_principal(&state, &headers).await?;
     crate::workspaces::ensure_workspace_membership::ensure_workspace_membership(
         &state.workspace_repository,
         &mut principal,

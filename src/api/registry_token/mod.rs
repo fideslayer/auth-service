@@ -9,7 +9,7 @@ use serde::Serialize;
 use serde_json::{json, Value};
 use utoipa::ToSchema;
 
-use crate::{api::state::AppState, auth, error::ServiceError};
+use crate::{api::state::AppState, error::ServiceError};
 use signing::{effective_registry_url, public_jwk, sign, RegistryTokenSettings, TOKEN_TTL_SECONDS};
 
 #[derive(Debug, Serialize, ToSchema)]
@@ -28,7 +28,6 @@ pub(crate) async fn issue_registry_token(
     Path(workspace_id): Path<String>,
     h: HeaderMap,
 ) -> Result<Json<RegistryTokenResponse>, ServiceError> {
-    auth::require_service_key(&h, &s.settings)?;
     let principal = s.authenticate(&h).await?;
     let workspace = s
         .workspace_repository

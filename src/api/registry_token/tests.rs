@@ -1,10 +1,17 @@
-use axum::http::StatusCode;
+use axum::{
+    body::Body,
+    http::{Request, StatusCode},
+};
 use serde_json::json;
+use tower::ServiceExt;
 
 use super::support::{
     app, block_on, jwks, post_token, set_env, signing_key_pem, verify, ENV_LOCK, HOSTED,
 };
-use crate::api::support_tests::response_body;
+use crate::api::{
+    support_tests::{response_body, valid_claims},
+    tokens_tests::token,
+};
 
 #[test]
 fn member_token_targets_the_hosted_registry_by_default() {
@@ -71,4 +78,24 @@ fn unconfigured_signing_key_issues_no_token_and_publishes_no_keys() {
         assert_ne!(response.status(), StatusCode::OK);
         assert_eq!(jwks(&app).await, json!({ "keys": [] }));
     });
+}
+
+#[test]
+fn member_gets_a_registry_token_with_only_a_bearer_token() {
+    let _guard = ENV_LOCK.lock().unwrap();
+    set_env(Some(&signing_key_pem()));
+    block_on(async {
+        let app = app(None);
+        let mut claims = valid_claims();
+        claims["sub"] = json!("auth0|member");
+        // No x-auth-service-key header: a browser sends only the user's token.
+        let request = Request::post("/v1/workspaces/one/registry-token")
+            .header("authorization", format!("Bearer {}", token(claims)))
+            .body(Body::empty())
+            .unwrap();
+        let response = app.clone().oneshot(request).await.unwrap();
+        assert_eq!(response.status(), StatusCode::OK);
+        assert_eq!(response_body(response).await["workspace_id"], json!("one"));
+    });
+    set_env(None);
 }

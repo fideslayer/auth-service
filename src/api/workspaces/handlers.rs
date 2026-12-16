@@ -2,7 +2,7 @@ use crate::{
     api::{
         state::AppState,
         workspaces::{
-            helpers::{name, principal, registry_url, require_relation},
+            helpers::{name, principal, registry_url, require_relation, user_principal},
             models::{CreateWorkspaceRequest, SetRegistryUrlRequest, UpdateWorkspaceRequest},
         },
     },
@@ -22,7 +22,7 @@ pub(crate) async fn get_workspace(
     Path(id): Path<String>,
     h: HeaderMap,
 ) -> Result<Json<Workspace>, ServiceError> {
-    let p = principal(&s, &h).await?;
+    let p = user_principal(&s, &h).await?;
     Ok(Json(require_relation(&s, &p.user_id, &id, "member").await?))
 }
 pub(crate) async fn create_workspace(
@@ -66,7 +66,7 @@ pub(crate) async fn set_registry_url(
     h: HeaderMap,
     Json(r): Json<SetRegistryUrlRequest>,
 ) -> Result<Json<Workspace>, ServiceError> {
-    let p = principal(&s, &h).await?;
+    let p = user_principal(&s, &h).await?;
     require_relation(&s, &p.user_id, &id, "owner").await?;
     Ok(Json(
         s.workspace_repository
