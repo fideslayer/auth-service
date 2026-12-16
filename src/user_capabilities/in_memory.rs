@@ -41,4 +41,12 @@ impl UserCapabilityRepository for InMemoryUserCapabilityRepository {
             .insert(user_id.to_string(), profile.clone());
         Ok(profile)
     }
+
+    async fn delete_profile(&self, user_id: &str) -> Result<(), ServiceError> {
+        self.profiles
+            .write()
+            .expect("capability profile write lock")
+            .remove(user_id);
+        Ok(())
+    }
 }

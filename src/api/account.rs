@@ -34,6 +34,20 @@ pub(crate) async fn delete_account(
 ) -> std::result::Result<StatusCode, ServiceError> {
     require_service_key(&headers, &state.settings)?;
     let principal = verify_bearer(&headers, &state.client, &state.settings, &state.cache).await?;
+    if state.settings.management_client_id.is_none()
+        && state.settings.management_client_secret.is_none()
+    {
+        // No Auth0 management API (on-prem IdP): remove the user's data held by this service.
+        state
+            .workspace_repository
+            .delete_user(&principal.user_id)
+            .await?;
+        state
+            .user_capability_repository
+            .delete_profile(&principal.user_id)
+            .await?;
+        return Ok(StatusCode::NO_CONTENT);
+    }
     let client_id = state
         .settings
         .management_client_id

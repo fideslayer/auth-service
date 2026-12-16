@@ -68,6 +68,8 @@ membership are stored in Postgres; the service runs the versioned migrations in
 - `GET` / `POST` `/v1/workspaces/{workspace_id}/memberships` lists memberships for a member or adds one as an owner.
 - `PATCH` / `DELETE` `/v1/workspaces/{workspace_id}/memberships/{user_id}` updates or removes a membership as an owner. The service rejects removal or demotion of the last owner.
 
+`DELETE /v1/account` deletes the user in Auth0 when `AUTH0_MANAGEMENT_CLIENT_ID` and `AUTH0_MANAGEMENT_CLIENT_SECRET` are set. When both are unset (on-prem IdP), it removes the user's memberships, default-workspace link, and capability profile from this service and returns 204; the IdP account stays for the IdP admin to remove.
+
 The `https://fideslayer.com/*` claims are optional, so tokens from Keycloak or another OIDC IdP work without them: workspace ids and roles come from the service database by `sub`. A token counts as an API token (client credentials) when `gty` is `client-credentials`, or when it has a `client_id` claim and a `service-account-*` `sub` or `preferred_username` (the Keycloak shape).
 
 An Auth0 `https://fideslayer.com/workspace_ids` claim may remain in a token for compatibility, but it is not an authorization source. Every local workspace membership check, including `/v1/authorize` and resource-owner relationship writes, is derived from persisted memberships. Archived workspaces are excluded from authorization and cannot be mutated.
