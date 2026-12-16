@@ -7,6 +7,7 @@ mod mcp_capability_tests;
 #[cfg(test)]
 mod mcp_narrow_capability_tests;
 pub(crate) mod openapi;
+mod registry_token;
 mod server;
 mod state;
 mod user_capabilities;
@@ -67,6 +68,14 @@ pub(crate) fn router(
         .route(
             "/v1/workspaces/default",
             post(workspaces::provision_default_workspace),
+        )
+        .route(
+            "/v1/workspaces/{workspace_id}/registry-token",
+            post(registry_token::issue_registry_token),
+        )
+        .route(
+            "/v1/registry-token/jwks.json",
+            get(registry_token::registry_token_jwks),
         )
         .route(
             "/v1/workspaces/{workspace_id}/registry-url",
