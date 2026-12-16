@@ -42,6 +42,14 @@ pub(super) fn registry_url(value: Option<String>) -> Result<Option<String>, Serv
     Ok(Some(value))
 }
 
+/// Browser calls send only the user's bearer token. Server callers also send the service key.
+pub(super) async fn user_principal(
+    state: &AppState,
+    headers: &HeaderMap,
+) -> Result<AuthenticatedPrincipal, ServiceError> {
+    state.authenticate(headers).await
+}
+
 pub(super) async fn principal(
     state: &AppState,
     headers: &HeaderMap,

@@ -44,6 +44,8 @@ mod authorize_credential_type_tests;
 #[path = "authorize_tests.rs"]
 mod authorize_tests;
 #[cfg(test)]
+mod browser_access_tests;
+#[cfg(test)]
 #[path = "github_actions_tests.rs"]
 mod github_actions_tests;
 #[cfg(test)]
