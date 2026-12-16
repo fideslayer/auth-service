@@ -112,19 +112,18 @@ jobs:
         if: always()
         run: rm -rf "$DOCKER_CONFIG/config.json" "$CLOUDSDK_CONFIG"
 
-      # Infrastructure applies staging only when this event arrives. GITHUB_TOKEN
+      # Infrastructure applies staging only when this run starts it. GITHUB_TOKEN
       # cannot start a workflow in another repository, so the production deploy
-      # token sends it (it must also create repository dispatches). Without the
-      # secret this step skips; staging then needs a manual dispatch. Best effort:
-      # a failed dispatch must not fail the staging image run that production trusts.
-      - name: Tell infrastructure the staging image is pushed
+      # token starts gcp-staging (the same Actions write that production uses).
+      # Without the secret this step skips; staging then needs a manual dispatch.
+      # A failed start fails this run, so the failure stays visible.
+      - name: Start the infrastructure staging apply
         if: success() && github.ref == 'refs/heads/develop'
-        continue-on-error: true
         env:
           GH_TOKEN: ${{ secrets.INFRA_DISPATCH_TOKEN }}
         run: |
           if [ -z "$GH_TOKEN" ]; then
-            echo "::notice::INFRA_DISPATCH_TOKEN is not set. Skipping the staging apply dispatch."
+            echo "::notice::INFRA_DISPATCH_TOKEN is not set. Skipping the staging apply."
             exit 0
           fi
-          gh api --method POST repos/fideslayer/infrastructure/dispatches -f event_type=staging-image-pushed
+          gh workflow run gcp-staging.yml --repo fideslayer/infrastructure --ref develop
