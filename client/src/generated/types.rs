@@ -94,6 +94,9 @@ pub struct Workspace {
     pub created_by: String,
     pub id: String,
     pub name: String,
+    ///Registry this workspace uses. `None` means the hosted default registry.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub registry_url: Option<String>,
     pub updated_at: chrono::DateTime<chrono::Utc>,
 }
 #[derive(Debug, Clone, Deserialize, Serialize)]
@@ -573,6 +576,12 @@ pub struct GithubActionsClaims {
 pub struct HealthResponse {
     pub ok: bool,
     pub service: String,
+}
+///`registry_url` of `null` or an empty string clears it and restores the hosted default.
+#[derive(Debug, Clone, Deserialize, Serialize, Default)]
+pub struct SetRegistryUrlRequest {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub registry_url: Option<String>,
 }
 #[derive(Debug, Clone, Deserialize, Serialize)]
 pub struct UpdateWorkspaceRequest {

@@ -15,6 +15,33 @@ pub(super) fn name(value: &str) -> Result<String, ServiceError> {
         Ok(value.into())
     }
 }
+/// Trims the value and returns `None` for an empty one. Otherwise accepts only a canonical
+/// `https` URL: no userinfo, query or fragment, and no path tricks such as dot segments or
+/// backslashes, which show up as a changed value after URL parsing.
+pub(super) fn registry_url(value: Option<String>) -> Result<Option<String>, ServiceError> {
+    let Some(value) = value.map(|v| v.trim().trim_end_matches('/').to_owned()) else {
+        return Ok(None);
+    };
+    if value.is_empty() {
+        return Ok(None);
+    }
+    let invalid = || ServiceError::BadRequest("registry URL must be an absolute https URL".into());
+    let url = reqwest::Url::parse(&value).map_err(|_| invalid())?;
+    let canonical = url.as_str().trim_end_matches('/');
+    if url.scheme() != "https"
+        || url.host_str().is_none()
+        || !url.username().is_empty()
+        || url.password().is_some()
+        || url.query().is_some()
+        || url.fragment().is_some()
+        || canonical != value
+        || value.contains('%')
+    {
+        return Err(invalid());
+    }
+    Ok(Some(value))
+}
+
 pub(super) async fn principal(
     state: &AppState,
     headers: &HeaderMap,

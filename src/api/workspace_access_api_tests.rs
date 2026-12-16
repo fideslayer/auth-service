@@ -20,6 +20,7 @@ pub(super) fn seed_workspace(repository: &InMemoryWorkspaceRepository, id: &str)
         archived_at: None,
         created_at: now,
         updated_at: now,
+        registry_url: None,
     });
 }
 

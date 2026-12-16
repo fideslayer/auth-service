@@ -105,11 +105,12 @@ fn workspace_json_pins_the_model_timestamp_shape() {
         archived_at: None,
         created_at: stamp,
         updated_at: stamp,
+        registry_url: None,
     };
     let json = serde_json::to_string(&workspace).expect("serialize workspace");
     assert_eq!(
         json,
-        r#"{"id":"one","name":"Workspace one","created_by":"auth0|owner","archived_at":null,"created_at":"2023-11-14T22:13:20.123Z","updated_at":"2023-11-14T22:13:20.123Z"}"#
+        r#"{"id":"one","name":"Workspace one","created_by":"auth0|owner","archived_at":null,"created_at":"2023-11-14T22:13:20.123Z","updated_at":"2023-11-14T22:13:20.123Z","registry_url":null}"#
     );
     let parsed: crate::workspaces::Workspace =
         serde_json::from_str(&json).expect("parse workspace");
