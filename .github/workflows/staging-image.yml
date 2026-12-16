@@ -116,9 +116,11 @@ jobs:
       # cannot start a workflow in another repository, so the production deploy
       # token starts gcp-staging (the same Actions write that production uses).
       # Without the secret this step skips; staging then needs a manual dispatch.
-      # A failed start fails this run, so the failure stays visible.
+      # A failed start must not fail this run, because production trusts this run's
+      # success. The failure shows as a warning annotation instead.
       - name: Start the infrastructure staging apply
         if: success() && github.ref == 'refs/heads/develop'
+        continue-on-error: true
         env:
           GH_TOKEN: ${{ secrets.INFRA_DISPATCH_TOKEN }}
         run: |
@@ -126,4 +128,4 @@ jobs:
             echo "::notice::INFRA_DISPATCH_TOKEN is not set. Skipping the staging apply."
             exit 0
           fi
-          gh workflow run gcp-staging.yml --repo fideslayer/infrastructure --ref develop
+          gh workflow run gcp-staging.yml --repo fideslayer/infrastructure --ref develop || echo "::warning::staging apply start failed; run gcp-staging.yml by hand"
