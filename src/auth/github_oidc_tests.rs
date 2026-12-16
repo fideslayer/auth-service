@@ -32,6 +32,7 @@ pub(crate) fn settings() -> Settings {
         additional_issuers: Vec::new(),
         jwks_request_timeout: std::time::Duration::from_secs(5),
         github_oidc: GithubOidcSettings {
+            enabled: true,
             issuer: ISSUER.to_string(),
             audience: AUDIENCE.to_string(),
             jwks_url: "https://github.example/.well-known/jwks".to_string(),

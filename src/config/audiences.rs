@@ -1,10 +1,10 @@
-use super::env::require_env;
+use super::env::{env_first, require_env};
 use crate::error::ServiceError;
 
 pub(super) fn audiences_from_env() -> Result<Vec<String>, ServiceError> {
-    let configured = match std::env::var("AUTH0_AUDIENCES") {
-        Ok(value) if !value.trim().is_empty() => value,
-        _ => require_env("AUTH0_AUDIENCE")?,
+    let configured = match env_first(&["AUTH0_AUDIENCES"]) {
+        Some(value) => value,
+        None => require_env("AUTH0_AUDIENCE")?,
     };
     audiences_from_setting(&configured)
 }

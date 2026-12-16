@@ -80,10 +80,7 @@ pub async fn verify_bearer(
     validation.set_required_spec_claims(&["exp", "iss", "aud", "sub"]);
     validation.validate_nbf = true;
     validation.set_audience(&settings.audiences);
-    let issuers: Vec<&str> = std::iter::once(settings.issuer.as_str())
-        .chain(settings.additional_issuers.iter().map(String::as_str))
-        .collect();
-    validation.set_issuer(&issuers);
+    validation.set_issuer(&settings.accepted_issuers());
     let data = decode::<JwtClaims>(token, &key, &validation).map_err(|error| {
         tracing::warn!(error = %error, "jwt verification failed");
         ServiceError::Unauthorized

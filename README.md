@@ -6,7 +6,7 @@ Standalone identity verification service for FidesLayer.
 
 This repository owns:
 
-- Auth0 issuer, audience, JWKS, algorithm, and registered-claim validation
+- OIDC issuer (bundled Keycloak, customer IdP, or Auth0), audience, JWKS, algorithm, and registered-claim validation
 - Trusted principal projection from verified JWTs
 - Subject attributes used by the ABAC Policy Engine
 - Canonical persisted Workspace identity, membership roles, and authorization
@@ -114,14 +114,14 @@ cargo nextest run --locked
 ```
 
 
-Production validation is restricted to `RS256`. Remote JWKS responses are cached
+Production validation accepts `RS256` or `ES256` (`AUTH0_JWT_ALGORITHM`). Every `AUTH0_*` setting also reads an `OIDC_*` alias (for example `OIDC_ISSUER`) that wins when set. Issuers may be http or https and are matched with and without a trailing slash, including `AUTH0_ADDITIONAL_ISSUERS`. Remote JWKS responses are cached
 for `AUTH0_JWKS_CACHE_TTL_SECONDS` (default 300 seconds), refreshed when an
 unknown key ID is encountered, and bounded by `AUTH0_JWKS_REQUEST_TIMEOUT_SECONDS`
 (default 5 seconds). Inline JWKS is for tests only.
 
 GitHub Actions OIDC tokens are verified by `POST /v1/github-actions/verify`. The issuer
 (`GITHUB_OIDC_ISSUER`, default `https://token.actions.githubusercontent.com`) and audience
-(`GITHUB_OIDC_AUDIENCE`, default `https://registry.fideslayer.com`) are optional. A value
+(`GITHUB_OIDC_AUDIENCE`, default `https://registry.fideslayer.com`) are optional. `GITHUB_OIDC_ENABLED=false` turns the endpoint off and needs no GitHub JWKS at startup. A value
 that is set but blank fails startup. `GITHUB_OIDC_JWKS_URL` defaults to `{GITHUB_OIDC_ISSUER}/.well-known/jwks`.
 It shares the JWKS cache TTL and request timeout above.
 
