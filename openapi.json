@@ -204,6 +204,20 @@
         ]
       }
     },
+    "/v1/registry-token/jwks.json": {
+      "get": {
+        "tags": [
+          "workspaces"
+        ],
+        "summary": "Public keys that registries use to verify registry tokens. Empty when no key is configured.",
+        "operationId": "registry_token_jwks",
+        "responses": {
+          "200": {
+            "description": "Public keys that verify registry tokens (JWK set)"
+          }
+        }
+      }
+    },
     "/v1/service/workspace-actions/check": {
       "post": {
         "tags": [
@@ -733,6 +747,47 @@
         ]
       }
     },
+    "/v1/workspaces/{workspace_id}/registry-token": {
+      "post": {
+        "tags": [
+          "workspaces"
+        ],
+        "operationId": "issue_registry_token",
+        "parameters": [
+          {
+            "name": "workspace_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Registry token issued for the workspace registry",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RegistryTokenResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Caller is not a member of this workspace"
+          },
+          "404": {
+            "description": "Requested resource not found"
+          }
+        },
+        "security": [
+          {
+            "bearer_auth": []
+          }
+        ]
+      }
+    },
     "/v1/workspaces/{workspace_id}/registry-url": {
       "put": {
         "tags": [
@@ -1210,6 +1265,36 @@
             "$ref": "#/components/schemas/WorkspaceRole"
           },
           "status": {
+            "type": "string"
+          },
+          "workspace_id": {
+            "type": "string"
+          }
+        }
+      },
+      "RegistryTokenResponse": {
+        "type": "object",
+        "required": [
+          "access_token",
+          "token_type",
+          "expires_in",
+          "audience",
+          "workspace_id"
+        ],
+        "properties": {
+          "access_token": {
+            "type": "string"
+          },
+          "audience": {
+            "type": "string",
+            "description": "Registry URL the token is valid for. Equals the `aud` claim."
+          },
+          "expires_in": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "token_type": {
             "type": "string"
           },
           "workspace_id": {
