@@ -26,6 +26,7 @@ fn settings() -> Settings {
         management_client_id: None,
         management_client_secret: None,
         management_audience: None,
+        idp_user_deletion: crate::config::IdpUserDeletion::Auth0,
         web_client_id: None,
         jwks_cache_ttl: StdDuration::from_secs(300),
         additional_issuers: Vec::new(),

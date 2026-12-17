@@ -35,6 +35,9 @@ pub(crate) use routes::router;
 pub(crate) use server::serve;
 
 #[cfg(test)]
+#[path = "account_idp_deletion_tests.rs"]
+mod account_idp_deletion_tests;
+#[cfg(test)]
 #[path = "account_status_tests.rs"]
 mod account_status_tests;
 #[cfg(test)]
