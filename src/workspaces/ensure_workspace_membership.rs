@@ -51,5 +51,15 @@ pub(crate) async fn ensure_workspace_membership(
     } else {
         principal.workspace_ids = ids;
     }
+    // Tokens from an IdP without the custom claims carry no roles; the database is canonical.
+    if principal.workspace_roles.is_empty() {
+        for id in &principal.workspace_ids {
+            if let Some(m) = repository.get_membership(id, &principal.user_id).await? {
+                principal
+                    .workspace_roles
+                    .insert(id.clone(), m.role.as_str().to_string());
+            }
+        }
+    }
     Ok(())
 }

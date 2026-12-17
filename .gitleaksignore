@@ -4,3 +4,4 @@
 3678706c524c65f7933ebac3317758a93b460583:src/auth/es256_test_key.pem:private-key:1
 00a9271370ad0dc25ea809250974a23eceda9668:src/auth/github_oidc_test_key.pem:private-key:1
 2bd5e576d842217ef2891650db256d3079016c09:src/auth/github_oidc_test_key.pem:private-key:1
+6ea41ca410d9bac84ea4ea8d957dbe9619727079:src/auth/es256_test_key.pem:private-key:1
