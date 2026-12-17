@@ -16,6 +16,12 @@ pub(crate) struct UpdateWorkspaceRequest {
     pub(crate) name: String,
 }
 
+/// `registry_url` of `null` or an empty string clears it and restores the hosted default.
+#[derive(Debug, Deserialize, ToSchema)]
+pub(crate) struct SetRegistryUrlRequest {
+    pub(crate) registry_url: Option<String>,
+}
+
 #[derive(Debug, Deserialize, ToSchema)]
 pub(crate) struct UpdateMembershipRequest {
     pub(crate) role: WorkspaceRole,

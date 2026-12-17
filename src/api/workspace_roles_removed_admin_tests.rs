@@ -42,6 +42,7 @@ async fn workspace_roles_database_check_drops_a_removed_admin() {
         archived_at: None,
         created_at: now,
         updated_at: now,
+        registry_url: None,
     });
     repository.seed_membership(WorkspaceMembership {
         workspace_id: "one".into(),

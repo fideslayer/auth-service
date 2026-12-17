@@ -57,7 +57,7 @@ impl WorkspaceRepository for PostgresWorkspaceRepository {
         queries::get_workspaces(self, ids).await
     }
     async fn list_user_workspaces(&self, u: &str) -> Result<Vec<Workspace>, ServiceError> {
-        sqlx::query_as::<_,queries::WorkspaceRow>("SELECT w.id,w.name,w.created_by,w.archived_at,w.created_at,w.updated_at FROM workspace_memberships m JOIN workspaces w ON w.id=m.workspace_id WHERE m.user_id=$1 AND w.archived_at IS NULL ORDER BY w.created_at").bind(u).fetch_all(&self.pool).await.map(|r|r.into_iter().map(Workspace::from).collect()).map_err(ServiceError::from)
+        sqlx::query_as::<_,queries::WorkspaceRow>("SELECT w.id,w.name,w.created_by,w.archived_at,w.created_at,w.updated_at,w.registry_url FROM workspace_memberships m JOIN workspaces w ON w.id=m.workspace_id WHERE m.user_id=$1 AND w.archived_at IS NULL ORDER BY w.created_at").bind(u).fetch_all(&self.pool).await.map(|r|r.into_iter().map(Workspace::from).collect()).map_err(ServiceError::from)
     }
     async fn get_membership(
         &self,
@@ -130,6 +130,13 @@ impl WorkspaceRepository for PostgresWorkspaceRepository {
         input: UpdateWorkspaceInput,
     ) -> Result<Option<Workspace>, ServiceError> {
         queries::update_workspace(self, id, input).await
+    }
+    async fn set_registry_url(
+        &self,
+        id: &str,
+        registry_url: Option<String>,
+    ) -> Result<Option<Workspace>, ServiceError> {
+        queries::set_registry_url(self, id, registry_url).await
     }
     async fn archive_workspace(&self, id: &str) -> Result<Option<Workspace>, ServiceError> {
         queries::archive_workspace(self, id).await
