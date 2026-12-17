@@ -2,20 +2,21 @@ use sqlx::PgPool;
 
 use crate::{error::ServiceError, workspaces::WorkspaceInvitation};
 
+// `xmax = 0` is true only for a freshly inserted row, not one the conflict branch updated.
 pub(super) async fn upsert_invitation(
     pool: &PgPool,
     invitation: WorkspaceInvitation,
-) -> Result<(), ServiceError> {
-    sqlx::query(
-        "INSERT INTO workspace_invitations (workspace_id, email, role, invited_by) VALUES ($1, $2, $3, $4) ON CONFLICT (workspace_id, email) DO UPDATE SET role = EXCLUDED.role, invited_by = EXCLUDED.invited_by, created_at = NOW()",
+) -> Result<bool, ServiceError> {
+    let inserted = sqlx::query_scalar::<_, bool>(
+        "INSERT INTO workspace_invitations (workspace_id, email, role, invited_by) VALUES ($1, $2, $3, $4) ON CONFLICT (workspace_id, email) DO UPDATE SET role = EXCLUDED.role, invited_by = EXCLUDED.invited_by, created_at = NOW() RETURNING (xmax = 0) AS inserted",
     )
     .bind(&invitation.workspace_id)
     .bind(&invitation.email)
     .bind(invitation.role.as_str())
     .bind(&invitation.invited_by)
-    .execute(pool)
+    .fetch_one(pool)
     .await?;
-    Ok(())
+    Ok(inserted)
 }
 
 // One statement, so the delete and the membership insert commit together or not at all.

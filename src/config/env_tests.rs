@@ -85,3 +85,13 @@ fn first_non_blank_returns_first_non_blank_value() {
         assert_eq!(first_non_blank(values.into_iter()), Some(first.into()));
     }
 }
+
+#[test]
+fn web_client_id_is_trimmed_and_blank_or_missing_is_unset() {
+    assert_eq!(
+        optional_web_client_id(Some(" id \n".into())),
+        Some("id".into())
+    );
+    assert_eq!(optional_web_client_id(Some(" \t".into())), None);
+    assert_eq!(optional_web_client_id(None), None);
+}

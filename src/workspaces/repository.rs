@@ -55,7 +55,11 @@ pub trait WorkspaceRepository: Send + Sync {
         workspace_id: &str,
         user_id: &str,
     ) -> Result<Option<WorkspaceMembership>, ServiceError>;
-    async fn upsert_invitation(&self, invitation: WorkspaceInvitation) -> Result<(), ServiceError>;
+    /// Stores the invitation. Returns `true` when it was newly created, `false` when an existing one was updated.
+    async fn upsert_invitation(
+        &self,
+        invitation: WorkspaceInvitation,
+    ) -> Result<bool, ServiceError>;
     /// Turns every pending invitation for `email` into a membership of `user_id`, skipping
     /// archived workspaces. Claimed invitations are deleted in the same atomic step.
     /// Returns the ids of the claimed workspaces, including ones the user already belonged to.
@@ -79,6 +83,12 @@ pub trait WorkspaceRepository: Send + Sync {
         &self,
         workspace_id: &str,
         input: UpdateWorkspaceInput,
+    ) -> Result<Option<Workspace>, ServiceError>;
+    /// Sets or clears (`None`) the registry URL. Returns `None` when the workspace is missing or archived.
+    async fn set_registry_url(
+        &self,
+        workspace_id: &str,
+        registry_url: Option<String>,
     ) -> Result<Option<Workspace>, ServiceError>;
     async fn archive_workspace(
         &self,

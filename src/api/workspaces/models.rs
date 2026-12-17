@@ -1,7 +1,10 @@
 use serde::{Deserialize, Serialize};
 use utoipa::ToSchema;
 
-use crate::workspaces::{Workspace, WorkspaceMembership, WorkspaceRole};
+use crate::{
+    invitation_email::EmailDelivery,
+    workspaces::{Workspace, WorkspaceMembership, WorkspaceRole},
+};
 
 #[derive(Debug, Deserialize, ToSchema)]
 pub(crate) struct CreateWorkspaceRequest {
@@ -11,6 +14,12 @@ pub(crate) struct CreateWorkspaceRequest {
 #[derive(Debug, Deserialize, ToSchema)]
 pub(crate) struct UpdateWorkspaceRequest {
     pub(crate) name: String,
+}
+
+/// `registry_url` of `null` or an empty string clears it and restores the hosted default.
+#[derive(Debug, Deserialize, ToSchema)]
+pub(crate) struct SetRegistryUrlRequest {
+    pub(crate) registry_url: Option<String>,
 }
 
 #[derive(Debug, Deserialize, ToSchema)]
@@ -32,6 +41,7 @@ pub(crate) struct InvitationResponse {
     pub(crate) email: String,
     pub(crate) role: WorkspaceRole,
     pub(crate) status: String,
+    pub(crate) email_delivery: EmailDelivery,
 }
 
 #[derive(Debug, Serialize, ToSchema)]

@@ -40,6 +40,7 @@ pub(super) fn settings() -> Settings {
         additional_issuers: Vec::new(),
         jwks_request_timeout: Duration::from_secs(5),
         github_oidc: crate::config::GithubOidcSettings::default(),
+        invite_email: crate::config::InviteEmailSettings::default(),
     }
 }
 
@@ -107,6 +108,7 @@ pub(super) fn app_with_seeded_memberships(
             archived_at: None,
             created_at: now,
             updated_at: now,
+            registry_url: None,
         });
     }
     for (workspace_id, user_id, role) in memberships {

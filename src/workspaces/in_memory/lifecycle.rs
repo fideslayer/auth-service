@@ -37,6 +37,7 @@ impl InMemoryWorkspaceRepository {
             archived_at: None,
             created_at: now,
             updated_at: now,
+            registry_url: None,
         };
         let mut state = self.state.write().unwrap();
         state
@@ -82,6 +83,7 @@ impl InMemoryWorkspaceRepository {
             archived_at: None,
             created_at: now,
             updated_at: now,
+            registry_url: None,
         };
         state
             .defaults

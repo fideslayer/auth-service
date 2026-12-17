@@ -94,6 +94,9 @@ pub struct Workspace {
     pub created_by: String,
     pub id: String,
     pub name: String,
+    ///Registry this workspace uses. `None` means the hosted default registry.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub registry_url: Option<String>,
     pub updated_at: chrono::DateTime<chrono::Utc>,
 }
 #[derive(Debug, Clone, Deserialize, Serialize)]
@@ -111,9 +114,40 @@ pub struct WorkspaceMembership {
 #[derive(Debug, Clone, Deserialize, Serialize)]
 pub struct InvitationResponse {
     pub email: String,
+    pub email_delivery: EmailDelivery,
     pub role: WorkspaceRole,
     pub status: String,
     pub workspace_id: String,
+}
+///What happened to the invitation email. Returned to the caller as `email_delivery`.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize, Default)]
+pub enum EmailDelivery {
+    #[default]
+    #[serde(rename = "sent")]
+    Sent,
+    #[serde(rename = "skipped")]
+    Skipped,
+    #[serde(rename = "failed")]
+    Failed,
+}
+impl EmailDelivery {
+    pub fn as_str(&self) -> &'static str {
+        match self {
+            Self::Sent => "sent",
+            Self::Skipped => "skipped",
+            Self::Failed => "failed",
+        }
+    }
+}
+impl ::std::fmt::Display for EmailDelivery {
+    fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+        f.write_str(self.as_str())
+    }
+}
+impl AsRef<str> for EmailDelivery {
+    fn as_ref(&self) -> &str {
+        self.as_str()
+    }
 }
 ///Send exactly one of `user_id` (adds the member now) or `email` (stores a pending invitation).
 #[derive(Debug, Clone, Deserialize, Serialize)]
@@ -542,6 +576,22 @@ pub struct GithubActionsClaims {
 pub struct HealthResponse {
     pub ok: bool,
     pub service: String,
+}
+#[derive(Debug, Clone, Deserialize, Serialize)]
+pub struct RegistryTokenResponse {
+    pub access_token: String,
+    ///Registry URL the token is valid for. Equals the `aud` claim.
+    pub audience: String,
+    ///Constraint: minimum=0
+    pub expires_in: i64,
+    pub token_type: String,
+    pub workspace_id: String,
+}
+///`registry_url` of `null` or an empty string clears it and restores the hosted default.
+#[derive(Debug, Clone, Deserialize, Serialize, Default)]
+pub struct SetRegistryUrlRequest {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub registry_url: Option<String>,
 }
 #[derive(Debug, Clone, Deserialize, Serialize)]
 pub struct UpdateWorkspaceRequest {

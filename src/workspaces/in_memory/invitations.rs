@@ -6,12 +6,15 @@ impl InMemoryWorkspaceRepository {
     pub(super) async fn upsert_invitation_inner(
         &self,
         invitation: WorkspaceInvitation,
-    ) -> Result<(), ServiceError> {
-        self.state.write().unwrap().invitations.insert(
-            (invitation.workspace_id.clone(), invitation.email.clone()),
-            invitation,
-        );
-        Ok(())
+    ) -> Result<bool, ServiceError> {
+        let key = (invitation.workspace_id.clone(), invitation.email.clone());
+        let previous = self
+            .state
+            .write()
+            .unwrap()
+            .invitations
+            .insert(key, invitation);
+        Ok(previous.is_none())
     }
 
     pub(super) async fn claim_invitations_inner(
