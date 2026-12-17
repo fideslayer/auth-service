@@ -40,6 +40,7 @@ async fn seeded() -> (
         id: "workspace_1".into(),
         name: "One".into(),
         created_by: USER.into(),
+        registry_url: None,
         archived_at: None,
         created_at: now,
         updated_at: now,
