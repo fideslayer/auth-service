@@ -40,12 +40,11 @@ jobs:
     name: Copy the staging-proven image to production
     # A manual run or re-run from another ref must not move `main` or deploy.
     if: github.ref == 'refs/heads/main'
-    runs-on: [self-hosted, nixos]
+    runs-on: ubuntu-latest
     # Covers a queued wait for the production deploy.
     timeout-minutes: 90
     steps:
-      # This job runs on a shared, persistent runner: keep the Docker and
-      # gcloud credentials of this run in a private folder, not in $HOME.
+      # Keep the Docker and gcloud credentials of this run in a private folder, not in $HOME.
       - name: Isolate the credentials of this run
         run: |
           creds="$RUNNER_TEMP/creds-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"

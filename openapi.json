@@ -4,8 +4,8 @@
     "title": "fideslayer-auth-service",
     "description": "Standalone FidesLayer identity verification service",
     "license": {
-      "name": "MIT",
-      "identifier": "MIT"
+      "name": "FSL-1.1-ALv2",
+      "identifier": "FSL-1.1-ALv2"
     },
     "version": "0.1.0"
   },
