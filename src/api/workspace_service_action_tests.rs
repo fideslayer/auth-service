@@ -61,6 +61,7 @@ async fn service_action_denies_archived_workspace_even_for_owner() {
         archived_at: Some(now),
         created_at: now,
         updated_at: now,
+        registry_url: None,
     });
     repository.seed_membership(WorkspaceMembership {
         workspace_id: "archived".into(),

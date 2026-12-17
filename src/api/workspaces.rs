@@ -20,7 +20,8 @@ use crate::{
 
 pub(crate) use models::{
     CreateMembershipRequest, CreateMembershipResponse, CreateWorkspaceRequest,
-    DefaultWorkspaceResponse, InvitationResponse, UpdateMembershipRequest, UpdateWorkspaceRequest,
+    DefaultWorkspaceResponse, InvitationResponse, SetRegistryUrlRequest, UpdateMembershipRequest,
+    UpdateWorkspaceRequest,
 };
 pub(crate) use service_action::{CheckWorkspaceActionRequest, WorkspaceActionDecision};
 
@@ -58,6 +59,16 @@ pub(crate) async fn update_workspace(
     request: Json<UpdateWorkspaceRequest>,
 ) -> Result<Json<Workspace>, ServiceError> {
     handlers::update_workspace(state, workspace_id, headers, request).await
+}
+
+#[utoipa::path(put,path="/v1/workspaces/{workspace_id}/registry-url",tag="workspaces",params(("workspace_id"=String,Path)),request_body=SetRegistryUrlRequest,security(("service_key"=[]),("bearer_auth"=[])),responses((status=200, description = "Successful response", body=Workspace),(status=400, description = "registry_url must be an absolute https URL"),(status=403, description = "Caller is not an owner of this workspace"),(status=404, description = "Requested resource not found")))]
+pub(crate) async fn set_registry_url(
+    state: State<AppState>,
+    workspace_id: Path<String>,
+    headers: HeaderMap,
+    request: Json<SetRegistryUrlRequest>,
+) -> Result<Json<Workspace>, ServiceError> {
+    handlers::set_registry_url(state, workspace_id, headers, request).await
 }
 
 #[utoipa::path(post,path="/v1/workspaces/{workspace_id}/archive",tag="workspaces",params(("workspace_id"=String,Path)),security(("service_key"=[]),("bearer_auth"=[])),responses((status=200, description = "Successful response", body=Workspace),(status=409,description="The caller would have no active Workspace remaining")))]

@@ -27,6 +27,7 @@ pub(super) fn repository_with_owned_workspace() -> Arc<InMemoryWorkspaceReposito
         archived_at: None,
         created_at: now,
         updated_at: now,
+        registry_url: None,
     });
     repository.seed_membership(WorkspaceMembership {
         workspace_id: "workspace_1".into(),

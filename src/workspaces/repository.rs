@@ -84,6 +84,12 @@ pub trait WorkspaceRepository: Send + Sync {
         workspace_id: &str,
         input: UpdateWorkspaceInput,
     ) -> Result<Option<Workspace>, ServiceError>;
+    /// Sets or clears (`None`) the registry URL. Returns `None` when the workspace is missing or archived.
+    async fn set_registry_url(
+        &self,
+        workspace_id: &str,
+        registry_url: Option<String>,
+    ) -> Result<Option<Workspace>, ServiceError>;
     async fn archive_workspace(
         &self,
         workspace_id: &str,
