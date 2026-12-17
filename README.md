@@ -141,3 +141,7 @@ attachment. Passwordless Email remains the configured passwordless login experie
 
 For local setup, tests, Compose, container validation, Auth0 integration details, and
 deployment conventions, see [CONTRIBUTING.md](CONTRIBUTING.md).
+
+## License
+
+The Auth Service is source-available under the [Functional Source License, Version 1.1, ALv2 Future License](LICENSE.md) (FSL-1.1-ALv2). You may use it for any purpose except a competing use. Each version becomes available under the Apache License, Version 2.0, two years after its release.
