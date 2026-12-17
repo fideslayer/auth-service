@@ -68,7 +68,7 @@ membership are stored in Postgres; the service runs the versioned migrations in
 - `GET` / `POST` `/v1/workspaces/{workspace_id}/memberships` lists memberships for a member or adds one as an owner.
 - `PATCH` / `DELETE` `/v1/workspaces/{workspace_id}/memberships/{user_id}` updates or removes a membership as an owner. The service rejects removal or demotion of the last owner.
 
-`DELETE /v1/account` deletes the user in Auth0 when `AUTH0_MANAGEMENT_CLIENT_ID` and `AUTH0_MANAGEMENT_CLIENT_SECRET` are set. When both are unset (on-prem IdP), it removes the user's memberships, default-workspace link, and capability profile from this service and returns 204; the IdP account stays for the IdP admin to remove.
+`DELETE /v1/account` deletes the user in Auth0 when `IDP_USER_DELETION=auth0`. With `IDP_USER_DELETION=none` (on-prem IdP) it removes the user's memberships, default-workspace link, and capability profile from this service and returns 204; the IdP account stays for the IdP admin to remove.
 
 The `https://fideslayer.com/*` claims are optional, so tokens from Keycloak or another OIDC IdP work without them: workspace ids and roles come from the service database by `sub`. A token counts as an API token (client credentials) when `gty` is `client-credentials`, or when it has a `client_id` claim and a `service-account-*` `sub` or `preferred_username` (the Keycloak shape).
 
@@ -145,3 +145,7 @@ attachment. Passwordless Email remains the configured passwordless login experie
 
 For local setup, tests, Compose, container validation, Auth0 integration details, and
 deployment conventions, see [CONTRIBUTING.md](CONTRIBUTING.md).
+
+## License
+
+The Auth Service is source-available under the [Functional Source License, Version 1.1, ALv2 Future License](LICENSE.md) (FSL-1.1-ALv2). You may use it for any purpose except a competing use. Each version becomes available under the Apache License, Version 2.0, two years after its release.

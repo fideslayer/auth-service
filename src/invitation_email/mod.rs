@@ -79,41 +79,47 @@ fn fail_span() {
     tracing::Span::current().record("otel.status_code", "ERROR");
 }
 
-/// Returns `(subject, html, text)`. Names and addresses are escaped in the HTML part only.
+const HTML_TEMPLATE: &str = include_str!("../../email-templates/workspace-invite.html");
+const TEXT_TEMPLATE: &str = include_str!("../../email-templates/workspace-invite.txt");
+const SUBJECT_TEMPLATE: &str = include_str!("../../email-templates/workspace-invite.subject.txt");
+
+/// Returns `(subject, html, text)`. The `.html` template escapes names and
+/// addresses; the text parts do not.
+///
+/// # Panics
+///
+/// Panics if a bundled template does not parse, which the tests rule out.
 pub(crate) fn render(
     settings: &InviteEmailSettings,
     invite: &Invite<'_>,
 ) -> (String, String, String) {
-    let inviter = invite.inviter.unwrap_or("A teammate");
-    let workspace = invite.workspace_name;
-    let role = invite.role;
-    let to = invite.to;
-    let url = &settings.web_app_url;
-    let subject = format!("{inviter} invited you to {workspace} on FidesLayer");
-    let text = format!(
-        "{inviter} invited you to {workspace} on FidesLayer as {role}.\n\n\
-         Sign in at {url} with this exact email address: {to}\n"
-    );
-    let html = format!(
-        "<p>{} invited you to <strong>{}</strong> on FidesLayer as {}.</p>\
-         <p><a href=\"{}\">Sign in to FidesLayer</a></p>\
-         <p>Sign in with this exact email address: {}</p>",
-        escape_html(inviter),
-        escape_html(workspace),
-        escape_html(role),
-        escape_html(url),
-        escape_html(to),
-    );
-    (subject, html, text)
-}
-
-fn escape_html(value: &str) -> String {
-    value
-        .replace('&', "&amp;")
-        .replace('<', "&lt;")
-        .replace('>', "&gt;")
-        .replace('"', "&quot;")
-        .replace('\'', "&#39;")
+    let mut env = minijinja::Environment::new();
+    for (name, source) in [
+        ("workspace-invite.html", HTML_TEMPLATE),
+        ("workspace-invite.txt", TEXT_TEMPLATE),
+        ("workspace-invite.subject.txt", SUBJECT_TEMPLATE),
+    ] {
+        env.add_template(name, source)
+            .expect("bundled email template parses");
+    }
+    let context = minijinja::context! {
+        inviter => invite.inviter.unwrap_or("A teammate"),
+        show_inviter => invite.inviter.is_some(),
+        workspace => invite.workspace_name,
+        role => invite.role,
+        sign_in_url => &settings.web_app_url,
+        recipient => invite.to,
+    };
+    let part = |name: &str| {
+        env.get_template(name)
+            .and_then(|template| template.render(&context))
+            .expect("bundled email template renders")
+    };
+    (
+        part("workspace-invite.subject.txt"),
+        part("workspace-invite.html"),
+        part("workspace-invite.txt"),
+    )
 }
 
 mod smtp;

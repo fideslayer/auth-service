@@ -1,7 +1,6 @@
 use std::time::Duration;
 
 use jsonwebtoken::Algorithm;
-use reqwest::Url;
 
 use crate::error::ServiceError;
 
@@ -10,11 +9,15 @@ mod audiences;
 mod env;
 #[path = "config/github_oidc.rs"]
 mod github_oidc;
+#[path = "config/idp_user_deletion.rs"]
+mod idp_user_deletion;
 #[path = "config/invite_email.rs"]
 mod invite_email;
+mod issuers;
 pub use github_oidc::GithubOidcSettings;
 #[path = "config/smtp.rs"]
 mod smtp;
+pub use idp_user_deletion::IdpUserDeletion;
 pub use invite_email::InviteEmailSettings;
 pub use smtp::{SmtpSettings, SmtpTls};
 
@@ -22,6 +25,7 @@ use audiences::audiences_from_env;
 use env::{
     duration_from_env, env_first, env_or, optional_web_client_id, require_env, require_setting,
 };
+use issuers::additional_issuers_from_setting;
 
 #[derive(Debug, Clone)]
 pub struct Settings {
@@ -37,26 +41,14 @@ pub struct Settings {
     pub management_client_id: Option<String>,
     pub management_client_secret: Option<String>,
     pub management_audience: Option<String>,
+    /// `IDP_USER_DELETION`: whether DELETE /v1/account also deletes the identity-provider user.
+    pub idp_user_deletion: IdpUserDeletion,
     /// Public client id of the browser web app; used to tell session tokens apart.
     pub web_client_id: Option<String>,
     pub jwks_cache_ttl: Duration,
     pub jwks_request_timeout: Duration,
     pub github_oidc: GithubOidcSettings,
     pub invite_email: InviteEmailSettings,
-}
-
-fn additional_issuers_from_setting(configured: &str) -> Result<Vec<String>, ServiceError> {
-    configured
-        .split(',')
-        .map(str::trim)
-        .filter(|issuer| !issuer.is_empty())
-        .map(|issuer| match Url::parse(issuer) {
-            Ok(url) if matches!(url.scheme(), "http" | "https") => Ok(issuer.to_owned()),
-            _ => Err(ServiceError::Configuration(format!(
-                "AUTH0_ADDITIONAL_ISSUERS entry {issuer} must be an http or https URL"
-            ))),
-        })
-        .collect()
 }
 
 impl Settings {
@@ -77,6 +69,7 @@ impl Settings {
             management_client_id: env_first(&["AUTH0_MANAGEMENT_CLIENT_ID"]),
             management_client_secret: env_first(&["AUTH0_MANAGEMENT_CLIENT_SECRET"]),
             management_audience: env_first(&["AUTH0_MANAGEMENT_AUDIENCE"]),
+            idp_user_deletion: idp_user_deletion::from_env()?,
             web_client_id: optional_web_client_id(env_first(&["AUTH0_WEB_CLIENT_ID"])),
             jwks_cache_ttl: duration_from_env("AUTH0_JWKS_CACHE_TTL_SECONDS", 300)?,
             jwks_request_timeout: duration_from_env("AUTH0_JWKS_REQUEST_TIMEOUT_SECONDS", 5)?,

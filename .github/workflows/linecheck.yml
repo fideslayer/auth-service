@@ -15,14 +15,9 @@ concurrency:
 jobs:
   check:
     name: Enforce per-file line limits
-    # Trust model: this repo is private with forking off, and its only
-    # writer can already push to develop, which runs on this same runner.
-    # So same-repo PRs add no new access. A fork PR must never reach the
-    # persistent runner, so it is skipped.
-    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
-    runs-on: [self-hosted, nixos]
+    runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Install linecheck
         run: cargo install linecheck --version 1.2.1 --locked
       - name: Run linecheck

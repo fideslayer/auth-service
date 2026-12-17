@@ -29,6 +29,9 @@ pub struct Workspace {
     pub created_at: Timestamp,
     #[serde(with = "crate::clock::rfc3339")]
     pub updated_at: Timestamp,
+    /// Registry this workspace uses. `None` means the hosted default registry.
+    #[serde(default)]
+    pub registry_url: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, ToSchema)]

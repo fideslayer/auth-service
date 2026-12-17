@@ -9,7 +9,7 @@ use super::{
     tokens_tests::token,
 };
 use crate::{
-    config::Settings,
+    config::{IdpUserDeletion, Settings},
     user_capabilities::{
         CustomAgentCapability, InMemoryUserCapabilityRepository, UserCapabilityProfile,
         UserCapabilityRepository,
@@ -40,6 +40,7 @@ async fn seeded() -> (
         id: "workspace_1".into(),
         name: "One".into(),
         created_by: USER.into(),
+        registry_url: None,
         archived_at: None,
         created_at: now,
         updated_at: now,
@@ -81,10 +82,9 @@ fn futures_block<T>(future: impl std::future::Future<Output = T>) -> T {
 }
 
 #[tokio::test(flavor = "multi_thread")]
-async fn without_management_settings_the_account_is_deleted_locally() {
+async fn with_idp_user_deletion_none_the_account_is_deleted_locally() {
     let settings = Settings {
-        management_client_id: None,
-        management_client_secret: None,
+        idp_user_deletion: IdpUserDeletion::None,
         ..settings()
     };
     let (app, workspaces, capabilities) = app(settings);
