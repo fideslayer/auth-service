@@ -31,8 +31,8 @@ service. The complete runtime contract is defined in `.env.example`:
 - `AUTH0_JWT_ALGORITHM`
 - `AUTH0_JWKS_CACHE_TTL_SECONDS`
 - `AUTH0_JWKS_REQUEST_TIMEOUT_SECONDS`
-- `AUTH0_MANAGEMENT_CLIENT_ID`
-- `AUTH0_MANAGEMENT_CLIENT_SECRET`
+- `AUTH0_MANAGEMENT_CLIENT_ID` (required only when `IDP_USER_DELETION=auth0`)
+- `AUTH0_MANAGEMENT_CLIENT_SECRET` (required only when `IDP_USER_DELETION=auth0`)
 - `AUTH0_MANAGEMENT_AUDIENCE` (optional)
 - `IDP_USER_DELETION` (optional; `auth0` default, or `none` to keep the IdP user on `DELETE /v1/account`)
 - `AUTH0_WEB_CLIENT_ID` (optional; unset or blank means web session tokens get no `credential_type`)

@@ -38,7 +38,7 @@
         "operationId": "delete_account",
         "responses": {
           "204": {
-            "description": "Account deleted"
+            "description": "Deletion accepted; the IdP user is deleted only when IDP_USER_DELETION=auth0"
           },
           "401": {
             "description": "Missing or invalid credentials"
