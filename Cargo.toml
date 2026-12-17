@@ -3,7 +3,7 @@ name = "fideslayer-auth-service"
 version = "0.1.0"
 edition = "2021"
 description = "Standalone FidesLayer identity verification service"
-license = "MIT"
+license = "FSL-1.1-ALv2"
 publish = false
 
 [lints.rust]
