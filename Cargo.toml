@@ -34,6 +34,7 @@ axum = "0.8"
 jiff = { version = "0.2", default-features = false, features = ["std"] }
 jiff-sqlx = { version = "0.1", features = ["postgres"] }
 jsonwebtoken = "9"
+minijinja = "2"
 percent-encoding = "2"
 ring = "0.17"
 reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls"] }
