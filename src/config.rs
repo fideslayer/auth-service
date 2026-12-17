@@ -48,9 +48,9 @@ fn additional_issuers_from_setting(configured: &str) -> Result<Vec<String>, Serv
         .map(str::trim)
         .filter(|issuer| !issuer.is_empty())
         .map(|issuer| match Url::parse(issuer) {
-            Ok(url) if url.scheme() == "https" && issuer.ends_with('/') => Ok(issuer.to_owned()),
+            Ok(url) if matches!(url.scheme(), "http" | "https") => Ok(issuer.to_owned()),
             _ => Err(ServiceError::Configuration(format!(
-                "AUTH0_ADDITIONAL_ISSUERS entry {issuer} must be an https URL ending in /"
+                "AUTH0_ADDITIONAL_ISSUERS entry {issuer} must be an http or https URL"
             ))),
         })
         .collect()
@@ -100,12 +100,12 @@ impl Settings {
         {
             require_setting("AUTH0_JWKS_URL", &self.jwks_url)?;
         }
-        if self.github_oidc.jwks_json.is_none() {
+        if self.github_oidc.enabled && self.github_oidc.jwks_json.is_none() {
             require_setting("GITHUB_OIDC_JWKS_URL", &self.github_oidc.jwks_url)?;
         }
-        if self.algorithm != "RS256" {
+        if !matches!(self.algorithm.as_str(), "RS256" | "ES256") {
             return Err(ServiceError::Configuration(
-                "AUTH0_JWT_ALGORITHM must be RS256".to_string(),
+                "AUTH0_JWT_ALGORITHM must be RS256 or ES256".to_string(),
             ));
         }
         self.algorithm()?;
@@ -113,9 +113,22 @@ impl Settings {
         Ok(())
     }
 
+    /// Every `iss` form accepted for access tokens: each configured issuer with and without a
+    /// trailing slash, because identity providers disagree (Auth0 appends one, Keycloak does not).
+    pub fn accepted_issuers(&self) -> Vec<String> {
+        std::iter::once(&self.issuer)
+            .chain(&self.additional_issuers)
+            .flat_map(|issuer| {
+                let bare = issuer.trim_end_matches('/');
+                [bare.to_owned(), format!("{bare}/")]
+            })
+            .collect()
+    }
+
     pub fn algorithm(&self) -> Result<Algorithm, ServiceError> {
         match self.algorithm.as_str() {
             "RS256" => Ok(Algorithm::RS256),
+            "ES256" => Ok(Algorithm::ES256),
             "HS256" => Ok(Algorithm::HS256),
             _ => Err(ServiceError::Configuration(format!(
                 "unsupported AUTH0_JWT_ALGORITHM {}",

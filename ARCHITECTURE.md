@@ -38,6 +38,7 @@ flowchart LR
 - `src/auth/principal.rs` — trusted `AuthenticatedPrincipal` projection type.
 - `src/auth/verify.rs` — bearer extraction, JWT verification, and principal projection.
 - `src/auth/service_key.rs` — `X-Auth-Service-Key` validation.
+- `src/auth/keycloak_tests.rs` — Keycloak-shaped (ES256, slashless issuer) token tests.
 - `src/auth/github_oidc.rs` — GitHub Actions OIDC token verification and its claims type.
 - `src/auth/account_status.rs` — `AccountStatus` projection type.
 - `src/auth/jwks.rs` — inline-test or remote JWKS loading and key lookup.
