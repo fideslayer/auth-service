@@ -82,4 +82,13 @@ impl UserCapabilityRepository for PostgresUserCapabilityRepository {
             ..profile
         })
     }
+
+    async fn delete_profile(&self, user_id: &str) -> Result<(), ServiceError> {
+        // The capability rows cascade from the profile row.
+        sqlx::query("DELETE FROM user_custom_agent_capability_profiles WHERE user_id = $1")
+            .bind(user_id)
+            .execute(&self.pool)
+            .await?;
+        Ok(())
+    }
 }

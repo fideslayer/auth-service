@@ -1,7 +1,6 @@
 use std::time::Duration;
 
 use jsonwebtoken::Algorithm;
-use reqwest::Url;
 
 use crate::error::ServiceError;
 
@@ -14,6 +13,7 @@ mod github_oidc;
 mod idp_user_deletion;
 #[path = "config/invite_email.rs"]
 mod invite_email;
+mod issuers;
 pub use github_oidc::GithubOidcSettings;
 pub use idp_user_deletion::IdpUserDeletion;
 pub use invite_email::InviteEmailSettings;
@@ -22,6 +22,7 @@ use audiences::audiences_from_env;
 use env::{
     duration_from_env, env_first, env_or, optional_web_client_id, require_env, require_setting,
 };
+use issuers::additional_issuers_from_setting;
 
 #[derive(Debug, Clone)]
 pub struct Settings {
@@ -45,20 +46,6 @@ pub struct Settings {
     pub jwks_request_timeout: Duration,
     pub github_oidc: GithubOidcSettings,
     pub invite_email: InviteEmailSettings,
-}
-
-fn additional_issuers_from_setting(configured: &str) -> Result<Vec<String>, ServiceError> {
-    configured
-        .split(',')
-        .map(str::trim)
-        .filter(|issuer| !issuer.is_empty())
-        .map(|issuer| match Url::parse(issuer) {
-            Ok(url) if matches!(url.scheme(), "http" | "https") => Ok(issuer.to_owned()),
-            _ => Err(ServiceError::Configuration(format!(
-                "AUTH0_ADDITIONAL_ISSUERS entry {issuer} must be an http or https URL"
-            ))),
-        })
-        .collect()
 }
 
 impl Settings {

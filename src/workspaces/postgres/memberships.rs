@@ -54,3 +54,15 @@ pub(super) async fn delete_membership(
     }
     Ok(m)
 }
+pub(super) async fn delete_user(pool: &PgPool, u: &str) -> Result<(), ServiceError> {
+    let mut tx = pool.begin().await?;
+    sqlx::query("DELETE FROM workspace_memberships WHERE user_id=$1")
+        .bind(u)
+        .execute(&mut *tx)
+        .await?;
+    sqlx::query("DELETE FROM user_default_workspaces WHERE user_id=$1")
+        .bind(u)
+        .execute(&mut *tx)
+        .await?;
+    Ok(tx.commit().await?)
+}

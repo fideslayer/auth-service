@@ -37,6 +37,15 @@ pub(crate) async fn delete_account(
     require_service_key(&headers, &state.settings)?;
     let principal = verify_bearer(&headers, &state.client, &state.settings, &state.cache).await?;
     if state.settings.idp_user_deletion == IdpUserDeletion::None {
+        // No IdP management API (on-prem IdP): remove the user's data held by this service.
+        state
+            .workspace_repository
+            .delete_user(&principal.user_id)
+            .await?;
+        state
+            .user_capability_repository
+            .delete_profile(&principal.user_id)
+            .await?;
         tracing::warn!(
             subject = %principal.auth0_sub,
             "IdP user kept: IDP_USER_DELETION=none, the identity-provider admin removes it"

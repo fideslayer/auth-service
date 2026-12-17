@@ -81,3 +81,6 @@ mod workspace_roles_removed_admin_tests;
 #[cfg(test)]
 #[path = "workspace_roles_tests.rs"]
 mod workspace_roles_tests;
+
+#[cfg(test)]
+mod account_local_delete_tests;
