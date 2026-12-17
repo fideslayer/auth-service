@@ -10,13 +10,13 @@ fi
 
 cmd=(gh workflow run gcp-staging.yml --repo fideslayer/infrastructure --ref develop)
 
-if [ -z "${GH_TOKEN:-}" ]; then
-  echo "::notice::INFRA_DISPATCH_TOKEN is not set. Skipping the staging apply."
+if [ "$dry_run" = true ]; then
+  echo "${cmd[*]}"
   exit 0
 fi
 
-if [ "$dry_run" = true ]; then
-  echo "${cmd[*]}"
+if [ -z "${GH_TOKEN:-}" ]; then
+  echo "::notice::INFRA_DISPATCH_TOKEN is not set. Skipping the staging apply."
   exit 0
 fi
 
