@@ -46,7 +46,7 @@ fn delete_account(bearer: &str) -> Request<Body> {
 #[tokio::test]
 async fn none_mode_returns_204_without_calling_the_management_api() {
     // No management credentials: the Auth0 path would fail with 500 if it ran.
-    let response = app(IdpUserDeletion::Keep, false)
+    let response = app(IdpUserDeletion::None, false)
         .oneshot(delete_account(&token(valid_claims())))
         .await
         .unwrap();
@@ -56,7 +56,7 @@ async fn none_mode_returns_204_without_calling_the_management_api() {
 
 #[tokio::test]
 async fn none_mode_still_requires_a_valid_bearer_token() {
-    let response = app(IdpUserDeletion::Keep, false)
+    let response = app(IdpUserDeletion::None, false)
         .oneshot(delete_account("not-a-jwt"))
         .await
         .unwrap();

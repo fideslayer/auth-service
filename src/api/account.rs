@@ -25,7 +25,7 @@ struct ManagementToken {
         ("bearer_auth" = [])
     ),
     responses(
-        (status = 204, description = "Account deleted"),
+        (status = 204, description = "Deletion accepted; the IdP user is deleted only when IDP_USER_DELETION=auth0"),
         (status = 401, description = "Missing or invalid credentials"),
         (status = 500, description = "Account deletion service failure")
     )
@@ -36,8 +36,9 @@ pub(crate) async fn delete_account(
 ) -> std::result::Result<StatusCode, ServiceError> {
     require_service_key(&headers, &state.settings)?;
     let principal = verify_bearer(&headers, &state.client, &state.settings, &state.cache).await?;
-    if state.settings.idp_user_deletion == IdpUserDeletion::Keep {
-        tracing::info!(
+    if state.settings.idp_user_deletion == IdpUserDeletion::None {
+        tracing::warn!(
+            subject = %principal.auth0_sub,
             "IdP user kept: IDP_USER_DELETION=none, the identity-provider admin removes it"
         );
         return Ok(StatusCode::NO_CONTENT);

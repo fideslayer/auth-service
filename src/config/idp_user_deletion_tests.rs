@@ -4,7 +4,7 @@ use crate::error::ServiceError;
 #[test]
 fn accepts_auth0_and_none() {
     assert_eq!(parse("auth0").unwrap(), IdpUserDeletion::Auth0);
-    assert_eq!(parse("none").unwrap(), IdpUserDeletion::Keep);
+    assert_eq!(parse("none").unwrap(), IdpUserDeletion::None);
 }
 
 #[test]
