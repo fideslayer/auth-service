@@ -70,7 +70,7 @@ impl WorkspaceRepository for InMemoryWorkspaceRepository {
     ) -> Result<Option<WorkspaceMembership>, ServiceError> {
         InMemoryWorkspaceRepository::delete_membership(self, workspace, user).await
     }
-    async fn delete_user(&self, user: &str) -> Result<(), ServiceError> {
+    async fn delete_user(&self, user: &str) -> Result<Vec<String>, ServiceError> {
         InMemoryWorkspaceRepository::delete_user(self, user).await
     }
     async fn upsert_invitation(

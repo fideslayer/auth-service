@@ -68,8 +68,10 @@ pub trait WorkspaceRepository: Send + Sync {
         email: &str,
         user_id: &str,
     ) -> Result<Vec<String>, ServiceError>;
-    /// Removes the user's memberships (their grants go with them) and default-workspace link.
-    async fn delete_user(&self, user_id: &str) -> Result<(), ServiceError>;
+    /// Removes the user's memberships (their grants go with them), default-workspace link and
+    /// sent invitations, and deletes every workspace where the user is the only owner.
+    /// Returns the ids of the deleted workspaces.
+    async fn delete_user(&self, user_id: &str) -> Result<Vec<String>, ServiceError>;
     async fn create_workspace(
         &self,
         input: CreateWorkspaceInput,
