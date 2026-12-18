@@ -84,7 +84,7 @@ pub(crate) async fn delete_account(
         .management_audience
         .clone()
         .unwrap_or_else(|| format!("https://{domain}/api/v2/"));
-    let token_url = format!("{}oauth/token", state.settings.issuer.trim_end_matches('/'));
+    let token_url = auth0_token_url(&state.settings.issuer);
     let token = state
         .client
         .post(token_url)
@@ -127,9 +127,29 @@ fn percent_encode(value: &str) -> String {
     utf8_percent_encode(value, PATH_SEGMENT).to_string()
 }
 
+fn auth0_token_url(issuer: &str) -> String {
+    format!("{}/oauth/token", issuer.trim_end_matches('/'))
+}
+
 #[cfg(test)]
 mod tests {
-    use super::percent_encode;
+    use super::{auth0_token_url, percent_encode};
+
+    #[test]
+    fn builds_token_url_when_issuer_ends_with_slash() {
+        assert_eq!(
+            auth0_token_url("https://tenant.example.auth0.com/"),
+            "https://tenant.example.auth0.com/oauth/token"
+        );
+    }
+
+    #[test]
+    fn builds_token_url_when_issuer_has_no_trailing_slash() {
+        assert_eq!(
+            auth0_token_url("https://tenant.example.auth0.com"),
+            "https://tenant.example.auth0.com/oauth/token"
+        );
+    }
 
     #[test]
     fn encodes_auth0_subject_path_segments() {
