@@ -12,6 +12,7 @@ pub trait UserCapabilityRepository: Send + Sync {
         user_id: &str,
         profile: UserCapabilityProfile,
     ) -> Result<UserCapabilityProfile, ServiceError>;
+    async fn delete_profile(&self, user_id: &str) -> Result<(), ServiceError>;
 }
 
 pub type DynUserCapabilityRepository = Arc<dyn UserCapabilityRepository>;

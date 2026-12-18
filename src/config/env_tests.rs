@@ -95,3 +95,32 @@ fn web_client_id_is_trimmed_and_blank_or_missing_is_unset() {
     assert_eq!(optional_web_client_id(Some(" \t".into())), None);
     assert_eq!(optional_web_client_id(None), None);
 }
+
+#[test]
+fn oidc_alias_wins_over_the_auth0_name() {
+    let lookup = |name: &str| match name {
+        "OIDC_ISSUER" => Some("https://kc/realms/a".to_string()),
+        "AUTH0_ISSUER" => Some("https://old/".to_string()),
+        _ => None,
+    };
+
+    assert_eq!(
+        var_with("AUTH0_ISSUER", lookup).as_deref(),
+        Some("https://kc/realms/a")
+    );
+}
+
+#[test]
+fn auth0_name_still_works_without_an_alias_or_with_a_blank_one() {
+    let lookup = |name: &str| match name {
+        "OIDC_ISSUER" => Some(" ".to_string()),
+        "AUTH0_ISSUER" => Some("https://old/".to_string()),
+        _ => None,
+    };
+
+    assert_eq!(
+        var_with("AUTH0_ISSUER", lookup).as_deref(),
+        Some("https://old/")
+    );
+    assert_eq!(var_with("AUTH_SERVICE_API_KEY", |_| None), None);
+}

@@ -24,6 +24,7 @@ fn settings() -> Settings {
         management_client_id: None,
         management_client_secret: None,
         management_audience: None,
+        idp_user_deletion: crate::config::IdpUserDeletion::Auth0,
         web_client_id: None,
         github_oidc: crate::config::GithubOidcSettings::default(),
         invite_email: crate::config::InviteEmailSettings::default(),

@@ -66,3 +66,6 @@ pub(crate) mod github_oidc_tests;
 #[cfg(test)]
 #[path = "github_oidc_rejection_tests.rs"]
 mod github_oidc_rejection_tests;
+
+#[cfg(test)]
+mod keycloak_tests;

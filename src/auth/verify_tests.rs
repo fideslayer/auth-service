@@ -38,16 +38,16 @@ fn credential_type_splits_web_session_from_machine_and_other_clients() {
     let web = Some("web-app");
 
     assert_eq!(
-        credential_type(None, Some("web-app"), web),
+        credential_type(None, false, Some("web-app"), web),
         Some(CredentialType::Session)
     );
     assert_eq!(
-        credential_type(Some("client-credentials"), Some("machine"), web),
+        credential_type(Some("client-credentials"), false, Some("machine"), web),
         Some(CredentialType::ApiToken)
     );
-    assert_eq!(credential_type(None, Some("other-app"), web), None);
-    assert_eq!(credential_type(None, None, web), None);
-    assert_eq!(credential_type(None, Some("web-app"), None), None);
+    assert_eq!(credential_type(None, false, Some("other-app"), web), None);
+    assert_eq!(credential_type(None, false, None, web), None);
+    assert_eq!(credential_type(None, false, Some("web-app"), None), None);
 }
 
 #[test]

@@ -6,7 +6,7 @@ Standalone identity verification service for FidesLayer.
 
 This repository owns:
 
-- Auth0 issuer, audience, JWKS, algorithm, and registered-claim validation
+- OIDC issuer (bundled Keycloak, customer IdP, or Auth0), audience, JWKS, algorithm, and registered-claim validation
 - Trusted principal projection from verified JWTs
 - Subject attributes used by the ABAC Policy Engine
 - Canonical persisted Workspace identity, membership roles, and authorization
@@ -68,6 +68,10 @@ membership are stored in Postgres; the service runs the versioned migrations in
 - `GET` / `POST` `/v1/workspaces/{workspace_id}/memberships` lists memberships for a member or adds one as an owner.
 - `PATCH` / `DELETE` `/v1/workspaces/{workspace_id}/memberships/{user_id}` updates or removes a membership as an owner. The service rejects removal or demotion of the last owner.
 
+`DELETE /v1/account` deletes the user in Auth0 when `IDP_USER_DELETION=auth0`. With `IDP_USER_DELETION=none` (on-prem IdP) it removes the user's memberships, default-workspace link, and capability profile from this service and returns 204; the IdP account stays for the IdP admin to remove.
+
+The `https://fideslayer.com/*` claims are optional, so tokens from Keycloak or another OIDC IdP work without them: workspace ids and roles come from the service database by `sub`. A token counts as an API token (client credentials) when `gty` is `client-credentials`, or when it has a `client_id` claim and a `service-account-*` `sub` or `preferred_username` (the Keycloak shape).
+
 An Auth0 `https://fideslayer.com/workspace_ids` claim may remain in a token for compatibility, but it is not an authorization source. Every local workspace membership check, including `/v1/authorize` and resource-owner relationship writes, is derived from persisted memberships. Archived workspaces are excluded from authorization and cannot be mutated.
 
 `GET /health` is public. `POST /v1/verify` returns the trusted principal projection, including the current persisted workspace membership IDs. `POST /v1/authorize` verifies the same bearer token, loads its persisted memberships, evaluates the ABAC request, and returns a decision without exposing policy internals to the caller:
@@ -114,14 +118,14 @@ cargo nextest run --locked
 ```
 
 
-Production validation is restricted to `RS256`. Remote JWKS responses are cached
+Production validation accepts `RS256` or `ES256` (`AUTH0_JWT_ALGORITHM`). Every `AUTH0_*` setting also reads an `OIDC_*` alias (for example `OIDC_ISSUER`) that wins when set. Issuers may be http or https and are matched with and without a trailing slash, including `AUTH0_ADDITIONAL_ISSUERS`. Remote JWKS responses are cached
 for `AUTH0_JWKS_CACHE_TTL_SECONDS` (default 300 seconds), refreshed when an
 unknown key ID is encountered, and bounded by `AUTH0_JWKS_REQUEST_TIMEOUT_SECONDS`
 (default 5 seconds). Inline JWKS is for tests only.
 
 GitHub Actions OIDC tokens are verified by `POST /v1/github-actions/verify`. The issuer
 (`GITHUB_OIDC_ISSUER`, default `https://token.actions.githubusercontent.com`) and audience
-(`GITHUB_OIDC_AUDIENCE`, default `https://registry.fideslayer.com`) are optional. A value
+(`GITHUB_OIDC_AUDIENCE`, default `https://registry.fideslayer.com`) are optional. `GITHUB_OIDC_ENABLED=false` turns the endpoint off and needs no GitHub JWKS at startup. A value
 that is set but blank fails startup. `GITHUB_OIDC_JWKS_URL` defaults to `{GITHUB_OIDC_ISSUER}/.well-known/jwks`.
 It shares the JWKS cache TTL and request timeout above.
 
