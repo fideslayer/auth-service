@@ -33,7 +33,7 @@ base64 = "0.22"
 axum = "0.8"
 jiff = { version = "0.2", default-features = false, features = ["std"] }
 jiff-sqlx = { version = "0.1", features = ["postgres"] }
-jsonwebtoken = "9"
+jsonwebtoken = { version = "10", features = ["aws_lc_rs"] }
 minijinja = "2"
 percent-encoding = "2"
 ring = "0.17"
