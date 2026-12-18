@@ -31,6 +31,9 @@ pub async fn verify_github_actions_token(
     settings: &Settings,
     cache: &JwksCache,
 ) -> Result<GithubActionsClaims, ServiceError> {
+    if !settings.github_oidc.enabled {
+        return Err(ServiceError::Unauthorized);
+    }
     let token = bearer_token(headers)?;
     let token_header = decode_header(token).map_err(|_| ServiceError::Unauthorized)?;
     if token_header.alg != Algorithm::RS256 {

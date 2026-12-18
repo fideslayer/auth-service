@@ -1,5 +1,5 @@
 # Standalone FidesLayer identity verification service.
-# The Auth0 tenant is the identity provider; this service owns verification and trusted principal projection.
+# Any OIDC identity provider (bundled Keycloak, customer IdP, Auth0) issues tokens; this service owns verification and trusted principal projection.
 FROM rust:1-bookworm AS builder
 
 WORKDIR /src
@@ -16,9 +16,7 @@ RUN apt-get update \
     && rm -rf /var/lib/apt/lists/*
 COPY --from=builder /src/target/release/fideslayer-auth-service /usr/local/bin/fideslayer-auth-service
 
-ENV AUTH0_ISSUER=https://fideslayer.us.auth0.com/ \
-    AUTH0_JWKS_URL=https://fideslayer.us.auth0.com/.well-known/jwks.json \
-    AUTH0_JWT_ALGORITHM=RS256
+ENV AUTH0_JWT_ALGORITHM=RS256
 
 EXPOSE 8788
 USER 10001:10001
