@@ -84,7 +84,7 @@ pub(crate) async fn delete_account(
         .management_audience
         .clone()
         .unwrap_or_else(|| format!("https://{domain}/api/v2/"));
-    let token_url = format!("{}oauth/token", state.settings.issuer.trim_end_matches('/'));
+    let token_url = auth0_token_url(&state.settings.issuer);
     let token = state
         .client
         .post(token_url)
@@ -127,21 +127,10 @@ fn percent_encode(value: &str) -> String {
     utf8_percent_encode(value, PATH_SEGMENT).to_string()
 }
 
-#[cfg(test)]
-mod tests {
-    use super::percent_encode;
-
-    #[test]
-    fn encodes_auth0_subject_path_segments() {
-        assert_eq!(
-            percent_encode("google-oauth2|abc/def"),
-            "google-oauth2%7Cabc%2Fdef"
-        );
-    }
-
-    #[test]
-    fn preserves_rfc3986_unreserved_bytes_and_encodes_utf8() {
-        assert_eq!(percent_encode("AZaz09-._~"), "AZaz09-._~");
-        assert_eq!(percent_encode("auth0|café"), "auth0%7Ccaf%C3%A9");
-    }
+fn auth0_token_url(issuer: &str) -> String {
+    format!("{}/oauth/token", issuer.trim_end_matches('/'))
 }
+
+#[cfg(test)]
+#[path = "account_tests.rs"]
+mod tests;
