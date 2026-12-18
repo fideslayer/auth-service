@@ -16,6 +16,10 @@ updates:
     schedule:
       interval: weekly
     groups:
+      opentelemetry:
+        patterns:
+          - "opentelemetry*"
+          - "tracing-opentelemetry"
       cargo-minor-and-patch:
         update-types:
           - minor
