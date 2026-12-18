@@ -3,7 +3,19 @@ use std::time::Duration;
 use crate::error::ServiceError;
 
 pub(super) fn env_or(key: &str, fallback: &str) -> String {
-    std::env::var(key).unwrap_or_else(|_| fallback.to_string())
+    var(key).unwrap_or_else(|| fallback.to_string())
+}
+
+/// Reads `key`. An `AUTH0_*` name also has an `OIDC_*` alias that wins when set and nonblank.
+fn var(key: &str) -> Option<String> {
+    var_with(key, |name| std::env::var(name).ok())
+}
+
+fn var_with(key: &str, lookup: impl Fn(&str) -> Option<String>) -> Option<String> {
+    key.strip_prefix("AUTH0_")
+        .and_then(|rest| lookup(&format!("OIDC_{rest}")))
+        .filter(|value| !value.trim().is_empty())
+        .or_else(|| lookup(key))
 }
 
 /// Unset uses the fallback. Set but blank is an error, never an empty value.
@@ -39,7 +51,7 @@ pub(super) fn require_setting(key: &str, value: &str) -> Result<(), ServiceError
 }
 
 pub(super) fn env_first(keys: &[&str]) -> Option<String> {
-    first_non_blank(keys.iter().map(|key| std::env::var(key).ok()))
+    first_non_blank(keys.iter().map(|key| var(key)))
 }
 
 fn first_non_blank(values: impl Iterator<Item = Option<String>>) -> Option<String> {

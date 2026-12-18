@@ -70,6 +70,9 @@ impl WorkspaceRepository for InMemoryWorkspaceRepository {
     ) -> Result<Option<WorkspaceMembership>, ServiceError> {
         InMemoryWorkspaceRepository::delete_membership(self, workspace, user).await
     }
+    async fn delete_user(&self, user: &str) -> Result<(), ServiceError> {
+        InMemoryWorkspaceRepository::delete_user(self, user).await
+    }
     async fn upsert_invitation(
         &self,
         invitation: WorkspaceInvitation,
@@ -115,6 +118,22 @@ impl WorkspaceRepository for InMemoryWorkspaceRepository {
         input: UpdateWorkspaceInput,
     ) -> Result<Option<Workspace>, ServiceError> {
         self.update_workspace_inner(id, input).await
+    }
+    async fn set_registry_url(
+        &self,
+        id: &str,
+        registry_url: Option<String>,
+    ) -> Result<Option<Workspace>, ServiceError> {
+        let mut state = self.state.write().unwrap();
+        Ok(state
+            .workspaces
+            .get_mut(id)
+            .filter(|w| w.archived_at.is_none())
+            .map(|w| {
+                w.registry_url = registry_url;
+                w.updated_at = jiff::Timestamp::now();
+                w.clone()
+            }))
     }
     async fn archive_workspace(&self, id: &str) -> Result<Option<Workspace>, ServiceError> {
         self.archive_workspace_inner(id).await

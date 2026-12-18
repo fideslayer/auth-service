@@ -13,6 +13,7 @@ pub(super) struct WorkspaceRow {
     archived_at: Option<jiff_sqlx::Timestamp>,
     created_at: jiff_sqlx::Timestamp,
     updated_at: jiff_sqlx::Timestamp,
+    registry_url: Option<String>,
 }
 
 impl From<WorkspaceRow> for Workspace {
@@ -24,6 +25,7 @@ impl From<WorkspaceRow> for Workspace {
             archived_at: value.archived_at.map(jiff_sqlx::Timestamp::to_jiff),
             created_at: value.created_at.to_jiff(),
             updated_at: value.updated_at.to_jiff(),
+            registry_url: value.registry_url,
         }
     }
 }
@@ -33,7 +35,7 @@ pub(super) async fn get_workspace(
     workspace_id: &str,
 ) -> Result<Option<Workspace>, ServiceError> {
     sqlx::query_as::<_, WorkspaceRow>(
-        "SELECT id, name, created_by, archived_at, created_at, updated_at FROM workspaces WHERE id = $1",
+        "SELECT id, name, created_by, archived_at, created_at, updated_at, registry_url FROM workspaces WHERE id = $1",
     )
     .bind(workspace_id)
     .fetch_optional(&repository.pool)
@@ -50,7 +52,7 @@ pub(super) async fn get_workspaces(
         return Ok(Vec::new());
     }
     sqlx::query_as::<_, WorkspaceRow>(
-        "SELECT id, name, created_by, archived_at, created_at, updated_at FROM workspaces WHERE id = ANY($1) ORDER BY created_at ASC",
+        "SELECT id, name, created_by, archived_at, created_at, updated_at, registry_url FROM workspaces WHERE id = ANY($1) ORDER BY created_at ASC",
     )
     .bind(workspace_ids)
     .fetch_all(&repository.pool)
@@ -64,7 +66,7 @@ pub(super) async fn create_workspace(
     input: CreateWorkspaceInput,
 ) -> Result<Workspace, ServiceError> {
     sqlx::query_as::<_, WorkspaceRow>(
-        "INSERT INTO workspaces (id, name, created_by) VALUES ($1, $2, $3) RETURNING id, name, created_by, archived_at, created_at, updated_at",
+        "INSERT INTO workspaces (id, name, created_by) VALUES ($1, $2, $3) RETURNING id, name, created_by, archived_at, created_at, updated_at, registry_url",
     )
     .bind(generated_workspace_id())
     .bind(input.name)
@@ -92,10 +94,26 @@ pub(super) async fn update_workspace(
     input: UpdateWorkspaceInput,
 ) -> Result<Option<Workspace>, ServiceError> {
     sqlx::query_as::<_, WorkspaceRow>(
-        "UPDATE workspaces SET name = $2, updated_at = NOW() WHERE id = $1 AND archived_at IS NULL RETURNING id, name, created_by, archived_at, created_at, updated_at",
+        "UPDATE workspaces SET name = $2, updated_at = NOW() WHERE id = $1 AND archived_at IS NULL RETURNING id, name, created_by, archived_at, created_at, updated_at, registry_url",
     )
     .bind(workspace_id)
     .bind(input.name)
+    .fetch_optional(&repository.pool)
+    .await
+    .map(|row| row.map(Workspace::from))
+    .map_err(ServiceError::from)
+}
+
+pub(super) async fn set_registry_url(
+    repository: &PostgresWorkspaceRepository,
+    workspace_id: &str,
+    registry_url: Option<String>,
+) -> Result<Option<Workspace>, ServiceError> {
+    sqlx::query_as::<_, WorkspaceRow>(
+        "UPDATE workspaces SET registry_url = $2, updated_at = NOW() WHERE id = $1 AND archived_at IS NULL RETURNING id, name, created_by, archived_at, created_at, updated_at, registry_url",
+    )
+    .bind(workspace_id)
+    .bind(registry_url)
     .fetch_optional(&repository.pool)
     .await
     .map(|row| row.map(Workspace::from))
@@ -107,7 +125,7 @@ pub(super) async fn archive_workspace(
     workspace_id: &str,
 ) -> Result<Option<Workspace>, ServiceError> {
     sqlx::query_as::<_, WorkspaceRow>(
-        "UPDATE workspaces SET archived_at = COALESCE(archived_at, NOW()), updated_at = NOW() WHERE id = $1 RETURNING id, name, created_by, archived_at, created_at, updated_at",
+        "UPDATE workspaces SET archived_at = COALESCE(archived_at, NOW()), updated_at = NOW() WHERE id = $1 RETURNING id, name, created_by, archived_at, created_at, updated_at, registry_url",
     )
     .bind(workspace_id)
     .fetch_optional(&repository.pool)

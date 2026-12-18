@@ -68,6 +68,8 @@ pub trait WorkspaceRepository: Send + Sync {
         email: &str,
         user_id: &str,
     ) -> Result<Vec<String>, ServiceError>;
+    /// Removes the user's memberships (their grants go with them) and default-workspace link.
+    async fn delete_user(&self, user_id: &str) -> Result<(), ServiceError>;
     async fn create_workspace(
         &self,
         input: CreateWorkspaceInput,
@@ -83,6 +85,12 @@ pub trait WorkspaceRepository: Send + Sync {
         &self,
         workspace_id: &str,
         input: UpdateWorkspaceInput,
+    ) -> Result<Option<Workspace>, ServiceError>;
+    /// Sets or clears (`None`) the registry URL. Returns `None` when the workspace is missing or archived.
+    async fn set_registry_url(
+        &self,
+        workspace_id: &str,
+        registry_url: Option<String>,
     ) -> Result<Option<Workspace>, ServiceError>;
     async fn archive_workspace(
         &self,

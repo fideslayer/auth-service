@@ -28,10 +28,9 @@ env:
 jobs:
   push:
     name: Build and push staging image
-    runs-on: [self-hosted, nixos]
+    runs-on: ubuntu-latest
     steps:
-      # This job runs on a shared, persistent runner: keep the Docker and
-      # gcloud credentials of this run in a private folder, not in $HOME.
+      # Keep the Docker and gcloud credentials of this run in a private folder, not in $HOME.
       - name: Isolate the credentials of this run
         run: |
           creds="$RUNNER_TEMP/creds-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
@@ -41,7 +40,9 @@ jobs:
             echo "CLOUDSDK_CONFIG=$creds/gcloud"
           } >> "$GITHUB_ENV"
 
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          submodules: true
 
       - uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093 # v3
         with:
@@ -111,3 +112,16 @@ jobs:
       - name: Remove the credentials of this run
         if: always()
         run: rm -rf "$DOCKER_CONFIG/config.json" "$CLOUDSDK_CONFIG"
+
+      # Infrastructure applies staging only when this run starts it. GITHUB_TOKEN
+      # cannot start a workflow in another repository, so the production deploy
+      # token starts gcp-staging (the same Actions write that production uses).
+      # Without the secret this step skips; staging then needs a manual dispatch.
+      # A failed start must not fail this run, because production trusts this run's
+      # success. The failure shows as a warning annotation instead.
+      - name: Start the infrastructure staging apply
+        if: success() && github.ref == 'refs/heads/develop'
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ secrets.INFRA_DISPATCH_TOKEN }}
+        run: scripts/start-staging-apply.sh
