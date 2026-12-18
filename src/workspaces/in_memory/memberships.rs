@@ -128,12 +128,4 @@ impl InMemoryWorkspaceRepository {
             .memberships
             .remove(&(workspace.into(), user.into())))
     }
-
-    pub(super) async fn delete_user(&self, user: &str) -> Result<(), ServiceError> {
-        let mut state = self.state.write().unwrap();
-        state.memberships.retain(|(_, u), _| u != user);
-        state.member_access.retain(|(_, u), _| u != user);
-        state.defaults.remove(user);
-        Ok(())
-    }
 }

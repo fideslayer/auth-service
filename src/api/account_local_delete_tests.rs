@@ -112,9 +112,28 @@ async fn a_half_configured_management_client_is_still_an_error() {
     let response = app.oneshot(delete_request()).await.unwrap();
 
     assert_eq!(response.status(), StatusCode::INTERNAL_SERVER_ERROR);
+    // Local rows go first, so the failed IdP call loses nothing and a retry still reaches the IdP.
     assert!(workspaces
         .get_membership("workspace_1", USER)
         .await
         .unwrap()
-        .is_some());
+        .is_none());
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn the_endpoint_deletes_a_sole_owned_workspace_in_none_mode() {
+    let settings = Settings {
+        idp_user_deletion: IdpUserDeletion::None,
+        ..settings()
+    };
+    let (app, workspaces, _) = app(settings);
+
+    let response = app.oneshot(delete_request()).await.unwrap();
+
+    assert_eq!(response.status(), StatusCode::NO_CONTENT);
+    assert!(workspaces
+        .get_workspace("workspace_1")
+        .await
+        .unwrap()
+        .is_none());
 }

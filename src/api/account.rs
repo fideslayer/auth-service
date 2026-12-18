@@ -36,16 +36,23 @@ pub(crate) async fn delete_account(
 ) -> std::result::Result<StatusCode, ServiceError> {
     require_service_key(&headers, &state.settings)?;
     let principal = verify_bearer(&headers, &state.client, &state.settings, &state.cache).await?;
+    // Local rows go first, in every mode: a retry after an IdP failure still deletes the IdP user.
+    let deleted_workspaces = state
+        .workspace_repository
+        .delete_user(&principal.user_id)
+        .await?;
+    state
+        .user_capability_repository
+        .delete_profile(&principal.user_id)
+        .await?;
+    if !deleted_workspaces.is_empty() {
+        // The registry has no workspace deletion API yet: its data for these ids stays.
+        tracing::warn!(
+            ?deleted_workspaces,
+            "workspaces deleted with their sole owner"
+        );
+    }
     if state.settings.idp_user_deletion == IdpUserDeletion::None {
-        // No IdP management API (on-prem IdP): remove the user's data held by this service.
-        state
-            .workspace_repository
-            .delete_user(&principal.user_id)
-            .await?;
-        state
-            .user_capability_repository
-            .delete_profile(&principal.user_id)
-            .await?;
         tracing::warn!(
             subject = %principal.auth0_sub,
             "IdP user kept: IDP_USER_DELETION=none, the identity-provider admin removes it"
