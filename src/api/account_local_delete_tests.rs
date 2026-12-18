@@ -15,8 +15,8 @@ use crate::{
         UserCapabilityRepository,
     },
     workspaces::{
-        InMemoryWorkspaceRepository, Workspace, WorkspaceMembership,
-        WorkspaceRepository, WorkspaceRole,
+        InMemoryWorkspaceRepository, Workspace, WorkspaceMembership, WorkspaceRepository,
+        WorkspaceRole,
     },
 };
 
