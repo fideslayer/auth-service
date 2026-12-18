@@ -35,6 +35,9 @@ pub(crate) use routes::router;
 pub(crate) use server::serve;
 
 #[cfg(test)]
+#[path = "account_idp_deletion_tests.rs"]
+mod account_idp_deletion_tests;
+#[cfg(test)]
 #[path = "account_status_tests.rs"]
 mod account_status_tests;
 #[cfg(test)]
@@ -78,3 +81,6 @@ mod workspace_roles_removed_admin_tests;
 #[cfg(test)]
 #[path = "workspace_roles_tests.rs"]
 mod workspace_roles_tests;
+
+#[cfg(test)]
+mod account_local_delete_tests;
