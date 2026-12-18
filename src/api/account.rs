@@ -25,7 +25,7 @@ struct ManagementToken {
         ("bearer_auth" = [])
     ),
     responses(
-        (status = 204, description = "Deletion accepted: the user's rows here are deleted, and the IdP user too when IDP_USER_DELETION=auth0"),
+        (status = 204, description = "Deletion accepted; the IdP user is deleted only when IDP_USER_DELETION=auth0"),
         (status = 401, description = "Missing or invalid credentials"),
         (status = 500, description = "Account deletion service failure")
     )
