@@ -1,6 +1,7 @@
 mod invitations;
 mod lifecycle;
 mod memberships;
+mod user_deletion;
 mod workspaces;
 
 use std::{collections::HashMap, sync::RwLock};
