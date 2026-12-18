@@ -2,6 +2,8 @@ mod invitations;
 mod lifecycle;
 mod memberships;
 mod user_deletion;
+#[cfg(test)]
+mod user_deletion_tests;
 mod workspaces;
 
 use std::{collections::HashMap, sync::RwLock};

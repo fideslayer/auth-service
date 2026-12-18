@@ -56,6 +56,14 @@ pub(super) async fn delete_membership(
 }
 pub(super) async fn delete_user(pool: &PgPool, u: &str) -> Result<Vec<String>, ServiceError> {
     let mut tx = pool.begin().await?;
+    // Lock the user's workspaces in id order first. Two co-owners who delete at once then run one
+    // after the other, and the second sees the first one's membership gone and deletes the workspace.
+    sqlx::query(
+        "SELECT w.id FROM workspaces w WHERE w.id IN (SELECT workspace_id FROM workspace_memberships WHERE user_id=$1 AND role='owner') ORDER BY w.id FOR UPDATE",
+    )
+    .bind(u)
+    .fetch_all(&mut *tx)
+    .await?;
     let sole_owned = sqlx::query_scalar::<_, String>(
         "SELECT m.workspace_id FROM workspace_memberships m WHERE m.user_id=$1 AND m.role='owner' AND NOT EXISTS (SELECT 1 FROM workspace_memberships o WHERE o.workspace_id=m.workspace_id AND o.role='owner' AND o.user_id<>$1)",
     )
