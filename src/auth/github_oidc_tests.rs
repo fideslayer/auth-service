@@ -27,11 +27,13 @@ pub(crate) fn settings() -> Settings {
         management_client_id: None,
         management_client_secret: None,
         management_audience: None,
+        idp_user_deletion: crate::config::IdpUserDeletion::Auth0,
         web_client_id: None,
         jwks_cache_ttl: std::time::Duration::from_secs(300),
         additional_issuers: Vec::new(),
         jwks_request_timeout: std::time::Duration::from_secs(5),
         github_oidc: GithubOidcSettings {
+            enabled: true,
             issuer: ISSUER.to_string(),
             audience: AUDIENCE.to_string(),
             jwks_url: "https://github.example/.well-known/jwks".to_string(),
