@@ -15,8 +15,11 @@ mod idp_user_deletion;
 mod invite_email;
 mod issuers;
 pub use github_oidc::GithubOidcSettings;
+#[path = "config/smtp.rs"]
+mod smtp;
 pub use idp_user_deletion::IdpUserDeletion;
 pub use invite_email::InviteEmailSettings;
+pub use smtp::{SmtpSettings, SmtpTls};
 
 use audiences::audiences_from_env;
 use env::{

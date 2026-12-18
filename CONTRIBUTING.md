@@ -40,6 +40,7 @@ service. The complete runtime contract is defined in `.env.example`:
 - `INVITE_EMAIL_FROM` (optional)
 - `WEB_APP_URL` (optional; linked from invitation emails)
 - `RESEND_API_URL` (optional; points tests at a mock server)
+- `SMTP_HOST`, `SMTP_PORT`, `SMTP_TLS`, `SMTP_USER`, `SMTP_PASSWORD`, `SMTP_FROM` (optional; SMTP invitation email when `RESEND_API_KEY` is unset)
 
 An OIDC provider other than Auth0 must issue access tokens that the service accepts. Verification is generic RS256 with `iss`, `aud`, `exp` and `sub` required. The service reads these claims from the token:
 
