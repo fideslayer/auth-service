@@ -5,7 +5,13 @@
 //! runs BEFORE the local rows go. Only workspaces on the hosted registry are called. A workspace
 //! with its own registry URL belongs to the customer, so that registry is never called.
 
+#[cfg(test)]
+mod failure_tests;
 mod hosted_delete;
+#[cfg(test)]
+mod mock_registry;
+#[cfg(test)]
+mod tests;
 
 use std::time::Duration;
 
