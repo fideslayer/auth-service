@@ -1,3 +1,4 @@
+use super::agent_models::AgentModeResponse;
 use serde::{Deserialize, Serialize};
 use utoipa::ToSchema;
 
@@ -42,6 +43,7 @@ pub(crate) struct GrantResponse {
 #[derive(Debug, Serialize, ToSchema)]
 pub(crate) struct GrantListResponse {
     pub(crate) grants: Vec<GrantResponse>,
+    pub(crate) agents: Vec<AgentModeResponse>,
 }
 
 impl From<StoredGrant> for GrantResponse {
