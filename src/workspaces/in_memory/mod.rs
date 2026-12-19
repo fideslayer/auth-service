@@ -1,3 +1,4 @@
+mod grant_repository;
 mod invitations;
 mod lifecycle;
 mod memberships;

@@ -1,4 +1,5 @@
 pub(crate) mod ensure_workspace_membership;
+mod grant_repository;
 pub(crate) mod invitations;
 mod models;
 mod postgres;
@@ -7,6 +8,7 @@ mod repository;
 #[cfg(test)]
 mod in_memory;
 
+pub use grant_repository::GrantRepository;
 #[cfg(test)]
 pub use in_memory::InMemoryWorkspaceRepository;
 pub use models::{

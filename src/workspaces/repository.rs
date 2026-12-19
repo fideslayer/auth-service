@@ -3,37 +3,22 @@ use std::sync::Arc;
 use async_trait::async_trait;
 
 use crate::{
-    authorization::{
-        grant_rules::{AgentAccess, MemberAccess},
-        grants::Grant,
-    },
+    authorization::grant_rules::{AgentAccess, MemberAccess},
     error::ServiceError,
 };
 
 use super::{
-    CreateWorkspaceInput, ProvisionedWorkspace, UpdateWorkspaceInput, Workspace,
+    CreateWorkspaceInput, GrantRepository, ProvisionedWorkspace, UpdateWorkspaceInput, Workspace,
     WorkspaceInvitation, WorkspaceMembership, WorkspaceRole,
 };
 
 #[async_trait]
-pub trait WorkspaceRepository: Send + Sync {
+pub trait WorkspaceRepository: GrantRepository + Send + Sync {
     async fn get_agent_access(
         &self,
         workspace_id: &str,
         agent_principal_id: &str,
     ) -> Result<Option<AgentAccess>, ServiceError>;
-    /// The rows of an agent: `workspace_grants` with principal kind `agent`.
-    async fn get_agent_grants(
-        &self,
-        workspace_id: &str,
-        agent_principal_id: &str,
-    ) -> Result<Vec<Grant>, ServiceError>;
-    /// The rows of a workspace key: `workspace_grants` with principal kind `key`.
-    async fn get_key_grants(
-        &self,
-        workspace_id: &str,
-        key_principal_id: &str,
-    ) -> Result<Vec<Grant>, ServiceError>;
     async fn get_member_access(
         &self,
         workspace_id: &str,
