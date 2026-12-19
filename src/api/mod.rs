@@ -1,4 +1,8 @@
 mod account;
+#[cfg(test)]
+mod agent_key_access_api_tests;
+#[cfg(test)]
+mod agent_key_api_fixtures;
 mod authorize;
 mod github_actions;
 mod health;
