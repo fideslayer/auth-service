@@ -7,7 +7,7 @@ pub(crate) use resolve::resolve;
 use crate::{
     authorization::{
         grant_rules::{agent_allows, key_allows, MemberAccess, PermissionsMode},
-        grants::Decide,
+        grants::{Decide, GrantAction},
         resource::ResourceAttributes,
         workspace_action::{grants_allow, workspace_action_allowed, WorkspaceAction},
     },
@@ -71,6 +71,25 @@ impl Accessor {
             Self::Key { access } => {
                 grants_allow(access, false, false, action, resource, &key_allows)
             }
+        }
+    }
+
+    /// May hold a registry token: a person as a member, an agent in `DefaultFull`
+    /// mode, or an agent or key with at least one view row. What it may do with the
+    /// token is decided on each call by `allows`.
+    pub(crate) fn can_enter(&self) -> bool {
+        let views = |access: &MemberAccess| {
+            access
+                .grants
+                .iter()
+                .any(|grant| grant.action == GrantAction::View)
+        };
+        match self {
+            Self::Person(_) => true,
+            Self::Agent { access, .. } => {
+                access.mode == PermissionsMode::DefaultFull || views(access)
+            }
+            Self::Key { access } => views(access),
         }
     }
 }

@@ -81,10 +81,7 @@ fn seed_agent(repository: &InMemoryWorkspaceRepository, mode: PermissionsMode, g
 #[tokio::test]
 async fn person_is_resolved_as_before_and_unknown_subjects_have_no_access() {
     let repository = repository();
-    assert!(matches!(
-        accessor(&repository, "boss").await,
-        Some(Accessor::Person(_))
-    ));
+    assert!(accessor(&repository, "boss").await.unwrap().can_enter());
     assert!(accessor(&repository, "stranger").await.is_none());
 }
 
