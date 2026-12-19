@@ -79,3 +79,41 @@ impl InMemoryWorkspaceRepository {
         state.written_grants.len() != before
     }
 }
+
+impl InMemoryWorkspaceRepository {
+    /// Active workspaces where the principal has an agent mode row or key rows.
+    pub(super) fn principal_workspaces_inner(&self, principal: &str) -> Vec<String> {
+        let state = self.state.read().unwrap();
+        let mut ids: Vec<String> = state
+            .agent_access
+            .keys()
+            .filter(|(_, agent)| agent == principal)
+            .map(|(workspace, _)| workspace.clone())
+            .chain(
+                state
+                    .principal_grants
+                    .iter()
+                    .filter(|((_, kind, id), rows)| {
+                        *kind == "key" && id == principal && !rows.is_empty()
+                    })
+                    .map(|((workspace, _, _), _)| workspace.clone()),
+            )
+            .chain(
+                state
+                    .written_grants
+                    .iter()
+                    .filter(|(_, g)| g.kind == PrincipalKind::Key && g.principal_id == principal)
+                    .map(|(workspace, _)| workspace.clone()),
+            )
+            .filter(|id| {
+                state
+                    .workspaces
+                    .get(id)
+                    .is_some_and(|w| w.archived_at.is_none())
+            })
+            .collect();
+        ids.sort();
+        ids.dedup();
+        ids
+    }
+}

@@ -7,6 +7,8 @@ mod authorize;
 mod github_actions;
 mod health;
 #[cfg(test)]
+mod mcp_agent_key_tests;
+#[cfg(test)]
 mod mcp_capability_tests;
 #[cfg(test)]
 mod mcp_narrow_capability_tests;
