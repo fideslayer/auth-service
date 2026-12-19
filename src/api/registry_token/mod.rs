@@ -72,7 +72,7 @@ pub(crate) async fn registry_token_jwks() -> Result<Json<Value>, ServiceError> {
 }
 
 #[cfg(test)]
-mod support;
+pub(crate) mod support;
 #[cfg(test)]
 #[path = "tests.rs"]
 mod tests;

@@ -1,9 +1,13 @@
+// The env lock must span each whole test: the registry settings live in the process env.
+#![allow(clippy::await_holding_lock)]
+
 use std::sync::Arc;
 
 use axum::http::{Request, StatusCode};
 use tower::ServiceExt;
 
 use super::{
+    registry_token::support::no_registry_env,
     router,
     support_tests::{settings, valid_claims, SERVICE_KEY},
     tokens_tests::token,
@@ -83,6 +87,7 @@ fn futures_block<T>(future: impl std::future::Future<Output = T>) -> T {
 
 #[tokio::test(flavor = "multi_thread")]
 async fn with_idp_user_deletion_none_the_account_is_deleted_locally() {
+    let _env = no_registry_env();
     let settings = Settings {
         idp_user_deletion: IdpUserDeletion::None,
         ..settings()
@@ -103,6 +108,7 @@ async fn with_idp_user_deletion_none_the_account_is_deleted_locally() {
 
 #[tokio::test(flavor = "multi_thread")]
 async fn a_half_configured_management_client_is_still_an_error() {
+    let _env = no_registry_env();
     let settings = Settings {
         management_client_secret: None,
         ..settings()
@@ -122,6 +128,7 @@ async fn a_half_configured_management_client_is_still_an_error() {
 
 #[tokio::test(flavor = "multi_thread")]
 async fn the_endpoint_deletes_a_sole_owned_workspace_in_none_mode() {
+    let _env = no_registry_env();
     let settings = Settings {
         idp_user_deletion: IdpUserDeletion::None,
         ..settings()
