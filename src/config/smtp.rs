@@ -67,7 +67,7 @@ pub(super) fn load_ca_certificates(path: &str) -> Result<Vec<String>, ServiceErr
     let text = std::fs::read_to_string(path).map_err(|error| {
         ServiceError::Configuration(format!("SMTP_CA_FILE {path} cannot be read: {error}"))
     })?;
-    let certificates = split_pem_certificates(&text);
+    let certificates = pem_certificates(&text);
     if certificates.is_empty() {
         return Err(ServiceError::Configuration(format!(
             "SMTP_CA_FILE {path} holds no PEM certificate"
@@ -76,20 +76,16 @@ pub(super) fn load_ca_certificates(path: &str) -> Result<Vec<String>, ServiceErr
     Ok(certificates)
 }
 
-/// The `CERTIFICATE` blocks of a PEM bundle, each with its BEGIN and END lines.
-pub(super) fn split_pem_certificates(text: &str) -> Vec<String> {
-    const BEGIN: &str = "-----BEGIN CERTIFICATE-----";
-    const END: &str = "-----END CERTIFICATE-----";
-    let mut blocks = Vec::new();
-    let mut rest = text;
-    while let Some(start) = rest.find(BEGIN) {
-        let after = &rest[start..];
-        let Some(end) = after.find(END) else { break };
-        let block_end = end + END.len();
-        blocks.push(format!("{}\n", &after[..block_end]));
-        rest = &after[block_end..];
-    }
-    blocks
+/// The `CERTIFICATE` blocks of a PEM bundle, each re-encoded with its BEGIN and END lines.
+/// Text that is not valid PEM yields no block.
+fn pem_certificates(text: &str) -> Vec<String> {
+    let config = pem::EncodeConfig::new().set_line_ending(pem::LineEnding::LF);
+    pem::parse_many(text)
+        .unwrap_or_default()
+        .iter()
+        .filter(|block| block.tag() == "CERTIFICATE")
+        .map(|block| pem::encode_config(block, config))
+        .collect()
 }
 
 /// The port a relay listens on when `SMTP_PORT` is unset: 465 for implicit TLS, 25 for none, else 587.

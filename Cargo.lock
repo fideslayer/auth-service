@@ -471,6 +471,7 @@ dependencies = [
  "opentelemetry-http",
  "opentelemetry-otlp",
  "opentelemetry_sdk",
+ "pem",
  "percent-encoding",
  "rcgen",
  "reqwest 0.12.28",

@@ -1,4 +1,4 @@
-use super::{default_port, load_ca_certificates, split_pem_certificates, SmtpTls};
+use super::{default_port, load_ca_certificates, pem_certificates, SmtpTls};
 
 #[test]
 fn starttls_defaults_to_the_submission_port() {
@@ -22,12 +22,12 @@ const CA_TWO: &str = "-----BEGIN CERTIFICATE-----\nBBBB\n-----END CERTIFICATE---
 fn a_ca_bundle_splits_into_one_block_per_certificate() {
     let bundle = format!("# customer CA\n{CA_ONE}\nnotes between\n{CA_TWO}");
 
-    assert_eq!(split_pem_certificates(&bundle), vec![CA_ONE, CA_TWO]);
+    assert_eq!(pem_certificates(&bundle), vec![CA_ONE, CA_TWO]);
 }
 
 #[test]
 fn text_without_a_certificate_splits_into_nothing() {
-    assert!(split_pem_certificates("-----BEGIN PRIVATE KEY-----\nAAAA\n").is_empty());
+    assert!(pem_certificates("-----BEGIN PRIVATE KEY-----\nAAAA\n").is_empty());
 }
 
 #[test]
