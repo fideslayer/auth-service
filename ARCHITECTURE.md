@@ -32,7 +32,6 @@ flowchart LR
 - `src/api/account.rs` — account deletion handler.
 - `src/api/workspaces.rs` — private Workspace and membership management handlers, split across `src/api/workspaces/`.
 - `src/api/workspace_roles.rs` — service-only lookup of a user's active workspace roles for the Auth0 post-login Action.
-- `src/api/workspace_grants/` — owner routes that write grant rows and agent modes.
 - `src/api/server.rs` — listener startup and graceful shutdown.
 - `src/api/*_tests.rs` — API route behavior tests colocated with their handlers.
 - `src/auth/mod.rs` — authentication module facade and public exports.
