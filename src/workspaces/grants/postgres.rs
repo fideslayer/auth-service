@@ -36,8 +36,24 @@ async fn get_principal_grants(
     rows.into_iter().map(grant_from_row).collect()
 }
 
+/// The active workspaces where the principal has an agent mode row or key rows.
+async fn principal_workspaces(pool: &PgPool, principal: &str) -> Result<Vec<String>, ServiceError> {
+    Ok(sqlx::query_scalar(
+        "SELECT w.id FROM workspaces w WHERE w.archived_at IS NULL AND (EXISTS (SELECT 1 FROM agent_permission_modes m WHERE m.workspace_id = w.id AND m.agent_principal_id = $1) OR EXISTS (SELECT 1 FROM workspace_grants g WHERE g.workspace_id = w.id AND g.principal_kind = 'key' AND g.principal_id = $1)) ORDER BY w.id",
+    )
+    .bind(principal)
+    .fetch_all(pool)
+    .await?)
+}
+
 #[async_trait::async_trait]
 impl GrantRepository for PostgresWorkspaceRepository {
+    async fn list_principal_workspaces(
+        &self,
+        principal: &str,
+    ) -> Result<Vec<String>, ServiceError> {
+        principal_workspaces(&self.pool, principal).await
+    }
     async fn get_agent_grants(
         &self,
         workspace: &str,

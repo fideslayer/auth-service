@@ -28,6 +28,12 @@ impl GrantRepository for InMemoryWorkspaceRepository {
     async fn get_key_grants(&self, workspace: &str, key: &str) -> Result<Vec<Grant>, ServiceError> {
         Ok(self.principal_grants(workspace, "key", key))
     }
+    async fn list_principal_workspaces(
+        &self,
+        principal: &str,
+    ) -> Result<Vec<String>, ServiceError> {
+        Ok(self.principal_workspaces_inner(principal))
+    }
     async fn list_grants(&self, workspace: &str) -> Result<Vec<StoredGrant>, ServiceError> {
         Ok(self.list_grants_inner(workspace))
     }

@@ -28,6 +28,12 @@ pub trait GrantRepository: Send + Sync {
         workspace_id: &str,
         key_principal_id: &str,
     ) -> Result<Vec<Grant>, ServiceError>;
+    /// The active workspaces where the principal is an agent (a mode row) or a key (rows).
+    /// A person never counts: a member is found by its membership.
+    async fn list_principal_workspaces(
+        &self,
+        principal_id: &str,
+    ) -> Result<Vec<String>, ServiceError>;
     /// Every grant row of the workspace, with ids.
     async fn list_grants(&self, workspace_id: &str) -> Result<Vec<StoredGrant>, ServiceError>;
     /// Writes one grant row. A person grant makes the member `custom`. An agent
