@@ -23,8 +23,8 @@ pub(super) fn env_value(key: &str) -> Option<String> {
 
 /// Signing settings, read from the environment on each call. The key is a secret.
 pub(crate) struct RegistryTokenSettings {
-    pub(super) signing_key_pem: String,
-    pub(super) issuer: String,
+    pub(crate) signing_key_pem: String,
+    pub(crate) issuer: String,
     pub(crate) hosted_registry_url: String,
 }
 
