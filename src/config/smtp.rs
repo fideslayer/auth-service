@@ -44,9 +44,9 @@ impl SmtpSettings {
             }
         };
         let port = env_or("SMTP_PORT", &default_port(tls).to_string());
-        let ca_certificates = match env_first(&["SMTP_CA_FILE"]) {
-            Some(path) => load_ca_certificates(&path)?,
-            None => Vec::new(),
+        let ca_certificates = match (tls, env_first(&["SMTP_CA_FILE"])) {
+            (SmtpTls::None, _) | (_, None) => Vec::new(),
+            (_, Some(path)) => load_ca_certificates(&path)?,
         };
         Ok(Some(Self {
             host,
