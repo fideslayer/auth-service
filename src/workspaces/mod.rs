@@ -12,8 +12,8 @@ pub use grants::GrantRepository;
 #[cfg(test)]
 pub use in_memory::InMemoryWorkspaceRepository;
 pub use models::{
-    CreateWorkspaceInput, ProvisionedWorkspace, UpdateWorkspaceInput, Workspace,
-    WorkspaceInvitation, WorkspaceMembership, WorkspaceRole,
+    CreateWorkspaceInput, ProvisionedWorkspace, SoleOwnedWorkspace, UpdateWorkspaceInput,
+    Workspace, WorkspaceInvitation, WorkspaceMembership, WorkspaceRole,
 };
 pub use postgres::PostgresWorkspaceRepository;
 pub use repository::{DynWorkspaceRepository, WorkspaceRepository};

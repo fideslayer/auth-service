@@ -8,8 +8,8 @@ use crate::{
 };
 
 use super::{
-    CreateWorkspaceInput, GrantRepository, ProvisionedWorkspace, UpdateWorkspaceInput, Workspace,
-    WorkspaceInvitation, WorkspaceMembership, WorkspaceRole,
+    CreateWorkspaceInput, GrantRepository, ProvisionedWorkspace, SoleOwnedWorkspace,
+    UpdateWorkspaceInput, Workspace, WorkspaceInvitation, WorkspaceMembership, WorkspaceRole,
 };
 
 #[async_trait]
@@ -68,6 +68,12 @@ pub trait WorkspaceRepository: GrantRepository + Send + Sync {
         email: &str,
         user_id: &str,
     ) -> Result<Vec<String>, ServiceError>;
+    /// Lists the workspaces where the user is the only owner, in id order. Read only: it is the
+    /// set that `delete_user` deletes, so callers can clean up outside data before that.
+    async fn sole_owned_workspaces(
+        &self,
+        user_id: &str,
+    ) -> Result<Vec<SoleOwnedWorkspace>, ServiceError>;
     /// Removes the user's memberships (their grants go with them), default-workspace link and
     /// sent invitations, and deletes every workspace where the user is the only owner.
     /// Returns the ids of the deleted workspaces.
