@@ -29,7 +29,6 @@ impl SmtpSettings {
         let Some(host) = env_first(&["SMTP_HOST"]) else {
             return Ok(None);
         };
-        let port = env_or("SMTP_PORT", "587");
         let tls = match env_or("SMTP_TLS", "starttls").trim() {
             "starttls" => SmtpTls::Starttls,
             "tls" => SmtpTls::Implicit,
@@ -40,6 +39,7 @@ impl SmtpSettings {
                 )))
             }
         };
+        let port = env_or("SMTP_PORT", &default_port(tls).to_string());
         Ok(Some(Self {
             host,
             port: port.trim().parse().map_err(|_| {
@@ -52,3 +52,16 @@ impl SmtpSettings {
         }))
     }
 }
+
+/// The port a relay listens on when `SMTP_PORT` is unset: 465 for implicit TLS, 25 for none, else 587.
+pub(super) fn default_port(tls: SmtpTls) -> u16 {
+    match tls {
+        SmtpTls::Starttls => 587,
+        SmtpTls::Implicit => 465,
+        SmtpTls::None => 25,
+    }
+}
+
+#[cfg(test)]
+#[path = "smtp_tests.rs"]
+mod tests;
