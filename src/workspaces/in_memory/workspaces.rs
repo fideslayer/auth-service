@@ -1,4 +1,7 @@
-use crate::authorization::grant_rules::{AgentAccess, MemberAccess};
+use crate::authorization::{
+    grant_rules::{AgentAccess, MemberAccess},
+    grants::Grant,
+};
 use async_trait::async_trait;
 
 use super::InMemoryWorkspaceRepository;
@@ -16,6 +19,16 @@ impl WorkspaceRepository for InMemoryWorkspaceRepository {
         agent: &str,
     ) -> Result<Option<AgentAccess>, ServiceError> {
         InMemoryWorkspaceRepository::get_agent_access(self, workspace, agent).await
+    }
+    async fn get_agent_grants(
+        &self,
+        workspace: &str,
+        agent: &str,
+    ) -> Result<Vec<Grant>, ServiceError> {
+        Ok(self.principal_grants(workspace, "agent", agent))
+    }
+    async fn get_key_grants(&self, workspace: &str, key: &str) -> Result<Vec<Grant>, ServiceError> {
+        Ok(self.principal_grants(workspace, "key", key))
     }
     async fn count_memberships(&self, workspace: &str) -> Result<usize, ServiceError> {
         InMemoryWorkspaceRepository::count_memberships(self, workspace).await

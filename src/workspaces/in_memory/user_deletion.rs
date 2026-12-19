@@ -25,6 +25,7 @@ impl InMemoryWorkspaceRepository {
             .member_access
             .retain(|(w, u), _| u != user && !gone(w));
         state.agent_access.retain(|(w, _), _| !gone(w));
+        state.principal_grants.retain(|(w, _, _), _| !gone(w));
         state
             .invitations
             .retain(|(w, _), i| i.invited_by != user && !gone(w));

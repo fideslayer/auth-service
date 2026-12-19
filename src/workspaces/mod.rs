@@ -69,6 +69,34 @@ mod membership_tests {
     }
 
     #[tokio::test]
+    async fn agent_and_key_rows_are_read_by_principal_kind_and_workspace() {
+        use crate::authorization::grants::{
+            Grant, GrantAction, GrantResource, SystemScope, ALL_ENVIRONMENTS,
+        };
+        let row = Grant {
+            action: GrantAction::View,
+            resource: GrantResource::Runs,
+            systems: SystemScope::All,
+            environments: ALL_ENVIRONMENTS.to_vec(),
+        };
+        let repository = InMemoryWorkspaceRepository::new();
+        repository.seed_agent_grants("workspace_1", "agent_1", vec![row.clone()]);
+        repository.seed_key_grants("workspace_1", "key_1", vec![row.clone()]);
+
+        let agent = repository.get_agent_grants("workspace_1", "agent_1").await;
+        assert_eq!(agent.expect("read"), vec![row.clone()]);
+        let key = repository.get_key_grants("workspace_1", "key_1").await;
+        assert_eq!(key.expect("read"), vec![row]);
+        // Kinds do not mix, and another workspace or principal has no rows.
+        for (workspace, principal) in [("workspace_1", "key_1"), ("other", "agent_1")] {
+            let rows = repository.get_agent_grants(workspace, principal).await;
+            assert!(rows.expect("read").is_empty());
+        }
+        let rows = repository.get_key_grants("workspace_1", "agent_1").await;
+        assert!(rows.expect("read").is_empty());
+    }
+
+    #[tokio::test]
     async fn membership_updates_change_relational_authorization_role() {
         let repository = InMemoryWorkspaceRepository::new();
         let workspace = repository

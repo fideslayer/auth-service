@@ -3,13 +3,17 @@ mod defaults;
 mod invitations;
 mod member_access;
 mod memberships;
+mod principal_grants;
 mod queries;
 use super::{
     CreateWorkspaceInput, ProvisionedWorkspace, UpdateWorkspaceInput, Workspace,
     WorkspaceInvitation, WorkspaceMembership, WorkspaceRepository, WorkspaceRole,
 };
 use crate::{
-    authorization::grant_rules::{AgentAccess, MemberAccess},
+    authorization::{
+        grant_rules::{AgentAccess, MemberAccess},
+        grants::Grant,
+    },
     config::Settings,
     error::ServiceError,
 };
@@ -39,6 +43,12 @@ impl WorkspaceRepository for PostgresWorkspaceRepository {
         a: &str,
     ) -> Result<Option<AgentAccess>, ServiceError> {
         member_access::get_agent_access(&self.pool, w, a).await
+    }
+    async fn get_agent_grants(&self, w: &str, a: &str) -> Result<Vec<Grant>, ServiceError> {
+        principal_grants::get_principal_grants(&self.pool, w, "agent", a).await
+    }
+    async fn get_key_grants(&self, w: &str, k: &str) -> Result<Vec<Grant>, ServiceError> {
+        principal_grants::get_principal_grants(&self.pool, w, "key", k).await
     }
     async fn get_member_access(
         &self,
