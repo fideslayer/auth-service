@@ -9,7 +9,10 @@ mod workspaces;
 use std::{collections::HashMap, sync::RwLock};
 
 use super::{Workspace, WorkspaceInvitation, WorkspaceMembership};
-use crate::authorization::grant_rules::{AgentAccess, MemberAccess};
+use crate::authorization::{
+    grant_rules::{AgentAccess, MemberAccess},
+    grants::Grant,
+};
 
 #[derive(Default)]
 pub struct InMemoryWorkspaceRepository {
@@ -25,6 +28,8 @@ pub(super) struct InMemoryWorkspaceState {
     pub(super) invitations: HashMap<(String, String), WorkspaceInvitation>,
     pub(super) member_access: HashMap<(String, String), MemberAccess>,
     pub(super) agent_access: HashMap<(String, String), AgentAccess>,
+    /// Rows of agents and keys, keyed by (`workspace_id`, principal kind, principal id).
+    pub(super) principal_grants: HashMap<(String, &'static str, String), Vec<Grant>>,
 }
 
 impl InMemoryWorkspaceRepository {
@@ -46,6 +51,42 @@ impl InMemoryWorkspaceRepository {
             .unwrap()
             .agent_access
             .insert((workspace.into(), agent.into()), access);
+    }
+
+    pub fn seed_agent_grants(&self, workspace: &str, agent: &str, grants: Vec<Grant>) {
+        self.seed_principal_grants(workspace, "agent", agent, grants);
+    }
+
+    pub fn seed_key_grants(&self, workspace: &str, key: &str, grants: Vec<Grant>) {
+        self.seed_principal_grants(workspace, "key", key, grants);
+    }
+
+    fn seed_principal_grants(
+        &self,
+        workspace: &str,
+        kind: &'static str,
+        id: &str,
+        grants: Vec<Grant>,
+    ) {
+        self.state
+            .write()
+            .unwrap()
+            .principal_grants
+            .insert((workspace.into(), kind, id.into()), grants);
+    }
+
+    pub(in crate::workspaces) fn principal_grants(
+        &self,
+        workspace: &str,
+        kind: &'static str,
+        id: &str,
+    ) -> Vec<Grant> {
+        let state = self.state.read().unwrap();
+        state
+            .principal_grants
+            .get(&(workspace.into(), kind, id.into()))
+            .cloned()
+            .unwrap_or_default()
     }
 
     pub fn seed_member_access(&self, workspace: &str, user: &str, access: MemberAccess) {

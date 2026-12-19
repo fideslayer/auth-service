@@ -8,12 +8,12 @@ use crate::{
 };
 
 use super::{
-    CreateWorkspaceInput, ProvisionedWorkspace, UpdateWorkspaceInput, Workspace,
+    CreateWorkspaceInput, GrantRepository, ProvisionedWorkspace, UpdateWorkspaceInput, Workspace,
     WorkspaceInvitation, WorkspaceMembership, WorkspaceRole,
 };
 
 #[async_trait]
-pub trait WorkspaceRepository: Send + Sync {
+pub trait WorkspaceRepository: GrantRepository + Send + Sync {
     async fn get_agent_access(
         &self,
         workspace_id: &str,
