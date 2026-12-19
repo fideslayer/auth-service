@@ -71,7 +71,7 @@ pub(super) async fn add_grant(
         }
         PrincipalKind::Agent => {
             let mode: Option<String> = sqlx::query_scalar(
-                "SELECT mode FROM agent_permission_modes WHERE workspace_id = $1 AND agent_principal_id = $2",
+                "SELECT mode FROM agent_permission_modes WHERE workspace_id = $1 AND agent_principal_id = $2 FOR SHARE",
             )
             .bind(workspace)
             .bind(&new.principal_id)
@@ -127,11 +127,13 @@ pub(super) async fn delete_grant(
     workspace: &str,
     id: &str,
 ) -> Result<bool, ServiceError> {
-    let deleted =
-        sqlx::query("DELETE FROM workspace_grants WHERE workspace_id = $1 AND id::text = $2")
-            .bind(workspace)
-            .bind(id)
-            .execute(pool)
-            .await?;
+    let Ok(id) = uuid::Uuid::parse_str(id) else {
+        return Ok(false);
+    };
+    let deleted = sqlx::query("DELETE FROM workspace_grants WHERE workspace_id = $1 AND id = $2")
+        .bind(workspace)
+        .bind(id)
+        .execute(pool)
+        .await?;
     Ok(deleted.rows_affected() > 0)
 }
