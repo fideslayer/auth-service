@@ -1252,6 +1252,7 @@
           "email",
           "role",
           "status",
+          "expires_at",
           "email_delivery"
         ],
         "properties": {
@@ -1260,6 +1261,11 @@
           },
           "email_delivery": {
             "$ref": "#/components/schemas/EmailDelivery"
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When the invitation expires (7 days after it was made)."
           },
           "role": {
             "$ref": "#/components/schemas/WorkspaceRole"

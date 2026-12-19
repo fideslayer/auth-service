@@ -1,3 +1,5 @@
+#[cfg(test)]
+mod invitation_expiry_tests;
 mod invitations;
 mod lifecycle;
 mod memberships;
