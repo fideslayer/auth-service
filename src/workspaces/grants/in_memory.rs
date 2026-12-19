@@ -1,6 +1,6 @@
 use async_trait::async_trait;
 
-use super::InMemoryWorkspaceRepository;
+use crate::workspaces::InMemoryWorkspaceRepository;
 use crate::{authorization::grants::Grant, error::ServiceError, workspaces::GrantRepository};
 
 #[async_trait]

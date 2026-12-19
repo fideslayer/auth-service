@@ -1,4 +1,3 @@
-mod grant_repository;
 mod invitations;
 mod lifecycle;
 mod memberships;
@@ -76,7 +75,7 @@ impl InMemoryWorkspaceRepository {
             .insert((workspace.into(), kind, id.into()), grants);
     }
 
-    pub(super) fn principal_grants(
+    pub(in crate::workspaces) fn principal_grants(
         &self,
         workspace: &str,
         kind: &'static str,

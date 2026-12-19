@@ -1,7 +1,9 @@
 use sqlx::PgPool;
 
-use super::member_access::{grant_from_row, GrantRow};
-use super::PostgresWorkspaceRepository;
+use super::super::postgres::{
+    member_access::{grant_from_row, GrantRow},
+    PostgresWorkspaceRepository,
+};
 use crate::{authorization::grants::Grant, error::ServiceError, workspaces::GrantRepository};
 
 /// Reads the grant rows of an agent or key principal. The kind is a constant of

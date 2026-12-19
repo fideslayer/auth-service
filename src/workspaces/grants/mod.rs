@@ -1,3 +1,7 @@
+#[cfg(test)]
+mod in_memory;
+mod postgres;
+
 use async_trait::async_trait;
 
 use crate::{authorization::grants::Grant, error::ServiceError};

@@ -1,8 +1,7 @@
 mod create;
 mod defaults;
-mod grant_repository;
 mod invitations;
-mod member_access;
+pub(in crate::workspaces) mod member_access;
 mod memberships;
 mod queries;
 use super::{
