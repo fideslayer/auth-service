@@ -25,7 +25,7 @@ pub use context::RequestContext;
 pub use decision::AuthorizationDecision;
 pub use request::AuthorizationRequest;
 pub use resource::{Environment, ResourceAttributes};
-pub(crate) use workspace_action::WorkspaceAction;
+pub(crate) use workspace_action::{workspace_action_allowed, WorkspaceAction};
 
 pub fn evaluate(
     subject: &AuthenticatedPrincipal,
