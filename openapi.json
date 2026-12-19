@@ -45,9 +45,6 @@
           },
           "500": {
             "description": "Account deletion service failure"
-          },
-          "502": {
-            "description": "The registry data of an owned workspace could not be deleted; nothing was deleted, retry"
           }
         },
         "security": [
