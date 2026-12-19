@@ -80,6 +80,9 @@ pub(crate) struct Grant {
     pub(crate) environments: Vec<Environment>,
 }
 
+/// How one query is decided from a set of rows: the person, agent or key rule.
+pub(crate) type Decide<'a> = &'a dyn Fn(&[Grant], &GrantQuery<'_>) -> bool;
+
 /// One check: may a principal do `action` on `resource` in this System and
 /// environment.
 pub(crate) struct GrantQuery<'a> {
