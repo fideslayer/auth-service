@@ -59,6 +59,10 @@ pub(crate) fn router(
             delete(workspace_grants::delete_grant),
         )
         .route(
+            "/v1/workspaces/{workspace_id}/agents/{agent_id}",
+            put(workspace_grants::put_agent).delete(workspace_grants::delete_agent),
+        )
+        .route(
             "/v1/workspaces/{workspace_id}/registry-token",
             post(registry_token::issue_registry_token),
         )
