@@ -2,7 +2,10 @@
 
 use lettre::{
     message::{Mailbox, MultiPart},
-    transport::smtp::authentication::Credentials,
+    transport::smtp::{
+        authentication::Credentials,
+        client::{Certificate, Tls, TlsParameters},
+    },
     AsyncSmtpTransport, AsyncTransport, Message, Tokio1Executor,
 };
 
@@ -40,10 +43,11 @@ async fn deliver(
         .to(invite.to.parse()?)
         .subject(subject)
         .multipart(MultiPart::alternative_plain_html(text, html))?;
+    let builder = AsyncSmtpTransport::<Tokio1Executor>::builder_dangerous(&smtp.host);
     let builder = match smtp.tls {
-        SmtpTls::Starttls => AsyncSmtpTransport::<Tokio1Executor>::starttls_relay(&smtp.host)?,
-        SmtpTls::Implicit => AsyncSmtpTransport::<Tokio1Executor>::relay(&smtp.host)?,
-        SmtpTls::None => AsyncSmtpTransport::<Tokio1Executor>::builder_dangerous(&smtp.host),
+        SmtpTls::Starttls => builder.tls(Tls::Required(tls_parameters(smtp)?)),
+        SmtpTls::Implicit => builder.tls(Tls::Wrapper(tls_parameters(smtp)?)),
+        SmtpTls::None => builder,
     };
     let builder = builder.port(smtp.port).timeout(Some(SEND_TIMEOUT));
     let builder = match (&smtp.user, &smtp.password) {
@@ -54,4 +58,14 @@ async fn deliver(
     };
     builder.build().send(message).await?;
     Ok(())
+}
+
+/// TLS settings for the relay: the public roots plus every CA of `SMTP_CA_FILE`, so an
+/// on-prem relay with a private CA certificate is trusted.
+fn tls_parameters(smtp: &SmtpSettings) -> Result<TlsParameters, lettre::transport::smtp::Error> {
+    let mut builder = TlsParameters::builder(smtp.host.clone());
+    for pem in &smtp.ca_certificates {
+        builder = builder.add_root_certificate(Certificate::from_pem(pem.as_bytes())?);
+    }
+    builder.build()
 }
