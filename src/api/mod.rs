@@ -7,7 +7,7 @@ mod mcp_capability_tests;
 #[cfg(test)]
 mod mcp_narrow_capability_tests;
 pub(crate) mod openapi;
-mod registry_token;
+pub(crate) mod registry_token;
 mod routes;
 mod server;
 mod state;
