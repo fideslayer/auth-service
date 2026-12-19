@@ -130,10 +130,11 @@ pub(super) async fn delete_grant(
     let Ok(id) = uuid::Uuid::parse_str(id) else {
         return Ok(false);
     };
-    let deleted = sqlx::query("DELETE FROM workspace_grants WHERE workspace_id = $1 AND id = $2")
-        .bind(workspace)
-        .bind(id)
-        .execute(pool)
-        .await?;
+    let deleted =
+        sqlx::query("DELETE FROM workspace_grants WHERE workspace_id = $1 AND id = $2::uuid")
+            .bind(workspace)
+            .bind(id.to_string())
+            .execute(pool)
+            .await?;
     Ok(deleted.rows_affected() > 0)
 }
