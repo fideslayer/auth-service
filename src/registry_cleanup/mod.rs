@@ -18,22 +18,20 @@ use std::time::Duration;
 use reqwest::Client;
 use tracing::{error, info};
 
-use crate::{
-    api::registry_token::signing::RegistryTokenSettings, error::ServiceError,
-    workspaces::SoleOwnedWorkspace,
-};
+use crate::{api::registry_token::signing::RegistryTokenSettings, workspaces::SoleOwnedWorkspace};
 use hosted_delete::delete_hosted;
 
 const RETRY_DELAY: Duration = Duration::from_millis(500);
 
-/// Deletes the hosted registry data of each workspace, stopping at the first one that fails after
-/// its retries. The caller must then abort the account deletion: nothing local is deleted yet, so
-/// the user can retry, and the registry call stays authorized.
+/// Deletes the hosted registry data of each workspace. A workspace that still fails after its
+/// retries is logged as `registry_delete_failed` with its id, so an operator can retry by hand,
+/// and the next workspace is tried. Nothing here can fail the account deletion: a registry outage
+/// must not block it.
 pub(crate) async fn delete_registry_data(
     client: &Client,
     user_id: &str,
     workspaces: &[SoleOwnedWorkspace],
-) -> Result<(), ServiceError> {
+) {
     let (customer, hosted): (Vec<_>, Vec<_>) =
         workspaces.iter().partition(|w| w.registry_url.is_some());
     for workspace in customer {
@@ -43,38 +41,46 @@ pub(crate) async fn delete_registry_data(
         );
     }
     if hosted.is_empty() {
-        return Ok(());
+        return;
     }
-    let Some(settings) = RegistryTokenSettings::from_env()? else {
-        for workspace in hosted {
-            info!(
-                workspace_id = %workspace.id,
-                "hosted registry data kept: REGISTRY_TOKEN_SIGNING_KEY is not configured"
-            );
+    let settings = match RegistryTokenSettings::from_env() {
+        Ok(Some(settings)) => settings,
+        Ok(None) => {
+            for workspace in hosted {
+                info!(
+                    workspace_id = %workspace.id,
+                    "hosted registry data kept: REGISTRY_TOKEN_SIGNING_KEY is not configured"
+                );
+            }
+            return;
         }
-        return Ok(());
+        Err(err) => {
+            for workspace in hosted {
+                error!(
+                    workspace_id = %workspace.id,
+                    %err,
+                    "hosted registry data kept: the registry token settings are invalid"
+                );
+            }
+            return;
+        }
     };
-    delete_with_settings(client, &settings, user_id, &hosted, RETRY_DELAY).await
+    delete_with_settings(client, &settings, user_id, &hosted, RETRY_DELAY).await;
 }
 
-/// Runs the cleanup with the given settings and retry delay.
+/// Runs the cleanup with the given settings and retry delay. Every workspace is tried.
 async fn delete_with_settings(
     client: &Client,
     settings: &RegistryTokenSettings,
     user_id: &str,
     hosted: &[&SoleOwnedWorkspace],
     retry_delay: Duration,
-) -> Result<(), ServiceError> {
+) {
     for workspace in hosted {
         if let Err(reason) =
             delete_hosted(client, settings, user_id, &workspace.id, retry_delay).await
         {
             error!(workspace_id = %workspace.id, %reason, "registry_delete_failed");
-            return Err(ServiceError::Upstream(format!(
-                "registry data of workspace {} was not deleted",
-                workspace.id
-            )));
         }
     }
-    Ok(())
 }

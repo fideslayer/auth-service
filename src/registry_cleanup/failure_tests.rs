@@ -35,12 +35,12 @@ async fn a_client_error_that_cannot_recover_is_not_retried() {
 }
 
 #[tokio::test]
-async fn the_first_failed_workspace_stops_the_run() {
+async fn a_failed_workspace_does_not_stop_the_next_one() {
     let (base_url, registry) = start_registry(&[StatusCode::FORBIDDEN]).await;
     let (settings, _) = settings(&base_url);
     let (first, second) = (hosted("workspace_a"), hosted("workspace_b"));
 
-    let outcome = delete_with_settings(
+    delete_with_settings(
         &reqwest::Client::new(),
         &settings,
         USER,
@@ -49,10 +49,10 @@ async fn the_first_failed_workspace_stops_the_run() {
     )
     .await;
 
-    assert!(outcome.is_err());
     let requests = registry.requests.lock().unwrap();
-    assert_eq!(requests.len(), 1, "stops at the first failed workspace");
+    assert_eq!(requests.len(), 2, "the second workspace is still tried");
     assert_eq!(requests[0].path, "/api/v1/workspaces/workspace_a");
+    assert_eq!(requests[1].path, "/api/v1/workspaces/workspace_b");
 }
 
 /// Collects formatted log lines so a test can read them.
@@ -90,7 +90,7 @@ async fn a_failed_cleanup_logs_the_workspace_and_registry_delete_failed_without_
     let (settings, _) = settings(&base_url);
     let workspace = hosted("workspace_1");
 
-    let outcome = delete_with_settings(
+    delete_with_settings(
         &reqwest::Client::new(),
         &settings,
         USER,
@@ -99,7 +99,7 @@ async fn a_failed_cleanup_logs_the_workspace_and_registry_delete_failed_without_
     )
     .await;
 
-    assert!(outcome.is_err());
+    assert_eq!(registry.requests.lock().unwrap().len(), 3, "3 attempts");
     let text = String::from_utf8(logs.0.lock().unwrap().clone()).unwrap();
     let error_line = text
         .lines()

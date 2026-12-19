@@ -1,7 +1,13 @@
 mod account;
+#[cfg(test)]
+mod agent_key_access_api_tests;
+#[cfg(test)]
+mod agent_key_api_fixtures;
 mod authorize;
 mod github_actions;
 mod health;
+#[cfg(test)]
+mod mcp_agent_key_tests;
 #[cfg(test)]
 mod mcp_capability_tests;
 #[cfg(test)]
@@ -19,6 +25,7 @@ mod verify_controller;
 mod verify_service;
 #[cfg(test)]
 mod workspace_access_api_tests;
+mod workspace_grants;
 #[cfg(test)]
 mod workspace_invitations;
 #[cfg(test)]

@@ -21,8 +21,6 @@ pub enum ServiceError {
     BadRequest(String),
     #[error("conflict: {0}")]
     Conflict(String),
-    #[error("upstream failure: {0}")]
-    Upstream(String),
 
     #[error(transparent)]
     Json(#[from] serde_json::Error),
@@ -55,10 +53,6 @@ impl IntoResponse for ServiceError {
             Self::NotFound => (StatusCode::NOT_FOUND, "not found".to_string()),
             Self::BadRequest(message) => (StatusCode::BAD_REQUEST, message),
             Self::Conflict(message) => (StatusCode::CONFLICT, message),
-            Self::Upstream(_) => (
-                StatusCode::BAD_GATEWAY,
-                "registry cleanup failed, try again".to_string(),
-            ),
             _ => (
                 StatusCode::INTERNAL_SERVER_ERROR,
                 "internal server error".to_string(),

@@ -12,24 +12,27 @@ use super::{Workspace, WorkspaceInvitation, WorkspaceMembership};
 use crate::authorization::{
     grant_rules::{AgentAccess, MemberAccess},
     grants::Grant,
+    stored_grant::StoredGrant,
 };
 
 #[derive(Default)]
 pub struct InMemoryWorkspaceRepository {
-    pub(super) state: RwLock<InMemoryWorkspaceState>,
+    pub(in crate::workspaces) state: RwLock<InMemoryWorkspaceState>,
 }
 
 #[derive(Default)]
-pub(super) struct InMemoryWorkspaceState {
-    pub(super) workspaces: HashMap<String, Workspace>,
-    pub(super) defaults: HashMap<String, String>,
-    pub(super) memberships: HashMap<(String, String), WorkspaceMembership>,
+pub(in crate::workspaces) struct InMemoryWorkspaceState {
+    pub(in crate::workspaces) workspaces: HashMap<String, Workspace>,
+    pub(in crate::workspaces) defaults: HashMap<String, String>,
+    pub(in crate::workspaces) memberships: HashMap<(String, String), WorkspaceMembership>,
     /// Keyed by (`workspace_id`, email), like the Postgres primary key.
-    pub(super) invitations: HashMap<(String, String), WorkspaceInvitation>,
-    pub(super) member_access: HashMap<(String, String), MemberAccess>,
-    pub(super) agent_access: HashMap<(String, String), AgentAccess>,
+    pub(in crate::workspaces) invitations: HashMap<(String, String), WorkspaceInvitation>,
+    pub(in crate::workspaces) member_access: HashMap<(String, String), MemberAccess>,
+    pub(in crate::workspaces) agent_access: HashMap<(String, String), AgentAccess>,
     /// Rows of agents and keys, keyed by (`workspace_id`, principal kind, principal id).
-    pub(super) principal_grants: HashMap<(String, &'static str, String), Vec<Grant>>,
+    pub(in crate::workspaces) principal_grants: HashMap<(String, &'static str, String), Vec<Grant>>,
+    /// Rows written through the repository, with their ids, by workspace.
+    pub(in crate::workspaces) written_grants: Vec<(String, StoredGrant)>,
 }
 
 impl InMemoryWorkspaceRepository {
@@ -82,11 +85,20 @@ impl InMemoryWorkspaceRepository {
         id: &str,
     ) -> Vec<Grant> {
         let state = self.state.read().unwrap();
-        state
+        let mut grants = state
             .principal_grants
             .get(&(workspace.into(), kind, id.into()))
             .cloned()
-            .unwrap_or_default()
+            .unwrap_or_default();
+        let written = state
+            .written_grants
+            .iter()
+            .filter(|(w, stored)| {
+                w == workspace && stored.kind.as_str() == kind && stored.principal_id == id
+            })
+            .map(|(_, stored)| stored.grant.clone());
+        grants.extend(written);
+        grants
     }
 
     pub fn seed_member_access(&self, workspace: &str, user: &str, access: MemberAccess) {
