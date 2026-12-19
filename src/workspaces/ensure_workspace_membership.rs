@@ -40,7 +40,17 @@ pub(crate) async fn ensure_workspace_membership(
     // Claim before the default-workspace branch, so an invited new user does not get "My workspace".
     claim_verified_invitations(repository, principal).await?;
     let ids = active_workspace_ids(repository, &principal.user_id).await?;
-    if ids.is_empty() {
+    let delegated = if ids.is_empty() {
+        repository
+            .list_principal_workspaces(&principal.user_id)
+            .await?
+    } else {
+        Vec::new()
+    };
+    if !delegated.is_empty() {
+        // An agent or a key has no membership: its workspaces are the ones its rows name.
+        principal.workspace_ids = delegated;
+    } else if ids.is_empty() {
         let p = repository
             .provision_default_workspace(CreateWorkspaceInput {
                 name: "My workspace".into(),
