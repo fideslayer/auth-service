@@ -23,8 +23,7 @@ async fn delete_sends_the_ordinary_registry_token_of_the_user_for_one_workspace(
         &[&workspace],
         Duration::ZERO,
     )
-    .await
-    .unwrap();
+    .await;
 
     let requests = registry.requests.lock().unwrap();
     assert_eq!(requests.len(), 1);
