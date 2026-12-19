@@ -1,4 +1,4 @@
-mod signing;
+pub(crate) mod signing;
 
 use axum::{
     extract::{Path, State},
