@@ -83,6 +83,7 @@ pub type ListWorkspacesResponse = Vec<Workspace>;
 pub type ListMembershipsResponse = Vec<WorkspaceMembership>;
 #[derive(Debug, Clone, Deserialize, Serialize)]
 pub struct GrantListResponse {
+    pub agents: Vec<AgentModeResponse>,
     pub grants: Vec<GrantResponse>,
 }
 #[derive(Debug, Clone, Deserialize, Serialize)]
@@ -95,6 +96,12 @@ pub struct GrantResponse {
     pub resource_type: String,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub systems: Option<Vec<String>>,
+}
+#[derive(Debug, Clone, Deserialize, Serialize)]
+pub struct AgentModeResponse {
+    pub agent_principal_id: String,
+    pub mode: String,
+    pub person_user_id: String,
 }
 #[derive(Debug, Clone, Deserialize, Serialize)]
 pub struct DefaultWorkspaceResponse {
@@ -569,6 +576,13 @@ impl AsRef<str> for AccountStatus {
     fn as_ref(&self) -> &str {
         self.as_str()
     }
+}
+#[derive(Debug, Clone, Deserialize, Serialize)]
+pub struct AgentModeRequest {
+    ///`default` follows the person. `custom` uses the rows of the agent.
+    pub mode: String,
+    ///The member the agent acts for. An agent never exceeds its person.
+    pub person_user_id: String,
 }
 #[derive(Debug, Clone, Deserialize, Serialize)]
 pub struct CreateWorkspaceRequest {
