@@ -15,6 +15,7 @@ pub(crate) mod grant_rules;
 // shortcut: the grant routes PR calls the grant rules beyond the access check, then this goes
 #[cfg_attr(not(test), expect(dead_code))]
 pub(crate) mod grants;
+pub(crate) mod stored_grant;
 
 pub mod request;
 pub mod resource;
