@@ -513,6 +513,111 @@
         ]
       }
     },
+    "/v1/workspaces/{workspace_id}/agents/{agent_id}": {
+      "put": {
+        "tags": [
+          "workspaces"
+        ],
+        "operationId": "put_agent",
+        "parameters": [
+          {
+            "name": "workspace_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "agent_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AgentModeRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Agent mode set",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentModeResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid mode or id"
+          },
+          "403": {
+            "description": "Caller is not an owner of this workspace"
+          },
+          "404": {
+            "description": "Workspace or person not found"
+          },
+          "409": {
+            "description": "The agent id is a member of the workspace"
+          }
+        },
+        "security": [
+          {
+            "bearer_auth": []
+          }
+        ]
+      },
+      "delete": {
+        "tags": [
+          "workspaces"
+        ],
+        "operationId": "delete_agent",
+        "parameters": [
+          {
+            "name": "workspace_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "agent_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Agent mode and rows removed"
+          },
+          "403": {
+            "description": "Caller is not an owner of this workspace"
+          },
+          "404": {
+            "description": "Requested resource not found"
+          }
+        },
+        "security": [
+          {
+            "bearer_auth": []
+          }
+        ]
+      }
+    },
     "/v1/workspaces/{workspace_id}/archive": {
       "post": {
         "tags": [
@@ -548,6 +653,144 @@
           {
             "service_key": []
           },
+          {
+            "bearer_auth": []
+          }
+        ]
+      }
+    },
+    "/v1/workspaces/{workspace_id}/grants": {
+      "get": {
+        "tags": [
+          "workspaces"
+        ],
+        "operationId": "list_grants",
+        "parameters": [
+          {
+            "name": "workspace_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Grant rows and agent modes of the workspace",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GrantListResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Caller is not an owner of this workspace"
+          },
+          "404": {
+            "description": "Requested resource not found"
+          }
+        },
+        "security": [
+          {
+            "bearer_auth": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "workspaces"
+        ],
+        "operationId": "create_grant",
+        "parameters": [
+          {
+            "name": "workspace_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GrantRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Grant row created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GrantResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid grant"
+          },
+          "403": {
+            "description": "Caller is not an owner of this workspace"
+          },
+          "404": {
+            "description": "Workspace or member not found"
+          },
+          "409": {
+            "description": "Duplicate row, or the agent is not in custom mode"
+          }
+        },
+        "security": [
+          {
+            "bearer_auth": []
+          }
+        ]
+      }
+    },
+    "/v1/workspaces/{workspace_id}/grants/{grant_id}": {
+      "delete": {
+        "tags": [
+          "workspaces"
+        ],
+        "operationId": "delete_grant",
+        "parameters": [
+          {
+            "name": "workspace_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "grant_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Grant row removed"
+          },
+          "403": {
+            "description": "Caller is not an owner of this workspace"
+          },
+          "404": {
+            "description": "Requested resource not found"
+          }
+        },
+        "security": [
           {
             "bearer_auth": []
           }
@@ -855,6 +1098,41 @@
           "active",
           "suspended"
         ]
+      },
+      "AgentModeRequest": {
+        "type": "object",
+        "required": [
+          "person_user_id",
+          "mode"
+        ],
+        "properties": {
+          "mode": {
+            "type": "string",
+            "description": "`default` follows the person. `custom` uses the rows of the agent."
+          },
+          "person_user_id": {
+            "type": "string"
+          }
+        }
+      },
+      "AgentModeResponse": {
+        "type": "object",
+        "required": [
+          "agent_principal_id",
+          "person_user_id",
+          "mode"
+        ],
+        "properties": {
+          "agent_principal_id": {
+            "type": "string"
+          },
+          "mode": {
+            "type": "string"
+          },
+          "person_user_id": {
+            "type": "string"
+          }
+        }
       },
       "AuthenticatedPrincipal": {
         "type": "object",
@@ -1227,6 +1505,115 @@
           },
           "workflow_ref": {
             "type": "string"
+          }
+        }
+      },
+      "GrantListResponse": {
+        "type": "object",
+        "required": [
+          "grants",
+          "agents"
+        ],
+        "properties": {
+          "agents": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AgentModeResponse"
+            }
+          },
+          "grants": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GrantResponse"
+            }
+          }
+        }
+      },
+      "GrantRequest": {
+        "type": "object",
+        "description": "One grant row to write. `systems` absent or null covers every System.",
+        "required": [
+          "principal_kind",
+          "principal_id",
+          "action",
+          "resource_type",
+          "environments"
+        ],
+        "properties": {
+          "action": {
+            "type": "string",
+            "description": "`view`, `create`, `edit`, `delete` or `approve` (`approve` only on `runs`)."
+          },
+          "environments": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Some of `production`, `staging` and `preview`."
+          },
+          "principal_id": {
+            "type": "string",
+            "description": "The user id of the member, the agent id, or the key id: the token subject."
+          },
+          "principal_kind": {
+            "type": "string",
+            "description": "`person` (a member), `agent` (an agent in `custom` mode) or `key`."
+          },
+          "resource_type": {
+            "type": "string",
+            "description": "`runs`, `flows`, `systems`, `reports` or `access`."
+          },
+          "systems": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "GrantResponse": {
+        "type": "object",
+        "required": [
+          "id",
+          "principal_kind",
+          "principal_id",
+          "action",
+          "resource_type",
+          "environments"
+        ],
+        "properties": {
+          "action": {
+            "type": "string"
+          },
+          "environments": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "id": {
+            "type": "string"
+          },
+          "principal_id": {
+            "type": "string"
+          },
+          "principal_kind": {
+            "type": "string"
+          },
+          "resource_type": {
+            "type": "string"
+          },
+          "systems": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "type": "string"
+            }
           }
         }
       },
