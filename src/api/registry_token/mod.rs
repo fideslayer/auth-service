@@ -9,7 +9,7 @@ use serde::Serialize;
 use serde_json::{json, Value};
 use utoipa::ToSchema;
 
-use crate::{api::state::AppState, error::ServiceError};
+use crate::{api::state::AppState, authorization, error::ServiceError};
 use signing::{effective_registry_url, public_jwk, sign, RegistryTokenSettings, TOKEN_TTL_SECONDS};
 
 #[derive(Debug, Serialize, ToSchema)]
@@ -37,11 +37,14 @@ pub(crate) async fn issue_registry_token(
     if workspace.archived_at.is_some() {
         return Err(ServiceError::NotFound);
     }
-    let member = s
-        .workspace_repository
-        .get_membership(&workspace_id, &principal.user_id)
-        .await?;
-    if member.is_none() {
+    // A person keeps a token as a member. An agent or a key gets one only when its
+    // rows allow viewing the workspace. The token is an identity token: the registry
+    // decides each call through `/v1/authorize`, which narrows agents and keys.
+    let allowed =
+        authorization::resolve(&s.workspace_repository, &workspace_id, &principal.user_id)
+            .await?
+            .is_some_and(|accessor| accessor.can_enter());
+    if !allowed {
         return Err(ServiceError::Forbidden);
     }
     let settings = RegistryTokenSettings::from_env()?.ok_or_else(|| {
@@ -71,6 +74,9 @@ pub(crate) async fn registry_token_jwks() -> Result<Json<Value>, ServiceError> {
     Ok(Json(json!({ "keys": keys })))
 }
 
+#[cfg(test)]
+#[path = "agent_key_tests.rs"]
+mod agent_key_tests;
 #[cfg(test)]
 mod support;
 #[cfg(test)]
