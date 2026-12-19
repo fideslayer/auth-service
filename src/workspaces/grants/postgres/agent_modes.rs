@@ -75,6 +75,13 @@ pub(super) async fn put_agent_mode(
     }
     if mode.mode == PermissionsMode::DefaultFull {
         sqlx::query(
+            "SELECT 1 FROM agent_permission_modes WHERE workspace_id = $1 AND agent_principal_id = $2 FOR UPDATE",
+        )
+        .bind(workspace)
+        .bind(&mode.agent_principal_id)
+        .fetch_optional(&mut *tx)
+        .await?;
+        sqlx::query(
             "DELETE FROM workspace_grants WHERE workspace_id = $1 AND principal_kind = 'agent' AND principal_id = $2",
         )
         .bind(workspace)
