@@ -1,10 +1,7 @@
-//! Owner routes that write the grant rows and agent modes of a workspace. They are
-//! the write path of the agent and key rules that `/v1/authorize` enforces.
+//! Owner routes that write the grant rows of a workspace. They are the write path
+//! of the person, agent and key rules that `/v1/authorize` enforces.
 
-#[cfg(test)]
-mod agent_tests;
 mod models;
-mod parse;
 #[cfg(test)]
 mod tests;
 #[cfg(test)]
@@ -17,15 +14,11 @@ use axum::{
 };
 
 use crate::{
-    api::state::AppState,
-    authorization::stored_grant::{AgentMode, NewGrant},
-    error::ServiceError,
+    api::state::AppState, authorization::stored_grant::NewGrant, error::ServiceError,
     workspaces::WorkspaceRole,
 };
-pub(crate) use models::{
-    AgentModeRequest, AgentModeResponse, GrantListResponse, GrantRequest, GrantResponse,
-};
-use parse::{mode, principal_id};
+use models::principal_id;
+pub(crate) use models::{GrantListResponse, GrantRequest, GrantResponse};
 
 /// The caller must be an owner of the active workspace. Returns the owner's user id.
 async fn owner(s: &AppState, h: &HeaderMap, workspace_id: &str) -> Result<String, ServiceError> {
@@ -48,7 +41,7 @@ async fn owner(s: &AppState, h: &HeaderMap, workspace_id: &str) -> Result<String
     }
 }
 
-#[utoipa::path(get,path="/v1/workspaces/{workspace_id}/grants",tag="workspaces",params(("workspace_id"=String,Path)),security(("bearer_auth"=[])),responses((status=200, description = "Grant rows and agent modes of the workspace", body=GrantListResponse),(status=403, description = "Caller is not an owner of this workspace"),(status=404, description = "Requested resource not found")))]
+#[utoipa::path(get,path="/v1/workspaces/{workspace_id}/grants",tag="workspaces",params(("workspace_id"=String,Path)),security(("bearer_auth"=[])),responses((status=200, description = "Grant rows of the workspace", body=GrantListResponse),(status=403, description = "Caller is not an owner of this workspace"),(status=404, description = "Requested resource not found")))]
 pub(crate) async fn list_grants(
     State(s): State<AppState>,
     Path(workspace_id): Path<String>,
@@ -56,13 +49,8 @@ pub(crate) async fn list_grants(
 ) -> Result<Json<GrantListResponse>, ServiceError> {
     owner(&s, &h, &workspace_id).await?;
     let grants = s.workspace_repository.list_grants(&workspace_id).await?;
-    let agents = s
-        .workspace_repository
-        .list_agent_modes(&workspace_id)
-        .await?;
     Ok(Json(GrantListResponse {
         grants: grants.into_iter().map(Into::into).collect(),
-        agents: agents.into_iter().map(Into::into).collect(),
     }))
 }
 
@@ -93,42 +81,6 @@ pub(crate) async fn delete_grant(
     owner(&s, &h, &workspace_id).await?;
     if s.workspace_repository
         .delete_grant(&workspace_id, &grant_id)
-        .await?
-    {
-        Ok(StatusCode::NO_CONTENT)
-    } else {
-        Err(ServiceError::NotFound)
-    }
-}
-
-#[utoipa::path(put,path="/v1/workspaces/{workspace_id}/agents/{agent_id}",tag="workspaces",params(("workspace_id"=String,Path),("agent_id"=String,Path)),request_body=AgentModeRequest,security(("bearer_auth"=[])),responses((status=200, description = "Agent mode set", body=AgentModeResponse),(status=400, description = "Invalid mode or id"),(status=403, description = "Caller is not an owner of this workspace"),(status=404, description = "Workspace or person not found"),(status=409, description = "The agent id is a member of the workspace")))]
-pub(crate) async fn put_agent(
-    State(s): State<AppState>,
-    Path((workspace_id, agent_id)): Path<(String, String)>,
-    h: HeaderMap,
-    Json(request): Json<AgentModeRequest>,
-) -> Result<Json<AgentModeResponse>, ServiceError> {
-    owner(&s, &h, &workspace_id).await?;
-    let agent = AgentMode {
-        agent_principal_id: principal_id(&agent_id)?,
-        person_user_id: principal_id(&request.person_user_id)?,
-        mode: mode(&request.mode)?,
-    };
-    s.workspace_repository
-        .put_agent_mode(&workspace_id, agent.clone())
-        .await?;
-    Ok(Json(agent.into()))
-}
-
-#[utoipa::path(delete,path="/v1/workspaces/{workspace_id}/agents/{agent_id}",tag="workspaces",params(("workspace_id"=String,Path),("agent_id"=String,Path)),security(("bearer_auth"=[])),responses((status=204, description = "Agent mode and rows removed"),(status=403, description = "Caller is not an owner of this workspace"),(status=404, description = "Requested resource not found")))]
-pub(crate) async fn delete_agent(
-    State(s): State<AppState>,
-    Path((workspace_id, agent_id)): Path<(String, String)>,
-    h: HeaderMap,
-) -> Result<StatusCode, ServiceError> {
-    owner(&s, &h, &workspace_id).await?;
-    if s.workspace_repository
-        .delete_agent_mode(&workspace_id, &agent_id)
         .await?
     {
         Ok(StatusCode::NO_CONTENT)

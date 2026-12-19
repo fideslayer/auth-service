@@ -17,15 +17,6 @@ async fn only_an_owner_may_write_or_read_rows() {
         )
         .await;
         assert_eq!(status, StatusCode::FORBIDDEN);
-        let (status, _) = call(
-            &app,
-            Method::PUT,
-            "/v1/workspaces/one/agents/a",
-            subject,
-            Some(json!({"person_user_id": "auth0|maya", "mode": "custom"})),
-        )
-        .await;
-        assert_eq!(status, StatusCode::FORBIDDEN);
     }
     let (status, _) = call(
         &app,
@@ -78,4 +69,61 @@ async fn a_key_row_is_created_enforced_listed_and_revoked() {
             .0,
         StatusCode::NOT_FOUND
     );
+}
+
+#[tokio::test]
+async fn a_person_row_makes_the_member_custom() {
+    let app = app();
+    assert!(allowed(&app, "auth0|other", "run").await);
+    let created = call(
+        &app,
+        Method::POST,
+        GRANTS,
+        "auth0|owner",
+        Some(grant("person", "auth0|other", "view")),
+    )
+    .await;
+    assert_eq!(created.0, StatusCode::CREATED);
+    assert!(allowed(&app, "auth0|other", "view").await);
+    assert!(!allowed(&app, "auth0|other", "run").await);
+    let missing = call(
+        &app,
+        Method::POST,
+        GRANTS,
+        "auth0|owner",
+        Some(grant("person", "auth0|ghost", "view")),
+    )
+    .await;
+    assert_eq!(missing.0, StatusCode::NOT_FOUND);
+}
+
+#[tokio::test]
+async fn invalid_rows_are_bad_requests() {
+    let app = app();
+    let mut bad = vec![];
+    for (field, value) in [
+        ("principal_kind", json!("robot")),
+        ("action", json!("widen")),
+        ("resource_type", json!("widgets")),
+        ("environments", json!([])),
+        ("environments", json!(["dev"])),
+        ("systems", json!([])),
+        ("principal_id", json!(" ")),
+    ] {
+        let mut row = grant("key", "k", "view");
+        row[field] = value;
+        bad.push(row);
+    }
+    let mut approve = grant("key", "k", "approve");
+    approve["resource_type"] = json!("flows");
+    bad.push(approve);
+    for row in bad {
+        assert_eq!(
+            call(&app, Method::POST, GRANTS, "auth0|owner", Some(row.clone()))
+                .await
+                .0,
+            StatusCode::BAD_REQUEST,
+            "{row}"
+        );
+    }
 }

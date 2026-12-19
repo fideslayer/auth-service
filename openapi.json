@@ -513,111 +513,6 @@
         ]
       }
     },
-    "/v1/workspaces/{workspace_id}/agents/{agent_id}": {
-      "put": {
-        "tags": [
-          "workspaces"
-        ],
-        "operationId": "put_agent",
-        "parameters": [
-          {
-            "name": "workspace_id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "agent_id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/AgentModeRequest"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "description": "Agent mode set",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/AgentModeResponse"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Invalid mode or id"
-          },
-          "403": {
-            "description": "Caller is not an owner of this workspace"
-          },
-          "404": {
-            "description": "Workspace or person not found"
-          },
-          "409": {
-            "description": "The agent id is a member of the workspace"
-          }
-        },
-        "security": [
-          {
-            "bearer_auth": []
-          }
-        ]
-      },
-      "delete": {
-        "tags": [
-          "workspaces"
-        ],
-        "operationId": "delete_agent",
-        "parameters": [
-          {
-            "name": "workspace_id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "agent_id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "204": {
-            "description": "Agent mode and rows removed"
-          },
-          "403": {
-            "description": "Caller is not an owner of this workspace"
-          },
-          "404": {
-            "description": "Requested resource not found"
-          }
-        },
-        "security": [
-          {
-            "bearer_auth": []
-          }
-        ]
-      }
-    },
     "/v1/workspaces/{workspace_id}/archive": {
       "post": {
         "tags": [
@@ -677,7 +572,7 @@
         ],
         "responses": {
           "200": {
-            "description": "Grant rows and agent modes of the workspace",
+            "description": "Grant rows of the workspace",
             "content": {
               "application/json": {
                 "schema": {
@@ -1099,41 +994,6 @@
           "suspended"
         ]
       },
-      "AgentModeRequest": {
-        "type": "object",
-        "required": [
-          "person_user_id",
-          "mode"
-        ],
-        "properties": {
-          "mode": {
-            "type": "string",
-            "description": "`default` follows the person. `custom` uses the rows of the agent."
-          },
-          "person_user_id": {
-            "type": "string"
-          }
-        }
-      },
-      "AgentModeResponse": {
-        "type": "object",
-        "required": [
-          "agent_principal_id",
-          "person_user_id",
-          "mode"
-        ],
-        "properties": {
-          "agent_principal_id": {
-            "type": "string"
-          },
-          "mode": {
-            "type": "string"
-          },
-          "person_user_id": {
-            "type": "string"
-          }
-        }
-      },
       "AuthenticatedPrincipal": {
         "type": "object",
         "required": [
@@ -1511,16 +1371,9 @@
       "GrantListResponse": {
         "type": "object",
         "required": [
-          "grants",
-          "agents"
+          "grants"
         ],
         "properties": {
-          "agents": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/AgentModeResponse"
-            }
-          },
           "grants": {
             "type": "array",
             "items": {
