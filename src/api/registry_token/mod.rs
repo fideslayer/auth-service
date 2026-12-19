@@ -78,7 +78,7 @@ pub(crate) async fn registry_token_jwks() -> Result<Json<Value>, ServiceError> {
 #[path = "agent_key_tests.rs"]
 mod agent_key_tests;
 #[cfg(test)]
-mod support;
+pub(crate) mod support;
 #[cfg(test)]
 #[path = "tests.rs"]
 mod tests;

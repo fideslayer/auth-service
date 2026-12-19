@@ -91,3 +91,7 @@ mod workspace_roles_tests;
 
 #[cfg(test)]
 mod account_local_delete_tests;
+#[cfg(test)]
+mod account_registry_fixtures;
+#[cfg(test)]
+mod account_registry_tests;
