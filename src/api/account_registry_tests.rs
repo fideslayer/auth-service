@@ -1,8 +1,9 @@
-//! Account deletion calls the hosted registry before it deletes any local row.
+//! Account deletion calls the hosted registry before it deletes any local row, and a registry
+//! failure never blocks it.
 
 use std::sync::{
     atomic::{AtomicUsize, Ordering},
-    Arc, PoisonError,
+    Arc, Mutex, PoisonError,
 };
 
 use axum::http::{Request, StatusCode};
@@ -99,9 +100,37 @@ async fn delete_account_with(repo: &Arc<InMemoryWorkspaceRepository>) -> StatusC
     app.oneshot(request).await.unwrap().status()
 }
 
+/// Collects formatted log lines so a test can read them.
+#[derive(Clone, Default)]
+struct LogBuffer(Arc<Mutex<Vec<u8>>>);
+
+impl std::io::Write for LogBuffer {
+    fn write(&mut self, bytes: &[u8]) -> std::io::Result<usize> {
+        self.0.lock().unwrap().extend_from_slice(bytes);
+        Ok(bytes.len())
+    }
+    fn flush(&mut self) -> std::io::Result<()> {
+        Ok(())
+    }
+}
+
+impl<'a> tracing_subscriber::fmt::MakeWriter<'a> for LogBuffer {
+    type Writer = LogBuffer;
+    fn make_writer(&'a self) -> Self::Writer {
+        self.clone()
+    }
+}
+
 #[test]
-fn a_registry_failure_aborts_before_any_local_row_is_deleted() {
+fn a_registry_failure_is_logged_and_the_account_is_still_deleted() {
     let _lock = ENV_LOCK.lock().unwrap_or_else(PoisonError::into_inner);
+    let logs = LogBuffer::default();
+    let subscriber = tracing_subscriber::fmt()
+        .with_writer(logs.clone())
+        .with_ansi(false)
+        .finish();
+    let _guard = tracing::subscriber::set_default(subscriber);
+    tracing::callsite::rebuild_interest_cache();
     block_on(async {
         let (hosted, hosted_connections) = start_failing_registry().await;
         let (customer, customer_connections) = start_failing_registry().await;
@@ -113,17 +142,38 @@ fn a_registry_failure_aborts_before_any_local_row_is_deleted() {
         let status = delete_account_with(&repo).await;
         std::env::remove_var("REGISTRY_TOKEN_SIGNING_KEY");
 
-        assert_eq!(status, StatusCode::BAD_GATEWAY);
+        assert_eq!(status, StatusCode::NO_CONTENT);
         // The client may open a second connection for one attempt, so count at least 3.
         assert!(hosted_connections.load(Ordering::SeqCst) >= 3);
         assert_eq!(customer_connections.load(Ordering::SeqCst), 0);
-        for id in ["solo", "custom", "shared"] {
-            assert!(repo.get_workspace(id).await.unwrap().is_some(), "{id}");
-            assert!(
-                repo.get_membership(id, USER).await.unwrap().is_some(),
-                "{id}"
-            );
-        }
+        assert!(repo.get_workspace("solo").await.unwrap().is_none());
+        assert!(repo.get_workspace("custom").await.unwrap().is_none());
+        assert!(repo.get_workspace("shared").await.unwrap().is_some());
+        assert!(repo.get_membership("shared", USER).await.unwrap().is_none());
+    });
+    let text = String::from_utf8(logs.0.lock().unwrap().clone()).unwrap();
+    let line = text
+        .lines()
+        .find(|line| line.contains("registry_delete_failed"))
+        .expect("an error line with registry_delete_failed");
+    assert!(line.contains("ERROR"));
+    assert!(line.contains("solo"));
+}
+
+#[test]
+fn invalid_registry_token_settings_are_logged_and_the_account_is_still_deleted() {
+    let _lock = ENV_LOCK.lock().unwrap_or_else(PoisonError::into_inner);
+    block_on(async {
+        std::env::set_var("REGISTRY_TOKEN_SIGNING_KEY", signing_key_pem());
+        std::env::remove_var("REGISTRY_TOKEN_ISSUER");
+        std::env::set_var("HOSTED_REGISTRY_URL", "https://registry.hosted.example");
+        let repo = seeded_with_custom_registry("https://registry.customer.example");
+
+        let status = delete_account_with(&repo).await;
+        std::env::remove_var("REGISTRY_TOKEN_SIGNING_KEY");
+
+        assert_eq!(status, StatusCode::NO_CONTENT);
+        assert!(repo.get_workspace("solo").await.unwrap().is_none());
     });
 }
 
