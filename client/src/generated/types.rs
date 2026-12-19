@@ -82,6 +82,21 @@ impl AsRef<str> for CustomAgentCapability {
 pub type ListWorkspacesResponse = Vec<Workspace>;
 pub type ListMembershipsResponse = Vec<WorkspaceMembership>;
 #[derive(Debug, Clone, Deserialize, Serialize)]
+pub struct GrantListResponse {
+    pub grants: Vec<GrantResponse>,
+}
+#[derive(Debug, Clone, Deserialize, Serialize)]
+pub struct GrantResponse {
+    pub action: String,
+    pub environments: Vec<String>,
+    pub id: String,
+    pub principal_id: String,
+    pub principal_kind: String,
+    pub resource_type: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub systems: Option<Vec<String>>,
+}
+#[derive(Debug, Clone, Deserialize, Serialize)]
 pub struct DefaultWorkspaceResponse {
     pub created: bool,
     pub workspace: Workspace,
@@ -571,6 +586,93 @@ pub struct GithubActionsClaims {
     pub run_id: String,
     pub sha: String,
     pub workflow_ref: String,
+}
+///One grant row to write. `systems` absent or null covers every System.
+#[derive(Debug, Clone, Deserialize, Serialize)]
+pub struct GrantRequest {
+    ///`view`, `create`, `edit`, `delete` or `approve` (`approve` only on `runs`).
+    pub action: String,
+    ///Some of `production`, `staging` and `preview`.
+    pub environments: Vec<String>,
+    ///The user id of the member, the agent id, or the key id: the token subject.
+    pub principal_id: String,
+    ///`person` (a member), `agent` (an agent in `custom` mode) or `key`.
+    pub principal_kind: String,
+    ///`runs`, `flows`, `systems`, `reports` or `access`.
+    pub resource_type: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub systems: Option<Vec<String>>,
+}
+impl GrantRequest {
+    /// Construct this request with every required wire field.
+    pub fn new(
+        action: String,
+        environments: Vec<String>,
+        principal_id: String,
+        principal_kind: String,
+        resource_type: String,
+    ) -> Self {
+        Self {
+            action,
+            environments,
+            principal_id,
+            principal_kind,
+            resource_type,
+            systems: None,
+        }
+    }
+    /// Start a dependency-free builder with every required wire field.
+    pub fn builder(
+        action: String,
+        environments: Vec<String>,
+        principal_id: String,
+        principal_kind: String,
+        resource_type: String,
+    ) -> GrantRequestBuilder {
+        GrantRequestBuilder::new(
+            action,
+            environments,
+            principal_id,
+            principal_kind,
+            resource_type,
+        )
+    }
+}
+/// Dependency-free builder for [`#struct_name`].
+#[derive(Debug, Clone)]
+#[must_use]
+pub struct GrantRequestBuilder {
+    value: GrantRequest,
+}
+impl GrantRequestBuilder {
+    /// Start a builder with every required wire field.
+    pub fn new(
+        action: String,
+        environments: Vec<String>,
+        principal_id: String,
+        principal_kind: String,
+        resource_type: String,
+    ) -> Self {
+        Self {
+            value: GrantRequest::new(
+                action,
+                environments,
+                principal_id,
+                principal_kind,
+                resource_type,
+            ),
+        }
+    }
+    #[doc = concat!("Set the optional `", "systems", "` request field.")]
+    #[must_use]
+    pub fn systems(mut self, systems: Vec<String>) -> Self {
+        self.value.systems = Some(systems);
+        self
+    }
+    /// Finish building the request model.
+    pub fn build(self) -> GrantRequest {
+        self.value
+    }
 }
 #[derive(Debug, Clone, Deserialize, Serialize)]
 pub struct HealthResponse {
