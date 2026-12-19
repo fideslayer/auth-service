@@ -1,3 +1,5 @@
+use rcgen::{BasicConstraints, CertificateParams, DnType, IsCa, KeyPair};
+
 use super::{default_port, load_ca_certificates, pem_certificates, SmtpTls};
 
 #[test]
@@ -15,14 +17,21 @@ fn no_tls_defaults_to_the_plain_smtp_port() {
     assert_eq!(default_port(SmtpTls::None), 25);
 }
 
-const CA_ONE: &str = "-----BEGIN CERTIFICATE-----\nAAAA\n-----END CERTIFICATE-----\n";
-const CA_TWO: &str = "-----BEGIN CERTIFICATE-----\nBBBB\n-----END CERTIFICATE-----\n";
+/// A self-signed CA certificate in PEM form, freshly generated.
+fn ca_pem(name: &str) -> String {
+    let key = KeyPair::generate().unwrap();
+    let mut params = CertificateParams::new(Vec::new()).unwrap();
+    params.is_ca = IsCa::Ca(BasicConstraints::Unconstrained);
+    params.distinguished_name.push(DnType::CommonName, name);
+    params.self_signed(&key).unwrap().pem()
+}
 
 #[test]
 fn a_ca_bundle_splits_into_one_block_per_certificate() {
-    let bundle = format!("# customer CA\n{CA_ONE}\nnotes between\n{CA_TWO}");
+    let (one, two) = (ca_pem("One"), ca_pem("Two"));
+    let bundle = format!("# customer CA\n{one}\nnotes between\n{two}");
 
-    assert_eq!(pem_certificates(&bundle), vec![CA_ONE, CA_TWO]);
+    assert_eq!(pem_certificates(&bundle), vec![one, two]);
 }
 
 #[test]
@@ -33,12 +42,13 @@ fn text_without_a_certificate_splits_into_nothing() {
 #[test]
 fn a_ca_file_loads_its_certificates() {
     let path = std::env::temp_dir().join(format!("smtp-ca-{}.pem", std::process::id()));
-    std::fs::write(&path, format!("{CA_ONE}{CA_TWO}")).unwrap();
+    let (one, two) = (ca_pem("One"), ca_pem("Two"));
+    std::fs::write(&path, format!("{one}{two}")).unwrap();
 
     let loaded = load_ca_certificates(path.to_str().unwrap());
     std::fs::remove_file(&path).unwrap();
 
-    assert_eq!(loaded.unwrap(), vec![CA_ONE, CA_TWO]);
+    assert_eq!(loaded.unwrap(), vec![one, two]);
 }
 
 #[test]
