@@ -1,7 +1,7 @@
 use crate::{
     api::{
         state::AppState,
-        workspaces::{
+        workspaces::core::{
             helpers::{memberships, prevent_last_owner_change, principal, require_relation},
             models::{
                 CreateMembershipRequest, CreateMembershipResponse, InvitationResponse,
