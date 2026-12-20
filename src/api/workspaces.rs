@@ -5,6 +5,7 @@ mod list;
 mod memberships;
 mod models;
 mod service_action;
+mod service_existence;
 
 use axum::{
     extract::{Path, State},
@@ -24,6 +25,9 @@ pub(crate) use models::{
     UpdateWorkspaceRequest,
 };
 pub(crate) use service_action::{CheckWorkspaceActionRequest, WorkspaceActionDecision};
+pub(crate) use service_existence::{
+    WorkspaceExistence, WorkspaceExistenceRequest, WorkspaceExistenceResponse,
+};
 
 #[utoipa::path(get,path="/v1/workspaces",tag="workspaces",security(("service_key"=[]),("bearer_auth"=[])),responses((status=200, description = "Successful response", body=[Workspace])))]
 pub(crate) async fn list_workspaces(
@@ -133,4 +137,13 @@ pub(crate) async fn check_workspace_action(
     request: Json<CheckWorkspaceActionRequest>,
 ) -> Result<Json<WorkspaceActionDecision>, ServiceError> {
     service_action::check_workspace_action(state, headers, request).await
+}
+
+#[utoipa::path(post,path="/v1/service/workspaces/existence",tag="workspaces",request_body=WorkspaceExistenceRequest,security(("service_key"=[])),responses((status=200, description = "Successful response", body=WorkspaceExistenceResponse),(status=400, description = "No ids, or more than 500"),(status=401, description = "Missing or invalid credentials")))]
+pub(crate) async fn workspace_existence(
+    state: State<AppState>,
+    headers: HeaderMap,
+    request: Json<WorkspaceExistenceRequest>,
+) -> Result<Json<WorkspaceExistenceResponse>, ServiceError> {
+    service_existence::workspace_existence(state, headers, request).await
 }
