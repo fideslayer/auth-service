@@ -21,6 +21,20 @@ pub struct WorkspaceRolesResponseWorkspaceRoles {
     #[serde(flatten)]
     pub additional_properties: std::collections::BTreeMap<String, String>,
 }
+///One entry per distinct requested id, in request order.
+#[derive(Debug, Clone, Deserialize, Serialize)]
+pub struct WorkspaceExistenceResponse {
+    ///The answers.
+    pub workspaces: Vec<WorkspaceExistence>,
+}
+///Whether one Workspace id still has a row in this service.
+#[derive(Debug, Clone, Deserialize, Serialize)]
+pub struct WorkspaceExistence {
+    ///True when the Workspace row exists, archived or not.
+    pub exists: bool,
+    ///The Workspace id that was asked about.
+    pub workspace_id: String,
+}
 ///Self-service view of a user's bounded Custom Agent capability profile.
 #[derive(Debug, Clone, Deserialize, Serialize)]
 pub struct UserCapabilityProfileResponse {
@@ -718,6 +732,12 @@ pub struct UpdateWorkspaceRequest {
 pub struct WorkspaceActionDecision {
     ///Whether the subject's membership grants the requested action.
     pub allow: bool,
+}
+///Asks which of the given Workspace ids still exist.
+#[derive(Debug, Clone, Deserialize, Serialize)]
+pub struct WorkspaceExistenceRequest {
+    ///Workspace ids to look up: 1 to 500 ids.
+    pub workspace_ids: Vec<String>,
 }
 #[derive(Debug, Clone, Deserialize, Serialize)]
 pub struct WorkspaceRolesRequest {
