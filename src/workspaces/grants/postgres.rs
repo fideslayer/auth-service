@@ -1,4 +1,5 @@
 mod agent_modes;
+mod member_reset;
 mod rows;
 
 use sqlx::PgPool;
@@ -76,6 +77,9 @@ impl GrantRepository for PostgresWorkspaceRepository {
     }
     async fn delete_grant(&self, workspace: &str, id: &str) -> Result<bool, ServiceError> {
         rows::delete_grant(&self.pool, workspace, id).await
+    }
+    async fn reset_member_access(&self, workspace: &str, user: &str) -> Result<bool, ServiceError> {
+        member_reset::reset_member_access(&self.pool, workspace, user).await
     }
     async fn list_agent_modes(&self, workspace: &str) -> Result<Vec<AgentMode>, ServiceError> {
         agent_modes::list_agent_modes(&self.pool, workspace).await
