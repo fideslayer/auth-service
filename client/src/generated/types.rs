@@ -151,6 +151,8 @@ pub struct WorkspaceMembership {
 pub struct InvitationResponse {
     pub email: String,
     pub email_delivery: EmailDelivery,
+    ///When the invitation expires (7 days after it was made).
+    pub expires_at: chrono::DateTime<chrono::Utc>,
     pub role: WorkspaceRole,
     pub status: String,
     pub workspace_id: String,

@@ -56,6 +56,8 @@ pub struct WorkspaceInvitation {
     pub email: String,
     pub role: WorkspaceRole,
     pub invited_by: String,
+    /// When the invitation stops being claimable.
+    pub expires_at: Timestamp,
 }
 
 #[derive(Debug, Clone)]

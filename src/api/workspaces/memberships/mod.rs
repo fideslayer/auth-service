@@ -11,7 +11,10 @@ use crate::{
     },
     error::ServiceError,
     invitation_email::{send, EmailDelivery, Invite},
-    workspaces::{invitations::normalize_email, WorkspaceInvitation, WorkspaceMembership},
+    workspaces::{
+        invitations::{invitation_expiry, normalize_email},
+        WorkspaceInvitation, WorkspaceMembership,
+    },
 };
 use axum::{
     extract::{Path, State},
@@ -53,6 +56,7 @@ pub(crate) async fn create_membership(
             let email = normalize_email(&raw_email).ok_or_else(|| {
                 ServiceError::BadRequest("membership email must be a valid email address".into())
             })?;
+            let expires_at = invitation_expiry(jiff::Timestamp::now());
             let inserted = s
                 .workspace_repository
                 .upsert_invitation(WorkspaceInvitation {
@@ -60,6 +64,7 @@ pub(crate) async fn create_membership(
                     email: email.clone(),
                     role: r.role,
                     invited_by: p.user_id,
+                    expires_at,
                 })
                 .await?;
             // Only a new invitation sends mail; a re-invite updates the row silently.
@@ -80,6 +85,7 @@ pub(crate) async fn create_membership(
                     email,
                     role: r.role,
                     status: "pending".into(),
+                    expires_at,
                     email_delivery,
                 },
             )))
