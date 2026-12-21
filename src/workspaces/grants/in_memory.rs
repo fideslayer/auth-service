@@ -47,6 +47,9 @@ impl GrantRepository for InMemoryWorkspaceRepository {
     async fn delete_grant(&self, workspace: &str, id: &str) -> Result<bool, ServiceError> {
         Ok(self.delete_grant_inner(workspace, id))
     }
+    async fn reset_member_access(&self, workspace: &str, user: &str) -> Result<bool, ServiceError> {
+        Ok(self.reset_member_access_inner(workspace, user))
+    }
     async fn list_agent_modes(&self, workspace: &str) -> Result<Vec<AgentMode>, ServiceError> {
         Ok(self.list_agent_modes_inner(workspace))
     }

@@ -70,6 +70,25 @@ impl InMemoryWorkspaceRepository {
         Ok(stored)
     }
 
+    /// Mirrors Postgres: the member's mode becomes `default_full` and its person rows go.
+    pub(super) fn reset_member_access_inner(&self, workspace: &str, user: &str) -> bool {
+        let mut state = self.state.write().unwrap();
+        let key = (workspace.to_string(), user.to_string());
+        if !state.memberships.contains_key(&key) {
+            return false;
+        }
+        let access = state.member_access.entry(key).or_insert(MemberAccess {
+            mode: PermissionsMode::DefaultFull,
+            grants: Vec::new(),
+        });
+        access.mode = PermissionsMode::DefaultFull;
+        access.grants.clear();
+        state.written_grants.retain(|(w, stored)| {
+            !(w == workspace && stored.kind == PrincipalKind::Person && stored.principal_id == user)
+        });
+        true
+    }
+
     pub(super) fn delete_grant_inner(&self, workspace: &str, id: &str) -> bool {
         let mut state = self.state.write().unwrap();
         let before = state.written_grants.len();

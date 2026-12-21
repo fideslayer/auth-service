@@ -838,6 +838,48 @@
         ]
       }
     },
+    "/v1/workspaces/{workspace_id}/members/{user_id}/reset-access": {
+      "post": {
+        "tags": [
+          "workspaces"
+        ],
+        "operationId": "reset_member_access",
+        "parameters": [
+          {
+            "name": "workspace_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "user_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Member set to default_full; its person rows removed"
+          },
+          "403": {
+            "description": "Caller is not an owner of this workspace"
+          },
+          "404": {
+            "description": "Workspace or member not found"
+          }
+        },
+        "security": [
+          {
+            "bearer_auth": []
+          }
+        ]
+      }
+    },
     "/v1/workspaces/{workspace_id}/memberships": {
       "get": {
         "tags": [

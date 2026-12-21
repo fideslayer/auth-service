@@ -4,9 +4,12 @@
 mod agent_models;
 #[cfg(test)]
 mod agent_tests;
+mod member_reset;
 mod models;
 #[cfg(test)]
 mod tests;
+#[cfg(test)]
+mod tests_access_reset;
 #[cfg(test)]
 mod tests_support;
 
@@ -24,6 +27,7 @@ use crate::{
 };
 use agent_models::mode;
 pub(crate) use agent_models::{AgentModeRequest, AgentModeResponse};
+pub(crate) use member_reset::{__path_reset_member_access, reset_member_access};
 use models::principal_id;
 pub(crate) use models::{GrantListResponse, GrantRequest, GrantResponse};
 
