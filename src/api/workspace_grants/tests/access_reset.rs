@@ -1,4 +1,4 @@
-use super::tests_support::*;
+use crate::api::workspace_grants::tests_support::*;
 use axum::http::{Method, StatusCode};
 use serde_json::json;
 

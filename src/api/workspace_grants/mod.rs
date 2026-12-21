@@ -2,21 +2,13 @@
 //! the write path of the agent and key rules that `/v1/authorize` enforces.
 
 mod agent_models;
-#[cfg(test)]
-mod agent_tests;
 mod member_reset;
 mod models;
 pub(crate) mod schema_enums;
 #[cfg(test)]
 mod tests;
 #[cfg(test)]
-mod tests_access_reset;
-#[cfg(test)]
-mod tests_owner_routes;
-#[cfg(test)]
 mod tests_support;
-#[cfg(test)]
-mod tests_validation;
 
 use axum::{
     extract::{Path, State},
