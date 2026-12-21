@@ -80,7 +80,7 @@ fn bad(message: &str) -> ServiceError {
 /// A principal id is a token subject: non-empty, at most 256 characters, no control characters.
 pub(crate) fn principal_id(value: &str) -> Result<String, ServiceError> {
     let value = value.trim();
-    if value.is_empty() || value.len() > 256 || value.chars().any(char::is_control) {
+    if value.is_empty() || value.chars().count() > 256 || value.chars().any(char::is_control) {
         return Err(bad(
             "principal id must be 1 to 256 characters without control characters",
         ));
@@ -112,7 +112,7 @@ impl GrantRequest {
             Some(ids) if ids.is_empty() || ids.iter().any(|id| id.trim().is_empty()) => {
                 return Err(bad("systems must be absent or a list of System ids"));
             }
-            Some(ids) => SystemScope::Only(ids.clone()),
+            Some(ids) => SystemScope::Only(ids.iter().map(|id| id.trim().to_owned()).collect()),
         };
         let environments: Vec<_> = self
             .environments
@@ -126,6 +126,9 @@ impl GrantRequest {
             .collect::<Result<_, _>>()?;
         if environments.is_empty() {
             return Err(bad("environments must not be empty"));
+        }
+        if (1..environments.len()).any(|i| environments[..i].contains(&environments[i])) {
+            return Err(bad("environments must not repeat"));
         }
         Ok(Grant {
             action,

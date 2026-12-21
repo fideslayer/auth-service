@@ -15,6 +15,8 @@ mod tests_access_reset;
 mod tests_schema_enums;
 #[cfg(test)]
 mod tests_support;
+#[cfg(test)]
+mod tests_validation;
 
 use axum::{
     extract::{Path, State},
