@@ -1,7 +1,9 @@
 use super::workspace_action::WorkspaceAction;
 use crate::authorization::{
-    grant_rules::{person_allows, MemberAccess},
-    grants::{Grant, GrantAction, GrantQuery, GrantResource, SystemScope, ALL_ENVIRONMENTS},
+    grant_rules::MemberAccess,
+    grants::{
+        Decide, Grant, GrantAction, GrantQuery, GrantResource, SystemScope, ALL_ENVIRONMENTS,
+    },
 };
 
 /// The content resource types. Access is managed through `ManageAccess` only.
@@ -25,9 +27,9 @@ fn covers_everything(grant: &Grant) -> bool {
 /// every System, and ignores environments, because Access is environment-free.
 pub(super) fn resource_free_allowed(
     access: &MemberAccess,
-    sole_member: bool,
     action: WorkspaceAction,
     mapped: &[GrantAction],
+    decide: Decide<'_>,
 ) -> bool {
     if action == WorkspaceAction::ManageAccess {
         let all_systems: Vec<Grant> = access
@@ -37,10 +39,8 @@ pub(super) fn resource_free_allowed(
             .cloned()
             .collect();
         return mapped.iter().all(|&grant_action| {
-            person_allows(
-                access.mode,
+            decide(
                 &all_systems,
-                sole_member,
                 &GrantQuery {
                     action: grant_action,
                     resource: GrantResource::Access,

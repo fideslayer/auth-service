@@ -1,5 +1,8 @@
 use base64::{engine::general_purpose::STANDARD, Engine};
-use std::{future::Future, sync::Arc, sync::Mutex};
+use std::{
+    future::Future,
+    sync::{Arc, Mutex, MutexGuard, PoisonError},
+};
 
 use axum::{
     body::Body,
@@ -22,9 +25,17 @@ use crate::{
 
 pub(super) const HOSTED: &str = "https://registry.hosted.example";
 // Process-wide env is shared by the tests in this binary, so each test holds this lock.
-pub(super) static ENV_LOCK: Mutex<()> = Mutex::new(());
+pub(crate) static ENV_LOCK: Mutex<()> = Mutex::new(());
 
-pub(super) fn block_on<F: Future>(future: F) -> F::Output {
+/// Holds the env lock and clears the registry signing key, so the registry call is skipped.
+/// Keep the guard for the whole test.
+pub(crate) fn no_registry_env() -> MutexGuard<'static, ()> {
+    let guard = ENV_LOCK.lock().unwrap_or_else(PoisonError::into_inner);
+    std::env::remove_var("REGISTRY_TOKEN_SIGNING_KEY");
+    guard
+}
+
+pub(crate) fn block_on<F: Future>(future: F) -> F::Output {
     tokio::runtime::Builder::new_current_thread()
         .enable_all()
         .build()
@@ -32,7 +43,7 @@ pub(super) fn block_on<F: Future>(future: F) -> F::Output {
         .block_on(future)
 }
 
-pub(super) fn signing_key_pem() -> String {
+pub(crate) fn signing_key_pem() -> String {
     let der = Ed25519KeyPair::generate_pkcs8(&SystemRandom::new()).expect("ed25519 key");
     let body = STANDARD.encode(der.as_ref());
     format!(

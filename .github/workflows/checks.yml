@@ -1,16 +1,18 @@
 name: checks
 
+# A develop push runs these checks through the `staging-image` workflow, which
+# calls this workflow and builds the image only when they pass.
 on:
-  push:
-    branches: [develop]
   pull_request:
+  workflow_call:
 
 permissions:
   contents: read
 
 concurrency:
   group: checks-${{ github.ref }}
-  cancel-in-progress: true
+  # Cancel only superseded pull request runs, never a develop run.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   checks:
@@ -31,9 +33,9 @@ jobs:
           key: checks-${{ runner.os }}-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml') }}
       - name: Install tools
         run: |
-          command -v cargo-nextest >/dev/null || cargo install --locked cargo-nextest
-          command -v cargo-deny >/dev/null || cargo install --locked cargo-deny
-          [ "$(openapi-to-rust --version 2>/dev/null)" = "openapi-to-rust 0.12.1" ] || cargo install openapi-to-rust --version 0.12.1 --locked
+          [ "$(cargo nextest --version 2>/dev/null | sed -n '1s/^cargo-nextest //;1s/ .*//p')" = "0.9.140" ] || cargo install cargo-nextest --version 0.9.140 --locked --force
+          [ "$(cargo deny --version 2>/dev/null)" = "cargo-deny 0.22.3" ] || cargo install cargo-deny --version 0.22.3 --locked --force
+          [ "$(openapi-to-rust --version 2>/dev/null)" = "openapi-to-rust 0.12.1" ] || cargo install openapi-to-rust --version 0.12.1 --locked --force
       - name: Check formatting
         run: cargo fmt --all -- --check
       - name: Run tests

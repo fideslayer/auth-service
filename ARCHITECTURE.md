@@ -30,6 +30,7 @@ flowchart LR
 - `src/api/github_actions.rs` — GitHub Actions OIDC token verification handler.
 - `src/api/user_capabilities.rs` — custom-agent capability profile read and replace handlers.
 - `src/api/account.rs` — account deletion handler.
+- `src/registry_cleanup/` — deletes the hosted registry data of the workspaces that account deletion removes.
 - `src/api/workspaces.rs` — private Workspace and membership management handlers, split across `src/api/workspaces/`.
 - `src/api/workspace_roles.rs` — service-only lookup of a user's active workspace roles for the Auth0 post-login Action.
 - `src/api/server.rs` — listener startup and graceful shutdown.

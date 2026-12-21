@@ -4,8 +4,8 @@ name: Staging image
 # pushes it to the staging registry as `develop` and `<commit sha>`. The
 # infrastructure repository's GCP staging workflow deploys the develop tag.
 
-# This workflow only builds and publishes images; the `checks` workflow
-# runs tests and lints.
+# This workflow builds and publishes images only after the `checks` workflow
+# (tests and lints) passes on the same commit: it calls that workflow first.
 
 on:
   push:
@@ -26,8 +26,13 @@ env:
   IMAGE: auth-service
 
 jobs:
+  checks:
+    name: Checks
+    uses: ./.github/workflows/checks.yml
+
   push:
     name: Build and push staging image
+    needs: checks
     runs-on: ubuntu-latest
     steps:
       # Keep the Docker and gcloud credentials of this run in a private folder, not in $HOME.

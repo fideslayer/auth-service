@@ -1,12 +1,49 @@
 use std::sync::{Arc, Mutex};
 
 use tokio::{
-    io::{AsyncBufReadExt, AsyncWriteExt, BufReader},
+    io::{AsyncBufReadExt, AsyncRead, AsyncWrite, AsyncWriteExt, BufReader},
     net::TcpListener,
 };
 
 use super::{send, EmailDelivery, Invite};
 use crate::config::{InviteEmailSettings, SmtpSettings, SmtpTls};
+
+/// Speaks SMTP on `stream` and keeps every DATA line in `log`.
+pub(super) async fn serve_smtp<S: AsyncRead + AsyncWrite + Unpin>(
+    stream: S,
+    log: Arc<Mutex<String>>,
+) {
+    let (reader, mut writer) = tokio::io::split(stream);
+    let mut lines = BufReader::new(reader).lines();
+    writer.write_all(b"220 fake\r\n").await.unwrap();
+    let mut in_data = false;
+    while let Ok(Some(line)) = lines.next_line().await {
+        if in_data {
+            if line == "." {
+                in_data = false;
+                writer.write_all(b"250 queued\r\n").await.unwrap();
+            } else {
+                log.lock().unwrap().push_str(&format!("{line}\n"));
+            }
+            continue;
+        }
+        let reply = match line
+            .split(' ')
+            .next()
+            .unwrap()
+            .to_ascii_uppercase()
+            .as_str()
+        {
+            "DATA" => {
+                in_data = true;
+                "354 go\r\n"
+            }
+            "QUIT" => "221 bye\r\n",
+            _ => "250 ok\r\n",
+        };
+        writer.write_all(reply.as_bytes()).await.unwrap();
+    }
+}
 
 /// A one-connection SMTP server. Returns its port and every DATA line it received.
 async fn fake_smtp() -> (u16, Arc<Mutex<String>>) {
@@ -16,41 +53,12 @@ async fn fake_smtp() -> (u16, Arc<Mutex<String>>) {
     let log = received.clone();
     tokio::spawn(async move {
         let (stream, _) = listener.accept().await.unwrap();
-        let (reader, mut writer) = stream.into_split();
-        let mut lines = BufReader::new(reader).lines();
-        writer.write_all(b"220 fake\r\n").await.unwrap();
-        let mut in_data = false;
-        while let Some(line) = lines.next_line().await.unwrap() {
-            if in_data {
-                if line == "." {
-                    in_data = false;
-                    writer.write_all(b"250 queued\r\n").await.unwrap();
-                } else {
-                    log.lock().unwrap().push_str(&format!("{line}\n"));
-                }
-                continue;
-            }
-            let reply = match line
-                .split(' ')
-                .next()
-                .unwrap()
-                .to_ascii_uppercase()
-                .as_str()
-            {
-                "DATA" => {
-                    in_data = true;
-                    "354 go\r\n"
-                }
-                "QUIT" => "221 bye\r\n",
-                _ => "250 ok\r\n",
-            };
-            writer.write_all(reply.as_bytes()).await.unwrap();
-        }
+        serve_smtp(stream, log).await;
     });
     (port, received)
 }
 
-fn settings(port: u16) -> InviteEmailSettings {
+pub(super) fn settings(port: u16) -> InviteEmailSettings {
     InviteEmailSettings {
         smtp: Some(SmtpSettings {
             host: "127.0.0.1".to_string(),
@@ -59,12 +67,13 @@ fn settings(port: u16) -> InviteEmailSettings {
             password: None,
             from: "FidesLayer <invites@fideslayer.test>".to_string(),
             tls: SmtpTls::None,
+            ca_certificates: Vec::new(),
         }),
         ..InviteEmailSettings::default()
     }
 }
 
-fn invite() -> Invite<'static> {
+pub(super) fn invite() -> Invite<'static> {
     Invite {
         to: "invitee@example.com",
         workspace_name: "Team",

@@ -22,16 +22,16 @@ pub(super) fn env_value(key: &str) -> Option<String> {
 }
 
 /// Signing settings, read from the environment on each call. The key is a secret.
-pub(super) struct RegistryTokenSettings {
-    pub(super) signing_key_pem: String,
-    pub(super) issuer: String,
-    pub(super) hosted_registry_url: String,
+pub(crate) struct RegistryTokenSettings {
+    pub(crate) signing_key_pem: String,
+    pub(crate) issuer: String,
+    pub(crate) hosted_registry_url: String,
 }
 
 impl RegistryTokenSettings {
     // shortcut: read per request, not cached, so no AppState or Settings change is needed.
     // Upgrade: cache the parsed key in AppState once key rotation is needed.
-    pub(super) fn from_env() -> Result<Option<Self>, ServiceError> {
+    pub(crate) fn from_env() -> Result<Option<Self>, ServiceError> {
         let Some(signing_key_pem) = env_value("REGISTRY_TOKEN_SIGNING_KEY") else {
             return Ok(None);
         };
@@ -106,7 +106,7 @@ pub(super) fn effective_registry_url(workspace_registry_url: Option<&str>, hoste
     workspace_registry_url.unwrap_or(hosted).to_owned()
 }
 
-pub(super) fn sign(
+pub(crate) fn sign(
     settings: &RegistryTokenSettings,
     subject: &str,
     workspace_id: &str,
