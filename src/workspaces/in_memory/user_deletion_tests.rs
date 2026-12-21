@@ -72,6 +72,7 @@ async fn deletes_the_default_workspace_link_and_sent_invitations() {
             email,
             role: WorkspaceRole::Member,
             invited_by: invited_by.into(),
+            expires_at: crate::workspaces::invitations::invitation_expiry(jiff::Timestamp::now()),
         };
         repo.upsert_invitation(invitation).await.unwrap();
     }
