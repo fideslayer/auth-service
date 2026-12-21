@@ -28,6 +28,7 @@ impl InMemoryWorkspaceRepository {
             .values()
             .filter(|invitation| {
                 invitation.email == email
+                    && invitation.expires_at > jiff::Timestamp::now()
                     && state
                         .workspaces
                         .get(&invitation.workspace_id)
