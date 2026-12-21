@@ -6,10 +6,13 @@ mod agent_models;
 mod agent_tests;
 mod member_reset;
 mod models;
+mod schema_enums;
 #[cfg(test)]
 mod tests;
 #[cfg(test)]
 mod tests_access_reset;
+#[cfg(test)]
+mod tests_schema_enums;
 #[cfg(test)]
 mod tests_support;
 
@@ -30,6 +33,7 @@ pub(crate) use agent_models::{AgentModeRequest, AgentModeResponse};
 pub(crate) use member_reset::{__path_reset_member_access, reset_member_access};
 use models::principal_id;
 pub(crate) use models::{GrantListResponse, GrantRequest, GrantResponse};
+pub(crate) use schema_enums::{ActionName, EnvironmentName, PrincipalKindName, ResourceTypeName};
 
 /// The caller must be an owner of the active workspace. Returns the owner's user id.
 async fn owner(s: &AppState, h: &HeaderMap, workspace_id: &str) -> Result<String, ServiceError> {

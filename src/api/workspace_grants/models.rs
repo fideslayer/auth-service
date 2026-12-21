@@ -1,4 +1,5 @@
 use super::agent_models::AgentModeResponse;
+use super::schema_enums::{ActionName, EnvironmentName, PrincipalKindName, ResourceTypeName};
 use serde::{Deserialize, Serialize};
 use utoipa::ToSchema;
 
@@ -17,15 +18,19 @@ use crate::{
 #[derive(Debug, Deserialize, ToSchema)]
 pub(crate) struct GrantRequest {
     /// `person` (a member), `agent` (an agent in `custom` mode) or `key`.
+    #[schema(value_type = PrincipalKindName)]
     pub(crate) principal_kind: String,
     /// The user id of the member, the agent id, or the key id: the token subject.
     pub(crate) principal_id: String,
     /// `view`, `create`, `edit`, `delete` or `approve` (`approve` only on `runs`).
+    #[schema(value_type = ActionName)]
     pub(crate) action: String,
     /// `runs`, `flows`, `systems`, `reports` or `access`.
+    #[schema(value_type = ResourceTypeName)]
     pub(crate) resource_type: String,
     pub(crate) systems: Option<Vec<String>>,
     /// Some of `production`, `staging` and `preview`.
+    #[schema(value_type = Vec<EnvironmentName>)]
     pub(crate) environments: Vec<String>,
 }
 

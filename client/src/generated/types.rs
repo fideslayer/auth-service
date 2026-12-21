@@ -95,6 +95,218 @@ impl AsRef<str> for CustomAgentCapability {
 }
 pub type ListWorkspacesResponse = Vec<Workspace>;
 pub type ListMembershipsResponse = Vec<WorkspaceMembership>;
+///One grant row to write. `systems` absent or null covers every System.
+#[derive(Debug, Clone, Deserialize, Serialize)]
+pub struct GrantRequest {
+    pub action: ActionName,
+    ///Some of `production`, `staging` and `preview`.
+    pub environments: Vec<EnvironmentName>,
+    ///The user id of the member, the agent id, or the key id: the token subject.
+    pub principal_id: String,
+    pub principal_kind: PrincipalKindName,
+    pub resource_type: ResourceTypeName,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub systems: Option<Vec<String>>,
+}
+impl GrantRequest {
+    /// Construct this request with every required wire field.
+    pub fn new(
+        action: ActionName,
+        environments: Vec<EnvironmentName>,
+        principal_id: String,
+        principal_kind: PrincipalKindName,
+        resource_type: ResourceTypeName,
+    ) -> Self {
+        Self {
+            action,
+            environments,
+            principal_id,
+            principal_kind,
+            resource_type,
+            systems: None,
+        }
+    }
+    /// Start a dependency-free builder with every required wire field.
+    pub fn builder(
+        action: ActionName,
+        environments: Vec<EnvironmentName>,
+        principal_id: String,
+        principal_kind: PrincipalKindName,
+        resource_type: ResourceTypeName,
+    ) -> GrantRequestBuilder {
+        GrantRequestBuilder::new(
+            action,
+            environments,
+            principal_id,
+            principal_kind,
+            resource_type,
+        )
+    }
+}
+/// Dependency-free builder for [`#struct_name`].
+#[derive(Debug, Clone)]
+#[must_use]
+pub struct GrantRequestBuilder {
+    value: GrantRequest,
+}
+impl GrantRequestBuilder {
+    /// Start a builder with every required wire field.
+    pub fn new(
+        action: ActionName,
+        environments: Vec<EnvironmentName>,
+        principal_id: String,
+        principal_kind: PrincipalKindName,
+        resource_type: ResourceTypeName,
+    ) -> Self {
+        Self {
+            value: GrantRequest::new(
+                action,
+                environments,
+                principal_id,
+                principal_kind,
+                resource_type,
+            ),
+        }
+    }
+    #[doc = concat!("Set the optional `", "systems", "` request field.")]
+    #[must_use]
+    pub fn systems(mut self, systems: Vec<String>) -> Self {
+        self.value.systems = Some(systems);
+        self
+    }
+    /// Finish building the request model.
+    pub fn build(self) -> GrantRequest {
+        self.value
+    }
+}
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize, Default)]
+pub enum ResourceTypeName {
+    #[default]
+    #[serde(rename = "runs")]
+    Runs,
+    #[serde(rename = "flows")]
+    Flows,
+    #[serde(rename = "systems")]
+    Systems,
+    #[serde(rename = "reports")]
+    Reports,
+    #[serde(rename = "access")]
+    Access,
+}
+impl ResourceTypeName {
+    pub fn as_str(&self) -> &'static str {
+        match self {
+            Self::Runs => "runs",
+            Self::Flows => "flows",
+            Self::Systems => "systems",
+            Self::Reports => "reports",
+            Self::Access => "access",
+        }
+    }
+}
+impl ::std::fmt::Display for ResourceTypeName {
+    fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+        f.write_str(self.as_str())
+    }
+}
+impl AsRef<str> for ResourceTypeName {
+    fn as_ref(&self) -> &str {
+        self.as_str()
+    }
+}
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize, Default)]
+pub enum PrincipalKindName {
+    #[default]
+    #[serde(rename = "person")]
+    Person,
+    #[serde(rename = "agent")]
+    Agent,
+    #[serde(rename = "key")]
+    Key,
+}
+impl PrincipalKindName {
+    pub fn as_str(&self) -> &'static str {
+        match self {
+            Self::Person => "person",
+            Self::Agent => "agent",
+            Self::Key => "key",
+        }
+    }
+}
+impl ::std::fmt::Display for PrincipalKindName {
+    fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+        f.write_str(self.as_str())
+    }
+}
+impl AsRef<str> for PrincipalKindName {
+    fn as_ref(&self) -> &str {
+        self.as_str()
+    }
+}
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize, Default)]
+pub enum EnvironmentName {
+    #[default]
+    #[serde(rename = "production")]
+    Production,
+    #[serde(rename = "staging")]
+    Staging,
+    #[serde(rename = "preview")]
+    Preview,
+}
+impl EnvironmentName {
+    pub fn as_str(&self) -> &'static str {
+        match self {
+            Self::Production => "production",
+            Self::Staging => "staging",
+            Self::Preview => "preview",
+        }
+    }
+}
+impl ::std::fmt::Display for EnvironmentName {
+    fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+        f.write_str(self.as_str())
+    }
+}
+impl AsRef<str> for EnvironmentName {
+    fn as_ref(&self) -> &str {
+        self.as_str()
+    }
+}
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize, Default)]
+pub enum ActionName {
+    #[default]
+    #[serde(rename = "view")]
+    View,
+    #[serde(rename = "create")]
+    Create,
+    #[serde(rename = "edit")]
+    Edit,
+    #[serde(rename = "delete")]
+    Delete,
+    #[serde(rename = "approve")]
+    Approve,
+}
+impl ActionName {
+    pub fn as_str(&self) -> &'static str {
+        match self {
+            Self::View => "view",
+            Self::Create => "create",
+            Self::Edit => "edit",
+            Self::Delete => "delete",
+            Self::Approve => "approve",
+        }
+    }
+}
+impl ::std::fmt::Display for ActionName {
+    fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+        f.write_str(self.as_str())
+    }
+}
+impl AsRef<str> for ActionName {
+    fn as_ref(&self) -> &str {
+        self.as_str()
+    }
+}
 #[derive(Debug, Clone, Deserialize, Serialize)]
 pub struct GrantListResponse {
     pub agents: Vec<AgentModeResponse>,
@@ -616,93 +828,6 @@ pub struct GithubActionsClaims {
     pub run_id: String,
     pub sha: String,
     pub workflow_ref: String,
-}
-///One grant row to write. `systems` absent or null covers every System.
-#[derive(Debug, Clone, Deserialize, Serialize)]
-pub struct GrantRequest {
-    ///`view`, `create`, `edit`, `delete` or `approve` (`approve` only on `runs`).
-    pub action: String,
-    ///Some of `production`, `staging` and `preview`.
-    pub environments: Vec<String>,
-    ///The user id of the member, the agent id, or the key id: the token subject.
-    pub principal_id: String,
-    ///`person` (a member), `agent` (an agent in `custom` mode) or `key`.
-    pub principal_kind: String,
-    ///`runs`, `flows`, `systems`, `reports` or `access`.
-    pub resource_type: String,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub systems: Option<Vec<String>>,
-}
-impl GrantRequest {
-    /// Construct this request with every required wire field.
-    pub fn new(
-        action: String,
-        environments: Vec<String>,
-        principal_id: String,
-        principal_kind: String,
-        resource_type: String,
-    ) -> Self {
-        Self {
-            action,
-            environments,
-            principal_id,
-            principal_kind,
-            resource_type,
-            systems: None,
-        }
-    }
-    /// Start a dependency-free builder with every required wire field.
-    pub fn builder(
-        action: String,
-        environments: Vec<String>,
-        principal_id: String,
-        principal_kind: String,
-        resource_type: String,
-    ) -> GrantRequestBuilder {
-        GrantRequestBuilder::new(
-            action,
-            environments,
-            principal_id,
-            principal_kind,
-            resource_type,
-        )
-    }
-}
-/// Dependency-free builder for [`#struct_name`].
-#[derive(Debug, Clone)]
-#[must_use]
-pub struct GrantRequestBuilder {
-    value: GrantRequest,
-}
-impl GrantRequestBuilder {
-    /// Start a builder with every required wire field.
-    pub fn new(
-        action: String,
-        environments: Vec<String>,
-        principal_id: String,
-        principal_kind: String,
-        resource_type: String,
-    ) -> Self {
-        Self {
-            value: GrantRequest::new(
-                action,
-                environments,
-                principal_id,
-                principal_kind,
-                resource_type,
-            ),
-        }
-    }
-    #[doc = concat!("Set the optional `", "systems", "` request field.")]
-    #[must_use]
-    pub fn systems(mut self, systems: Vec<String>) -> Self {
-        self.value.systems = Some(systems);
-        self
-    }
-    /// Finish building the request model.
-    pub fn build(self) -> GrantRequest {
-        self.value
-    }
 }
 #[derive(Debug, Clone, Deserialize, Serialize)]
 pub struct HealthResponse {
