@@ -1,13 +1,19 @@
 mod account;
+#[cfg(test)]
+mod agent_key_access_api_tests;
+#[cfg(test)]
+mod agent_key_api_fixtures;
 mod authorize;
 mod github_actions;
 mod health;
+#[cfg(test)]
+mod mcp_agent_key_tests;
 #[cfg(test)]
 mod mcp_capability_tests;
 #[cfg(test)]
 mod mcp_narrow_capability_tests;
 pub(crate) mod openapi;
-mod registry_token;
+pub(crate) mod registry_token;
 mod routes;
 mod server;
 mod state;
@@ -19,6 +25,7 @@ mod verify_controller;
 mod verify_service;
 #[cfg(test)]
 mod workspace_access_api_tests;
+mod workspace_grants;
 #[cfg(test)]
 mod workspace_invitations;
 #[cfg(test)]
@@ -84,3 +91,7 @@ mod workspace_roles_tests;
 
 #[cfg(test)]
 mod account_local_delete_tests;
+#[cfg(test)]
+mod account_registry_fixtures;
+#[cfg(test)]
+mod account_registry_tests;

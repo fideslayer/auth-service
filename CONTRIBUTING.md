@@ -75,7 +75,7 @@ The test suite uses the inline JWKS override where needed, so tests do not requi
 
 ## CI validation
 
-The `checks` GitHub Actions workflow runs formatting, locked `cargo nextest` tests, Clippy, the client crate checks, `cargo deny check advisories`, and documentation, all with warnings denied. The `changesets` workflow requires a `.changeset/*.md` file when source files change relative to `develop`, and the `linecheck` workflow enforces the source-length limits. Run the same commands locally before you push. Install the test runner with `cargo install --locked cargo-nextest` if needed. Run `npm install` once to get the changesets CLI.
+The `checks` GitHub Actions workflow runs formatting, locked `cargo nextest` tests, Clippy, the client crate checks, `cargo deny check advisories`, and documentation, all with warnings denied. The `changesets` workflow requires a `.changeset/*.md` file when source files change relative to `develop`, and the `linecheck` workflow enforces the source-length limits. On a `develop` push, the `staging-image` workflow calls `checks` first and builds the staging image only when it passes. Run the same commands locally before you push. Install the test runner with `cargo install --locked cargo-nextest` if needed. Run `npm install` once to get the changesets CLI.
 
 ## Container validation
 

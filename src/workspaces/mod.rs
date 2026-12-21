@@ -1,4 +1,5 @@
 pub(crate) mod ensure_workspace_membership;
+mod grants;
 pub(crate) mod invitations;
 mod models;
 mod postgres;
@@ -7,11 +8,12 @@ mod repository;
 #[cfg(test)]
 mod in_memory;
 
+pub use grants::GrantRepository;
 #[cfg(test)]
 pub use in_memory::InMemoryWorkspaceRepository;
 pub use models::{
-    CreateWorkspaceInput, ProvisionedWorkspace, UpdateWorkspaceInput, Workspace,
-    WorkspaceInvitation, WorkspaceMembership, WorkspaceRole,
+    CreateWorkspaceInput, ProvisionedWorkspace, SoleOwnedWorkspace, UpdateWorkspaceInput,
+    Workspace, WorkspaceInvitation, WorkspaceMembership, WorkspaceRole,
 };
 pub use postgres::PostgresWorkspaceRepository;
 pub use repository::{DynWorkspaceRepository, WorkspaceRepository};
@@ -66,6 +68,34 @@ mod membership_tests {
             .await
             .expect("read")
             .is_none());
+    }
+
+    #[tokio::test]
+    async fn agent_and_key_rows_are_read_by_principal_kind_and_workspace() {
+        use crate::authorization::grants::{
+            Grant, GrantAction, GrantResource, SystemScope, ALL_ENVIRONMENTS,
+        };
+        let row = Grant {
+            action: GrantAction::View,
+            resource: GrantResource::Runs,
+            systems: SystemScope::All,
+            environments: ALL_ENVIRONMENTS.to_vec(),
+        };
+        let repository = InMemoryWorkspaceRepository::new();
+        repository.seed_agent_grants("workspace_1", "agent_1", vec![row.clone()]);
+        repository.seed_key_grants("workspace_1", "key_1", vec![row.clone()]);
+
+        let agent = repository.get_agent_grants("workspace_1", "agent_1").await;
+        assert_eq!(agent.expect("read"), vec![row.clone()]);
+        let key = repository.get_key_grants("workspace_1", "key_1").await;
+        assert_eq!(key.expect("read"), vec![row]);
+        // Kinds do not mix, and another workspace or principal has no rows.
+        for (workspace, principal) in [("workspace_1", "key_1"), ("other", "agent_1")] {
+            let rows = repository.get_agent_grants(workspace, principal).await;
+            assert!(rows.expect("read").is_empty());
+        }
+        let rows = repository.get_key_grants("workspace_1", "agent_1").await;
+        assert!(rows.expect("read").is_empty());
     }
 
     #[tokio::test]

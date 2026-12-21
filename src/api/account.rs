@@ -36,7 +36,20 @@ pub(crate) async fn delete_account(
 ) -> std::result::Result<StatusCode, ServiceError> {
     require_service_key(&headers, &state.settings)?;
     let principal = verify_bearer(&headers, &state.client, &state.settings, &state.cache).await?;
-    // Local rows go first, in every mode: a retry after an IdP failure still deletes the IdP user.
+    // The registry data goes first: the registry asks this service whether the user may delete the
+    // workspace, so it needs the rows that the local deletion removes. A registry failure is logged
+    // for the operator and never blocks the account deletion.
+    let owned_workspaces = state
+        .workspace_repository
+        .sole_owned_workspaces(&principal.user_id)
+        .await?;
+    crate::registry_cleanup::delete_registry_data(
+        &state.client,
+        &principal.user_id,
+        &owned_workspaces,
+    )
+    .await;
+    // Local rows go next, in every mode: a retry after an IdP failure still deletes the IdP user.
     let deleted_workspaces = state
         .workspace_repository
         .delete_user(&principal.user_id)
@@ -46,7 +59,6 @@ pub(crate) async fn delete_account(
         .delete_profile(&principal.user_id)
         .await?;
     if !deleted_workspaces.is_empty() {
-        // The registry has no workspace deletion API yet: its data for these ids stays.
         tracing::warn!(
             ?deleted_workspaces,
             "workspaces deleted with their sole owner"

@@ -1,12 +1,12 @@
 mod create;
 mod defaults;
 mod invitations;
-mod member_access;
+pub(in crate::workspaces) mod member_access;
 mod memberships;
 mod queries;
 use super::{
-    CreateWorkspaceInput, ProvisionedWorkspace, UpdateWorkspaceInput, Workspace,
-    WorkspaceInvitation, WorkspaceMembership, WorkspaceRepository, WorkspaceRole,
+    CreateWorkspaceInput, ProvisionedWorkspace, SoleOwnedWorkspace, UpdateWorkspaceInput,
+    Workspace, WorkspaceInvitation, WorkspaceMembership, WorkspaceRepository, WorkspaceRole,
 };
 use crate::{
     authorization::grant_rules::{AgentAccess, MemberAccess},
@@ -89,6 +89,12 @@ impl WorkspaceRepository for PostgresWorkspaceRepository {
         u: &str,
     ) -> Result<Option<WorkspaceMembership>, ServiceError> {
         memberships::delete_membership(&self.pool, w, u).await
+    }
+    async fn sole_owned_workspaces(
+        &self,
+        u: &str,
+    ) -> Result<Vec<SoleOwnedWorkspace>, ServiceError> {
+        memberships::sole_owned_workspaces(&self.pool, u).await
     }
     async fn delete_user(&self, u: &str) -> Result<Vec<String>, ServiceError> {
         memberships::delete_user(&self.pool, u).await

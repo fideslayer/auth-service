@@ -1,6 +1,6 @@
 use crate::workspaces::{
-    InMemoryWorkspaceRepository, Workspace, WorkspaceInvitation, WorkspaceMembership,
-    WorkspaceRepository, WorkspaceRole,
+    InMemoryWorkspaceRepository, SoleOwnedWorkspace, Workspace, WorkspaceInvitation,
+    WorkspaceMembership, WorkspaceRepository, WorkspaceRole,
 };
 
 const USER: &str = "auth0|integration";
@@ -91,4 +91,36 @@ async fn deletes_the_default_workspace_link_and_sent_invitations() {
         .await
         .unwrap();
     assert_eq!(kept, vec!["shared".to_string()]);
+}
+
+#[tokio::test]
+async fn lists_sole_owned_workspaces_with_their_registry_url_and_changes_nothing() {
+    let repo = InMemoryWorkspaceRepository::new();
+    let mut own_registry = workspace("custom");
+    own_registry.registry_url = Some("https://registry.customer.example".into());
+    for ws in [workspace("solo"), own_registry, workspace("shared")] {
+        repo.seed_workspace(ws);
+    }
+    repo.seed_membership(membership("solo", USER, WorkspaceRole::Owner));
+    repo.seed_membership(membership("custom", USER, WorkspaceRole::Owner));
+    repo.seed_membership(membership("shared", USER, WorkspaceRole::Owner));
+    repo.seed_membership(membership("shared", "auth0|co_owner", WorkspaceRole::Owner));
+
+    let owned = repo.sole_owned_workspaces(USER).await.unwrap();
+
+    assert_eq!(
+        owned,
+        vec![
+            SoleOwnedWorkspace {
+                id: "custom".into(),
+                registry_url: Some("https://registry.customer.example".into()),
+            },
+            SoleOwnedWorkspace {
+                id: "solo".into(),
+                registry_url: None,
+            },
+        ]
+    );
+    assert!(repo.get_workspace("solo").await.unwrap().is_some());
+    assert!(repo.get_membership("solo", USER).await.unwrap().is_some());
 }
