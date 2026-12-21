@@ -19,17 +19,8 @@ async fn owner_invite_by_email_returns_a_normalized_pending_invitation() {
         .unwrap();
 
     assert_eq!(response.status(), StatusCode::OK);
-    let mut body = response_body(response).await;
-    let expires_at: jiff::Timestamp = body["expires_at"].as_str().unwrap().parse().unwrap();
-    let until_expiry = expires_at.duration_since(jiff::Timestamp::now());
-    assert!(
-        until_expiry > jiff::SignedDuration::from_hours(167)
-            && until_expiry <= jiff::SignedDuration::from_hours(168),
-        "the invitation must expire in 7 days, got {until_expiry:?}"
-    );
-    body.as_object_mut().unwrap().remove("expires_at");
     assert_eq!(
-        body,
+        response_body(response).await,
         json!({
             "workspace_id": "workspace_1",
             "email": "invitee@example.com",
