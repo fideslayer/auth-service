@@ -94,11 +94,12 @@ pub(crate) async fn delete_grant(
     Path((workspace_id, grant_id)): Path<(String, String)>,
     h: HeaderMap,
 ) -> Result<StatusCode, ServiceError> {
-    owner(&s, &h, &workspace_id).await?;
+    let actor = owner(&s, &h, &workspace_id).await?;
     if s.workspace_repository
         .delete_grant(&workspace_id, &grant_id)
         .await?
     {
+        tracing::info!(workspace_id = %workspace_id, grant_id = %grant_id, removed_by = %actor, "workspace grant row removed");
         Ok(StatusCode::NO_CONTENT)
     } else {
         Err(ServiceError::NotFound)
@@ -130,11 +131,12 @@ pub(crate) async fn delete_agent(
     Path((workspace_id, agent_id)): Path<(String, String)>,
     h: HeaderMap,
 ) -> Result<StatusCode, ServiceError> {
-    owner(&s, &h, &workspace_id).await?;
+    let actor = owner(&s, &h, &workspace_id).await?;
     if s.workspace_repository
         .delete_agent_mode(&workspace_id, &agent_id)
         .await?
     {
+        tracing::info!(workspace_id = %workspace_id, agent_id = %agent_id, removed_by = %actor, "agent mode and rows removed");
         Ok(StatusCode::NO_CONTENT)
     } else {
         Err(ServiceError::NotFound)
