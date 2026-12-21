@@ -4,11 +4,19 @@
 mod agent_models;
 #[cfg(test)]
 mod agent_tests;
+mod member_reset;
 mod models;
+pub(crate) mod schema_enums;
 #[cfg(test)]
 mod tests;
 #[cfg(test)]
+mod tests_access_reset;
+#[cfg(test)]
+mod tests_owner_routes;
+#[cfg(test)]
 mod tests_support;
+#[cfg(test)]
+mod tests_validation;
 
 use axum::{
     extract::{Path, State},
@@ -24,6 +32,7 @@ use crate::{
 };
 use agent_models::mode;
 pub(crate) use agent_models::{AgentModeRequest, AgentModeResponse};
+pub(crate) use member_reset::{__path_reset_member_access, reset_member_access};
 use models::principal_id;
 pub(crate) use models::{GrantListResponse, GrantRequest, GrantResponse};
 
@@ -90,11 +99,12 @@ pub(crate) async fn delete_grant(
     Path((workspace_id, grant_id)): Path<(String, String)>,
     h: HeaderMap,
 ) -> Result<StatusCode, ServiceError> {
-    owner(&s, &h, &workspace_id).await?;
+    let actor = owner(&s, &h, &workspace_id).await?;
     if s.workspace_repository
         .delete_grant(&workspace_id, &grant_id)
         .await?
     {
+        tracing::info!(workspace_id = %workspace_id, grant_id = %grant_id, removed_by = %actor, "workspace grant row removed");
         Ok(StatusCode::NO_CONTENT)
     } else {
         Err(ServiceError::NotFound)
@@ -126,11 +136,12 @@ pub(crate) async fn delete_agent(
     Path((workspace_id, agent_id)): Path<(String, String)>,
     h: HeaderMap,
 ) -> Result<StatusCode, ServiceError> {
-    owner(&s, &h, &workspace_id).await?;
+    let actor = owner(&s, &h, &workspace_id).await?;
     if s.workspace_repository
         .delete_agent_mode(&workspace_id, &agent_id)
         .await?
     {
+        tracing::info!(workspace_id = %workspace_id, agent_id = %agent_id, removed_by = %actor, "agent mode and rows removed");
         Ok(StatusCode::NO_CONTENT)
     } else {
         Err(ServiceError::NotFound)
