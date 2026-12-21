@@ -1,5 +1,5 @@
 use crate::{
-    auth::AuthenticatedPrincipal,
+    auth::{AuthenticatedPrincipal, CredentialType},
     error::ServiceError,
     workspaces::{invitations::normalize_email, CreateWorkspaceInput, DynWorkspaceRepository},
 };
@@ -50,7 +50,7 @@ pub(crate) async fn ensure_workspace_membership(
     if !delegated.is_empty() {
         // An agent or a key has no membership: its workspaces are the ones its rows name.
         principal.workspace_ids = delegated;
-    } else if ids.is_empty() {
+    } else if ids.is_empty() && principal.credential_type != Some(CredentialType::ApiToken) {
         let p = repository
             .provision_default_workspace(CreateWorkspaceInput {
                 name: "My workspace".into(),
