@@ -1,7 +1,7 @@
 use crate::{
     api::{
         state::AppState,
-        workspaces::{
+        workspaces::core::{
             helpers::{name, principal, registry_url, require_relation, user_principal},
             models::{CreateWorkspaceRequest, SetRegistryUrlRequest, UpdateWorkspaceRequest},
         },

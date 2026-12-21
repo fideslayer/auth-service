@@ -1,7 +1,7 @@
 use crate::{
     api::{
         state::AppState,
-        workspaces::{helpers::principal, DefaultWorkspaceResponse},
+        workspaces::{core::helpers::principal, DefaultWorkspaceResponse},
     },
     error::ServiceError,
     workspaces::{ensure_workspace_membership::claim_verified_invitations, CreateWorkspaceInput},

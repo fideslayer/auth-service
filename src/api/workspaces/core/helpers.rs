@@ -5,7 +5,7 @@ use crate::{
     workspaces::{Workspace, WorkspaceMembership, WorkspaceRole},
 };
 use axum::http::HeaderMap;
-pub(super) fn name(value: &str) -> Result<String, ServiceError> {
+pub(crate) fn name(value: &str) -> Result<String, ServiceError> {
     let value = value.trim();
     if value.is_empty() {
         Err(ServiceError::BadRequest(
@@ -18,7 +18,7 @@ pub(super) fn name(value: &str) -> Result<String, ServiceError> {
 /// Trims the value and returns `None` for an empty one. Otherwise accepts only a canonical
 /// `https` URL: no userinfo, query or fragment, and no path tricks such as dot segments or
 /// backslashes, which show up as a changed value after URL parsing.
-pub(super) fn registry_url(value: Option<String>) -> Result<Option<String>, ServiceError> {
+pub(crate) fn registry_url(value: Option<String>) -> Result<Option<String>, ServiceError> {
     let Some(value) = value.map(|v| v.trim().trim_end_matches('/').to_owned()) else {
         return Ok(None);
     };
@@ -43,21 +43,21 @@ pub(super) fn registry_url(value: Option<String>) -> Result<Option<String>, Serv
 }
 
 /// Browser calls send only the user's bearer token. Server callers also send the service key.
-pub(super) async fn user_principal(
+pub(crate) async fn user_principal(
     state: &AppState,
     headers: &HeaderMap,
 ) -> Result<AuthenticatedPrincipal, ServiceError> {
     state.authenticate(headers).await
 }
 
-pub(super) async fn principal(
+pub(crate) async fn principal(
     state: &AppState,
     headers: &HeaderMap,
 ) -> Result<AuthenticatedPrincipal, ServiceError> {
     auth::require_service_key(headers, &state.settings)?;
     state.authenticate(headers).await
 }
-pub(super) async fn require_relation(
+pub(crate) async fn require_relation(
     state: &AppState,
     user_id: &str,
     workspace_id: &str,
@@ -82,7 +82,7 @@ pub(super) async fn require_relation(
     }
     Ok(w)
 }
-pub(super) async fn memberships(
+pub(crate) async fn memberships(
     state: &AppState,
     workspace_id: &str,
 ) -> Result<Vec<WorkspaceMembership>, ServiceError> {
@@ -92,7 +92,7 @@ pub(super) async fn memberships(
         .await
 }
 
-pub(super) async fn prevent_last_owner_change(
+pub(crate) async fn prevent_last_owner_change(
     s: &AppState,
     w: &str,
     u: &str,

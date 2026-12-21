@@ -256,6 +256,47 @@
         ]
       }
     },
+    "/v1/service/workspaces/existence": {
+      "post": {
+        "tags": [
+          "workspaces"
+        ],
+        "operationId": "workspace_existence",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WorkspaceExistenceRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkspaceExistenceResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "No ids, or more than 500"
+          },
+          "401": {
+            "description": "Missing or invalid credentials"
+          }
+        },
+        "security": [
+          {
+            "service_key": []
+          }
+        ]
+      }
+    },
     "/v1/verify": {
       "post": {
         "tags": [
@@ -1925,6 +1966,56 @@
           "allow": {
             "type": "boolean",
             "description": "Whether the subject's membership grants the requested action."
+          }
+        }
+      },
+      "WorkspaceExistence": {
+        "type": "object",
+        "description": "Whether one Workspace id still has a row in this service.",
+        "required": [
+          "workspace_id",
+          "exists"
+        ],
+        "properties": {
+          "exists": {
+            "type": "boolean",
+            "description": "True when the Workspace row exists, archived or not."
+          },
+          "workspace_id": {
+            "type": "string",
+            "description": "The Workspace id that was asked about."
+          }
+        }
+      },
+      "WorkspaceExistenceRequest": {
+        "type": "object",
+        "description": "Asks which of the given Workspace ids still exist.",
+        "required": [
+          "workspace_ids"
+        ],
+        "properties": {
+          "workspace_ids": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Workspace ids to look up: 1 to 500 ids."
+          }
+        }
+      },
+      "WorkspaceExistenceResponse": {
+        "type": "object",
+        "description": "One entry per distinct requested id, in request order.",
+        "required": [
+          "workspaces"
+        ],
+        "properties": {
+          "workspaces": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WorkspaceExistence"
+            },
+            "description": "The answers."
           }
         }
       },

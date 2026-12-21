@@ -91,6 +91,10 @@ pub(crate) fn router(
             post(workspaces::check_workspace_action),
         )
         .route(
+            "/v1/service/workspaces/existence",
+            post(workspaces::workspace_existence),
+        )
+        .route(
             "/v1/workspace-roles",
             post(workspace_roles::list_workspace_roles),
         )

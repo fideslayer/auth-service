@@ -1,7 +1,7 @@
 use axum::{extract::State, http::HeaderMap, Json};
 
 use crate::{
-    api::{state::AppState, workspaces::helpers::user_principal},
+    api::{state::AppState, workspaces::core::helpers::user_principal},
     error::ServiceError,
     workspaces::Workspace,
 };
