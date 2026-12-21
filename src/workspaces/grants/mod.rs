@@ -46,6 +46,13 @@ pub trait GrantRepository: Send + Sync {
     ) -> Result<StoredGrant, ServiceError>;
     /// Removes one grant row. False when the workspace has no such row.
     async fn delete_grant(&self, workspace_id: &str, grant_id: &str) -> Result<bool, ServiceError>;
+    /// Sets the member's `permissions_mode` to `default_full` and drops every person row
+    /// of that member. False when the member is not in the workspace.
+    async fn reset_member_access(
+        &self,
+        workspace_id: &str,
+        user_id: &str,
+    ) -> Result<bool, ServiceError>;
     async fn list_agent_modes(&self, workspace_id: &str) -> Result<Vec<AgentMode>, ServiceError>;
     /// Sets an agent's mode and person. The person must be a member (not found
     /// else), and the agent id must not be a member (conflict else). The mode

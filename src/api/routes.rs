@@ -59,6 +59,10 @@ pub(crate) fn router(
             delete(workspace_grants::delete_grant),
         )
         .route(
+            "/v1/workspaces/{workspace_id}/members/{user_id}/reset-access",
+            post(workspace_grants::reset_member_access),
+        )
+        .route(
             "/v1/workspaces/{workspace_id}/agents/{agent_id}",
             put(workspace_grants::put_agent).delete(workspace_grants::delete_agent),
         )

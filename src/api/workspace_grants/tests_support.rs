@@ -17,13 +17,22 @@ use crate::{
 };
 
 pub(super) fn app() -> axum::Router {
+    seeded_app(None)
+}
+
+/// The same workspace, archived: the owner routes answer not found.
+pub(super) fn archived_app() -> axum::Router {
+    seeded_app(Some(jiff::Timestamp::now()))
+}
+
+fn seeded_app(archived_at: Option<jiff::Timestamp>) -> axum::Router {
     let repository = Arc::new(InMemoryWorkspaceRepository::new());
     let now = jiff::Timestamp::now();
     repository.seed_workspace(Workspace {
         id: "one".into(),
         name: "one".into(),
         created_by: "auth0|owner".into(),
-        archived_at: None,
+        archived_at,
         created_at: now,
         updated_at: now,
         registry_url: None,
