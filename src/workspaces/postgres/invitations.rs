@@ -1,5 +1,6 @@
 use sqlx::PgPool;
 
+use super::queries::offset_from;
 use crate::{error::ServiceError, workspaces::WorkspaceInvitation};
 
 // `xmax = 0` is true only for a freshly inserted row, not one the conflict branch updated.
@@ -14,7 +15,7 @@ pub(super) async fn upsert_invitation(
     .bind(&invitation.email)
     .bind(invitation.role.as_str())
     .bind(&invitation.invited_by)
-    .bind(jiff_sqlx::Timestamp::from(invitation.expires_at))
+    .bind(offset_from(invitation.expires_at))
     .fetch_one(pool)
     .await?;
     Ok(inserted)

@@ -1,5 +1,6 @@
 use async_trait::async_trait;
 use jiff::Timestamp;
+use sqlx::types::time::OffsetDateTime;
 use sqlx::PgPool;
 
 use crate::{
@@ -20,7 +21,7 @@ impl PostgresUserCapabilityRepository {
 #[async_trait]
 impl UserCapabilityRepository for PostgresUserCapabilityRepository {
     async fn get_profile(&self, user_id: &str) -> Result<UserCapabilityProfile, ServiceError> {
-        let rows = sqlx::query_as::<_, (String, jiff_sqlx::Timestamp)>(
+        let rows = sqlx::query_as::<_, (String, OffsetDateTime)>(
             "SELECT capability, profile.updated_at
              FROM user_custom_agent_capabilities capability
              JOIN user_custom_agent_capability_profiles profile ON profile.user_id = capability.user_id
@@ -30,7 +31,12 @@ impl UserCapabilityRepository for PostgresUserCapabilityRepository {
         .bind(user_id)
         .fetch_all(&self.pool)
         .await?;
-        let updated_at = rows.first().map(|(_, updated_at)| updated_at.to_jiff());
+        // TIMESTAMPTZ <-> jiff::Timestamp round-trips through unix nanoseconds;
+        // a stored value can never be outside jiff's range.
+        let updated_at = rows.first().map(|(_, updated_at)| {
+            Timestamp::from_nanosecond(updated_at.unix_timestamp_nanos())
+                .expect("timestamp in range")
+        });
         let requested_capabilities = rows
             .into_iter()
             .map(|(capability, _)| match capability.as_str() {
@@ -60,7 +66,10 @@ impl UserCapabilityRepository for PostgresUserCapabilityRepository {
              ON CONFLICT (user_id) DO UPDATE SET updated_at = EXCLUDED.updated_at",
         )
         .bind(user_id)
-        .bind(jiff_sqlx::Timestamp::from(updated_at))
+        .bind(
+            OffsetDateTime::from_unix_timestamp_nanos(updated_at.as_nanosecond())
+                .expect("timestamp in range"),
+        )
         .execute(&mut *transaction)
         .await?;
         sqlx::query("DELETE FROM user_custom_agent_capabilities WHERE user_id = $1")
