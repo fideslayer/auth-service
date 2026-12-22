@@ -75,7 +75,7 @@ async fn auth0_mode_still_needs_management_credentials() {
 }
 
 #[tokio::test]
-async fn none_mode_logs_no_user_identifier() {
+async fn none_mode_logs_the_subject_that_the_admin_must_remove() {
     let (logs, _guard) = crate::log_buffer::LogBuffer::capture();
     app(IdpUserDeletion::None, false)
         .oneshot(delete_account(&token(valid_claims())))
@@ -85,5 +85,5 @@ async fn none_mode_logs_no_user_identifier() {
     let text = logs.text();
     assert!(text.contains("IdP user kept"), "{text}");
     // The subject `token` adds by default.
-    assert!(!text.contains("auth0|integration"), "{text}");
+    assert!(text.contains("auth0|integration"), "{text}");
 }
