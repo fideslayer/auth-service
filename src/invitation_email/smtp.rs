@@ -31,14 +31,16 @@ pub(super) async fn send_or_skip(
     }
 }
 
-/// The error for the log. A server reply can quote the recipient, so only its code is kept.
+/// The error for the log. A server reply can quote the recipient, so a refused reply keeps
+/// only its code, and a reply that does not parse keeps only its kind.
 fn log_text(error: &(dyn std::error::Error + 'static)) -> String {
-    let status = error
-        .downcast_ref::<lettre::transport::smtp::Error>()
-        .and_then(lettre::transport::smtp::Error::status);
-    match status {
+    let Some(smtp) = error.downcast_ref::<lettre::transport::smtp::Error>() else {
+        return error.to_string();
+    };
+    match smtp.status() {
         Some(code) => format!("SMTP status {code}"),
-        None => error.to_string(),
+        None if smtp.is_response() => "SMTP response error: unreadable relay reply".to_string(),
+        None => smtp.to_string(),
     }
 }
 
