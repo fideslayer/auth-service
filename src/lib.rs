@@ -10,8 +10,11 @@ mod error;
 mod error_tests;
 mod invitation_email;
 mod registry_cleanup;
+mod request_span;
 
 mod telemetry;
+#[cfg(test)]
+mod telemetry_request_tests;
 #[cfg(test)]
 mod telemetry_tests;
 mod user_capabilities;
@@ -59,8 +62,8 @@ pub async fn run() -> Result<(), Box<dyn std::error::Error>> {
     )
     .layer(
         TraceLayer::new_for_http()
-            .make_span_with(telemetry::request_span)
-            .on_response(telemetry::record_response),
+            .make_span_with(request_span::request_span)
+            .on_response(request_span::record_response),
     );
     api::serve(app, bind_addr).await
 }
