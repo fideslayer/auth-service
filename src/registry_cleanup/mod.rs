@@ -18,7 +18,10 @@ use std::time::Duration;
 use reqwest::Client;
 use tracing::{error, info};
 
-use crate::{api::registry_token::signing::RegistryTokenSettings, workspaces::SoleOwnedWorkspace};
+use crate::{
+    api::registry_token::signing::RegistryTokenSettings, outbound::upstream,
+    workspaces::SoleOwnedWorkspace,
+};
 use hosted_delete::delete_hosted;
 
 const RETRY_DELAY: Duration = Duration::from_millis(500);
@@ -80,7 +83,12 @@ async fn delete_with_settings(
         if let Err(reason) =
             delete_hosted(client, settings, user_id, &workspace.id, retry_delay).await
         {
-            error!(workspace_id = %workspace.id, %reason, "registry_delete_failed");
+            error!(
+                workspace_id = %workspace.id,
+                upstream = upstream::REGISTRY_DELETE,
+                %reason,
+                "registry_delete_failed"
+            );
         }
     }
 }

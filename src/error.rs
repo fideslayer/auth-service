@@ -7,6 +7,8 @@ use serde::Serialize;
 use thiserror::Error;
 use tracing::error;
 
+use crate::{outbound::OutboundError, request_span::current_span_context};
+
 #[derive(Debug, Error)]
 pub enum ServiceError {
     #[error("configuration error: {0}")]
@@ -25,23 +27,19 @@ pub enum ServiceError {
     #[error(transparent)]
     Json(#[from] serde_json::Error),
     #[error(transparent)]
-    Http(reqwest::Error),
+    Http(#[from] OutboundError),
     #[error(transparent)]
     Database(#[from] sqlx::Error),
     #[error(transparent)]
     Migration(#[from] sqlx::migrate::MigrateError),
 }
 
-/// Drops the request URL: it can hold a user id, and this error is logged.
-impl From<reqwest::Error> for ServiceError {
-    fn from(error: reqwest::Error) -> Self {
-        Self::Http(error.without_url())
-    }
-}
-
 #[derive(Debug, Serialize)]
 struct ErrorResponse {
     error: String,
+    /// Trace of this request, so a caller can quote it.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    trace_id: Option<String>,
 }
 
 impl IntoResponse for ServiceError {
@@ -52,7 +50,11 @@ impl IntoResponse for ServiceError {
         let bad_request = matches!(&self, Self::BadRequest(_));
         let conflict = matches!(&self, Self::Conflict(_));
         if !unauthorized && !forbidden && !not_found && !bad_request && !conflict {
-            error!(error = %self, "auth service request failed");
+            let upstream = match &self {
+                Self::Http(error) => Some(error.upstream()),
+                _ => None,
+            };
+            error!(error = %self, upstream, "auth service request failed");
         }
         let (status, message) = match self {
             Self::Unauthorized => (StatusCode::UNAUTHORIZED, "unauthorized".to_string()),
@@ -65,6 +67,10 @@ impl IntoResponse for ServiceError {
                 "internal server error".to_string(),
             ),
         };
-        (status, Json(ErrorResponse { error: message })).into_response()
+        let body = ErrorResponse {
+            error: message,
+            trace_id: current_span_context().map(|context| context.trace_id().to_string()),
+        };
+        (status, Json(body)).into_response()
     }
 }

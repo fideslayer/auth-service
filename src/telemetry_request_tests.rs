@@ -4,7 +4,7 @@ use axum::{body::Body, http::Request};
 use opentelemetry::{global, trace::noop::NoopTextMapPropagator, trace::SpanId, Value};
 use opentelemetry_sdk::propagation::TraceContextPropagator;
 
-use super::telemetry_tests::{attribute, exported_request_span};
+use super::telemetry_tests::{attribute, exported_exchange, exported_request_span};
 
 #[tokio::test]
 async fn request_span_records_the_route_template_and_no_uri() {
@@ -18,6 +18,23 @@ async fn request_span_records_the_route_template_and_no_uri() {
         assert!(!recorded.contains("user-123"), "{recorded}");
         assert!(!recorded.contains("secret"), "{recorded}");
     }
+}
+
+#[tokio::test]
+async fn an_error_response_names_its_trace_in_the_body_and_header() {
+    let (response, span) =
+        exported_exchange(Request::get("/gone").body(Body::empty()).unwrap()).await;
+    let trace_id = span.span_context.trace_id().to_string();
+    let header = response.headers()["traceresponse"].to_str().unwrap();
+    assert!(header.starts_with(&format!("00-{trace_id}-")), "{header}");
+    let body = axum::body::to_bytes(response.into_body(), usize::MAX)
+        .await
+        .unwrap();
+    let body: serde_json::Value = serde_json::from_slice(&body).unwrap();
+    assert_eq!(
+        body,
+        serde_json::json!({"error": "not found", "trace_id": trace_id})
+    );
 }
 
 /// Restores the default no-op propagator, even when an assertion panics.

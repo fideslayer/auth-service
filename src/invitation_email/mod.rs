@@ -8,7 +8,10 @@ use serde::Serialize;
 use serde_json::json;
 use utoipa::ToSchema;
 
-use crate::config::InviteEmailSettings;
+use crate::{
+    config::InviteEmailSettings,
+    outbound::{upstream, OutboundError},
+};
 use tracing_opentelemetry::OpenTelemetrySpanExt;
 
 const SEND_TIMEOUT: Duration = Duration::from_secs(5);
@@ -63,12 +66,21 @@ pub(crate) async fn send(
     match response {
         Ok(response) if response.status().is_success() => EmailDelivery::Sent,
         Ok(response) => {
-            tracing::error!(status = %response.status(), "invitation email rejected by Resend");
+            tracing::error!(
+                status = %response.status(),
+                upstream = upstream::RESEND_EMAILS,
+                "invitation email rejected by Resend"
+            );
             fail_span();
             EmailDelivery::Failed
         }
         Err(error) => {
-            tracing::error!(error = %error.without_url(), "invitation email request failed");
+            let error = OutboundError::new(upstream::RESEND_EMAILS, error);
+            tracing::error!(
+                %error,
+                upstream = error.upstream(),
+                "invitation email request failed"
+            );
             fail_span();
             EmailDelivery::Failed
         }

@@ -86,16 +86,3 @@ async fn migration_errors_are_redacted_from_public_responses() {
     assert_eq!(status, axum::http::StatusCode::INTERNAL_SERVER_ERROR);
     assert_eq!(body, serde_json::json!({"error": "internal server error"}));
 }
-
-#[tokio::test]
-async fn http_errors_drop_the_request_url() {
-    let error = reqwest::Client::new()
-        .get("http://127.0.0.1:1/users/user-123?code=secret")
-        .send()
-        .await
-        .unwrap_err();
-    let error = ServiceError::from(error);
-    let logged = format!("{error} {error:?}");
-    assert!(!logged.contains("user-123"), "{logged}");
-    assert!(!logged.contains("secret"), "{logged}");
-}
