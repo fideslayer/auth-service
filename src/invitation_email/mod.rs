@@ -137,6 +137,8 @@ pub(crate) fn render(
 mod smtp;
 
 #[cfg(test)]
+mod smtp_log_tests;
+#[cfg(test)]
 mod smtp_private_ca_tests;
 #[cfg(test)]
 mod smtp_tests;

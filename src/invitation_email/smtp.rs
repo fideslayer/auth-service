@@ -24,10 +24,21 @@ pub(super) async fn send_or_skip(
     match deliver(smtp, settings, invite).await {
         Ok(()) => EmailDelivery::Sent,
         Err(error) => {
-            tracing::error!(error = %error, "invitation email over SMTP failed");
+            tracing::error!(error = %log_text(error.as_ref()), "invitation email over SMTP failed");
             tracing::Span::current().record("otel.status_code", "ERROR");
             EmailDelivery::Failed
         }
+    }
+}
+
+/// The error for the log. A server reply can quote the recipient, so only its code is kept.
+fn log_text(error: &(dyn std::error::Error + 'static)) -> String {
+    let status = error
+        .downcast_ref::<lettre::transport::smtp::Error>()
+        .and_then(lettre::transport::smtp::Error::status);
+    match status {
+        Some(code) => format!("SMTP status {code}"),
+        None => error.to_string(),
     }
 }
 

@@ -73,3 +73,17 @@ async fn auth0_mode_still_needs_management_credentials() {
 
     assert_eq!(response.status(), StatusCode::INTERNAL_SERVER_ERROR);
 }
+
+#[tokio::test]
+async fn none_mode_logs_no_user_identifier() {
+    let (logs, _guard) = crate::log_buffer::LogBuffer::capture();
+    app(IdpUserDeletion::None, false)
+        .oneshot(delete_account(&token(valid_claims())))
+        .await
+        .unwrap();
+
+    let text = logs.text();
+    assert!(text.contains("IdP user kept"), "{text}");
+    // The subject `token` adds by default.
+    assert!(!text.contains("auth0|integration"), "{text}");
+}

@@ -4,7 +4,7 @@ use axum::http::{header, HeaderMap};
 use jsonwebtoken::{decode, decode_header, Validation};
 use serde::Deserialize;
 
-use super::claim_parsing::{lenient_claim_string, lenient_workspace_roles};
+use super::claim_parsing::{jwt_error_text, lenient_claim_string, lenient_workspace_roles};
 use super::{
     client_identity::{credential_type, is_service_account, safe_client_id},
     jwks::{auth0_source, decoding_key_for_kid},
@@ -86,7 +86,7 @@ pub async fn verify_bearer(
     validation.set_audience(&settings.audiences);
     validation.set_issuer(&settings.accepted_issuers());
     let data = decode::<JwtClaims>(token, &key, &validation).map_err(|error| {
-        tracing::warn!(error = %error, "jwt verification failed");
+        tracing::warn!(error = %jwt_error_text(&error), "jwt verification failed");
         ServiceError::Unauthorized
     })?;
     let claims = &data.claims;

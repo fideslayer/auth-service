@@ -58,7 +58,6 @@ pub(crate) async fn delete_account(
     }
     if state.settings.idp_user_deletion == IdpUserDeletion::None {
         tracing::warn!(
-            subject = %principal.auth0_sub,
             "IdP user kept: IDP_USER_DELETION=none, the identity-provider admin removes it"
         );
         return Ok(StatusCode::NO_CONTENT);

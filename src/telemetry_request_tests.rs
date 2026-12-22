@@ -63,6 +63,10 @@ async fn caller_traceparent_is_kept_only_as_a_checked_trace_id() {
             attribute(&span, "caller.trace_id"),
             Some(Value::from(trace_id))
         );
+        let links: Vec<_> = span.links.iter().map(|link| &link.span_context).collect();
+        assert_eq!(links.len(), 1);
+        assert_eq!(links[0].trace_id().to_string(), trace_id);
+        assert_eq!(links[0].span_id().to_string(), span_id);
     }
 
     let zero = "0".repeat(32);
@@ -72,6 +76,7 @@ async fn caller_traceparent_is_kept_only_as_a_checked_trace_id() {
     ] {
         let span = exported_request_span(traced(&header)).await;
         assert_eq!(attribute(&span, "caller.trace_id"), None);
+        assert!(span.links.is_empty());
     }
 }
 

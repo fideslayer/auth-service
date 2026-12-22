@@ -10,7 +10,7 @@ use axum::{
 };
 use opentelemetry::{
     global,
-    trace::{SpanContext, TraceContextExt as _},
+    trace::{SpanContext, TraceContextExt as _, TraceState},
     Context,
 };
 use opentelemetry_http::HeaderExtractor;
@@ -54,7 +54,8 @@ async fn add_traceresponse(mut response: axum::response::Response) -> axum::resp
 /// The span records the route template, never the request URI: paths hold ids
 /// and query strings can hold secrets. The caller's W3C context is untrusted, so
 /// it is not the parent (it could write into another trace or switch off
-/// sampling). Only its validated trace id is kept, as `caller.trace_id`.
+/// sampling). Its validated ids are kept as a span link and as `caller.trace_id`,
+/// without its free-form `tracestate`.
 fn request_span<B>(request: &Request<B>) -> Span {
     let span = info_span!(
         "request",
@@ -74,6 +75,13 @@ fn request_span<B>(request: &Request<B>) -> Span {
             "caller.trace_id",
             tracing::field::display(caller.trace_id()),
         );
+        span.add_link(SpanContext::new(
+            caller.trace_id(),
+            caller.span_id(),
+            caller.trace_flags(),
+            true,
+            TraceState::default(),
+        ));
     }
     span
 }
