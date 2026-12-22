@@ -124,10 +124,7 @@ async fn cors_preflight_allows_only_the_configured_web_origin() {
     };
     let allowed = app.clone().oneshot(preflight(WEB_ORIGIN)).await.unwrap();
     assert!(allowed.status().is_success());
-    let allow_headers = allowed
-        .headers()
-        .get(header::ACCESS_CONTROL_ALLOW_HEADERS)
-        .unwrap()
+    let allow_headers = allowed.headers()[header::ACCESS_CONTROL_ALLOW_HEADERS]
         .to_str()
         .unwrap();
     assert!(allow_headers
