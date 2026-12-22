@@ -4,6 +4,7 @@ mod invitations;
 pub(in crate::workspaces) mod member_access;
 mod memberships;
 mod queries;
+mod workspace_row;
 use super::{
     CreateWorkspaceInput, ProvisionedWorkspace, SoleOwnedWorkspace, UpdateWorkspaceInput,
     Workspace, WorkspaceInvitation, WorkspaceMembership, WorkspaceRepository, WorkspaceRole,
@@ -14,7 +15,6 @@ use crate::{
     error::ServiceError,
 };
 use async_trait::async_trait;
-use queries::membership;
 use sqlx::{postgres::PgPoolOptions, PgPool};
 use uuid::Uuid;
 
@@ -57,7 +57,7 @@ impl WorkspaceRepository for PostgresWorkspaceRepository {
         queries::get_workspaces(self, ids).await
     }
     async fn list_user_workspaces(&self, u: &str) -> Result<Vec<Workspace>, ServiceError> {
-        sqlx::query_as::<_,queries::WorkspaceRow>("SELECT w.id,w.name,w.created_by,w.archived_at,w.created_at,w.updated_at,w.registry_url FROM workspace_memberships m JOIN workspaces w ON w.id=m.workspace_id WHERE m.user_id=$1 AND w.archived_at IS NULL ORDER BY w.created_at").bind(u).fetch_all(&self.pool).await.map(|r|r.into_iter().map(Workspace::from).collect()).map_err(ServiceError::from)
+        sqlx::query_as::<_,workspace_row::WorkspaceRow>("SELECT w.id,w.name,w.created_by,w.archived_at,w.created_at,w.updated_at,w.registry_url FROM workspace_memberships m JOIN workspaces w ON w.id=m.workspace_id WHERE m.user_id=$1 AND w.archived_at IS NULL ORDER BY w.created_at").bind(u).fetch_all(&self.pool).await.map(|r|r.into_iter().map(Workspace::from).collect()).map_err(ServiceError::from)
     }
     async fn get_membership(
         &self,
@@ -67,7 +67,7 @@ impl WorkspaceRepository for PostgresWorkspaceRepository {
         memberships::get_membership(&self.pool, w, u).await
     }
     async fn list_memberships(&self, w: &str) -> Result<Vec<WorkspaceMembership>, ServiceError> {
-        sqlx::query_as::<_,(String,String,String)>("SELECT workspace_id,user_id,role FROM workspace_memberships WHERE workspace_id=$1 ORDER BY user_id").bind(w).fetch_all(&self.pool).await.map(|r|r.into_iter().map(membership).collect()).map_err(ServiceError::from)
+        sqlx::query_as::<_,(String,String,String)>("SELECT workspace_id,user_id,role FROM workspace_memberships WHERE workspace_id=$1 ORDER BY user_id").bind(w).fetch_all(&self.pool).await.map(|r|r.into_iter().map(queries::membership).collect()).map_err(ServiceError::from)
     }
     async fn upsert_membership(
         &self,

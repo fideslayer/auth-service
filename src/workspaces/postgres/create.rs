@@ -1,4 +1,4 @@
-use super::{generated_workspace_id, queries::WorkspaceRow};
+use super::{generated_workspace_id, workspace_row::WorkspaceRow};
 use crate::{
     error::ServiceError,
     workspaces::{CreateWorkspaceInput, Workspace},

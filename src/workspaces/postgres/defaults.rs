@@ -1,6 +1,6 @@
 use crate::error::ServiceError;
 
-use super::{generated_workspace_id, queries::WorkspaceRow, PostgresWorkspaceRepository};
+use super::{generated_workspace_id, workspace_row::WorkspaceRow, PostgresWorkspaceRepository};
 use crate::workspaces::{CreateWorkspaceInput, ProvisionedWorkspace, Workspace};
 use sqlx::PgPool;
 

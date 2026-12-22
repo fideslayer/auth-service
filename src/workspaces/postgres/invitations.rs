@@ -1,6 +1,6 @@
 use sqlx::PgPool;
 
-use super::queries::offset_from;
+use super::workspace_row::offset_from;
 use crate::{error::ServiceError, workspaces::WorkspaceInvitation};
 
 // `xmax = 0` is true only for a freshly inserted row, not one the conflict branch updated.
