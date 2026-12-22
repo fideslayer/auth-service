@@ -21,6 +21,10 @@ use crate::{
 const WEB_ORIGIN: &str = "https://app.example.test";
 
 fn app() -> axum::Router {
+    app_with(settings())
+}
+
+fn app_with(settings: crate::config::Settings) -> axum::Router {
     let repository = Arc::new(InMemoryWorkspaceRepository::new());
     let now = jiff::Timestamp::now();
     repository.seed_workspace(Workspace {
@@ -43,7 +47,7 @@ fn app() -> axum::Router {
         });
     }
     super::router(
-        Arc::new(settings()),
+        Arc::new(settings),
         reqwest::Client::new(),
         repository,
         Arc::new(InMemoryUserCapabilityRepository::default()),
@@ -101,13 +105,11 @@ async fn only_the_owner_sets_registry_url_with_a_bearer_token() {
 
 #[tokio::test]
 async fn cors_preflight_allows_only_the_configured_web_origin() {
-    // The allow-list is read when the router is built, so set it first.
-    std::env::set_var(
-        "WEB_CORS_ALLOWED_ORIGINS",
-        format!("{WEB_ORIGIN}, https://other.example.test"),
-    );
-    let app = app();
-    std::env::remove_var("WEB_CORS_ALLOWED_ORIGINS");
+    let mut configured = settings();
+    configured.web_cors_allowed_origins = [WEB_ORIGIN, "https://other.example.test"]
+        .map(axum::http::HeaderValue::from_static)
+        .to_vec();
+    let app = app_with(configured);
 
     let preflight = |origin: &str| {
         Request::builder()

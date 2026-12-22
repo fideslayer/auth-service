@@ -9,11 +9,14 @@ mod error;
 #[cfg(test)]
 mod error_tests;
 mod invitation_email;
+#[cfg(test)]
+mod log_capture;
 mod registry_cleanup;
 
 mod telemetry;
 #[cfg(test)]
 mod telemetry_tests;
+mod trace_ids;
 mod user_capabilities;
 #[allow(dead_code)]
 mod workspaces;

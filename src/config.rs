@@ -14,6 +14,7 @@ mod idp_user_deletion;
 #[path = "config/invite_email.rs"]
 mod invite_email;
 mod issuers;
+mod web_cors;
 pub use github_oidc::GithubOidcSettings;
 #[path = "config/smtp.rs"]
 mod smtp;
@@ -49,6 +50,8 @@ pub struct Settings {
     pub jwks_request_timeout: Duration,
     pub github_oidc: GithubOidcSettings,
     pub invite_email: InviteEmailSettings,
+    /// `WEB_CORS_ALLOWED_ORIGINS`: exact web origins that browsers may call from.
+    pub web_cors_allowed_origins: Vec<axum::http::HeaderValue>,
 }
 
 impl Settings {
@@ -75,6 +78,7 @@ impl Settings {
             jwks_request_timeout: duration_from_env("AUTH0_JWKS_REQUEST_TIMEOUT_SECONDS", 5)?,
             github_oidc: GithubOidcSettings::from_env()?,
             invite_email: InviteEmailSettings::from_env()?,
+            web_cors_allowed_origins: web_cors::from_env(),
         };
         settings.validate_for_startup()?;
         Ok(settings)
