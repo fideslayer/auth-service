@@ -2,7 +2,7 @@ use std::sync::Arc;
 
 use axum::http::{
     header::{AUTHORIZATION, CONTENT_TYPE},
-    HeaderValue, Method,
+    HeaderName, HeaderValue, Method,
 };
 use axum::{
     routing::{delete, get, patch, post, put},
@@ -133,5 +133,9 @@ fn web_cors() -> CorsLayer {
             Method::PATCH,
             Method::DELETE,
         ])
-        .allow_headers([AUTHORIZATION, CONTENT_TYPE])
+        .allow_headers([
+            AUTHORIZATION,
+            CONTENT_TYPE,
+            HeaderName::from_static("traceparent"),
+        ])
 }

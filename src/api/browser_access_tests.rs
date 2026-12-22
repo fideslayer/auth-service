@@ -117,13 +117,22 @@ async fn cors_preflight_allows_only_the_configured_web_origin() {
             .header(header::ACCESS_CONTROL_REQUEST_METHOD, "PUT")
             .header(
                 header::ACCESS_CONTROL_REQUEST_HEADERS,
-                "authorization,content-type",
+                "authorization,content-type,traceparent",
             )
             .body(Body::empty())
             .unwrap()
     };
     let allowed = app.clone().oneshot(preflight(WEB_ORIGIN)).await.unwrap();
     assert!(allowed.status().is_success());
+    let allow_headers = allowed
+        .headers()
+        .get(header::ACCESS_CONTROL_ALLOW_HEADERS)
+        .unwrap()
+        .to_str()
+        .unwrap();
+    assert!(allow_headers
+        .split(',')
+        .any(|name| name.trim() == "traceparent"));
     assert_eq!(
         allowed
             .headers()
