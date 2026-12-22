@@ -5,6 +5,7 @@ use axum::http::{
     HeaderValue, Method,
 };
 use axum::{
+    middleware::map_response,
     routing::{delete, get, patch, post, put},
     Router,
 };
@@ -16,7 +17,7 @@ use super::{
     user_capabilities, verify_controller, workspace_grants, workspace_roles, workspaces,
 };
 use crate::{
-    config::Settings, user_capabilities::DynUserCapabilityRepository,
+    config::Settings, error::framework_error, user_capabilities::DynUserCapabilityRepository,
     workspaces::DynWorkspaceRepository,
 };
 
@@ -104,6 +105,7 @@ pub(crate) fn router(
         )
         .route("/v1/account", delete(account::delete_account))
         .merge(openapi::ApiDoc::swagger())
+        .layer(map_response(framework_error))
         .layer(web_cors())
         .with_state(AppState {
             settings,

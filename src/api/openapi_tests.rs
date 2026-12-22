@@ -4,7 +4,10 @@ use axum::{
 };
 use tower::ServiceExt;
 
-use super::{openapi::ApiDoc, support_tests::app};
+use super::{
+    openapi::ApiDoc,
+    support_tests::{app, response_body},
+};
 
 #[test]
 fn checked_in_openapi_artifact_matches_the_generated_contract() {
@@ -70,4 +73,47 @@ async fn router_serves_the_openapi_document_and_swagger_ui() {
         .await
         .expect("Swagger UI response");
     assert_eq!(swagger_response.status(), StatusCode::OK);
+}
+
+#[test]
+fn every_error_answer_in_the_contract_has_the_error_schema() {
+    let document = serde_json::to_value(ApiDoc::document()).expect("OpenAPI document");
+
+    for (path, item) in document["paths"].as_object().expect("paths") {
+        for (method, operation) in item.as_object().expect("path item") {
+            let responses = operation["responses"].as_object().expect("responses");
+            assert!(responses.contains_key("default"), "{method} {path}");
+            for (status, response) in responses {
+                if !status.starts_with('2') {
+                    assert_eq!(
+                        response["content"]["application/json"]["schema"]["$ref"],
+                        "#/components/schemas/ErrorResponse",
+                        "{method} {path} {status}"
+                    );
+                }
+            }
+        }
+    }
+}
+
+#[tokio::test]
+async fn framework_error_answers_match_the_documented_error_schema() {
+    for (method, path, body, status, code) in [
+        ("GET", "/no-such-route", "", 404, "not_found"),
+        ("GET", "/v1/authorize", "", 405, "method_not_allowed"),
+        ("POST", "/v1/authorize", "{", 400, "invalid_request"),
+        ("POST", "/v1/authorize", "{}", 422, "invalid_request"),
+    ] {
+        let request = Request::builder()
+            .method(method)
+            .uri(path)
+            .header("content-type", "application/json")
+            .body(Body::from(body))
+            .expect("request");
+        let response = app().oneshot(request).await.expect("response");
+        assert_eq!(response.status().as_u16(), status, "{method} {path}");
+        let answer = response_body(response).await;
+        assert_eq!(answer["code"], code, "{method} {path}");
+        assert!(!answer["error"].as_str().expect("error text").is_empty());
+    }
 }

@@ -290,12 +290,198 @@ fn __pct_encode_path_segment(s: &str) -> String {
     }
     out
 }
+///Typed error responses for `archive_workspace`. One variant per declared non-2xx response.
+#[derive(Debug, Clone)]
+pub enum ArchiveWorkspaceApiError {
+    Status409(ErrorResponse),
+    Default(ErrorResponse),
+}
+///Typed error responses for `authorize`. One variant per declared non-2xx response.
+#[derive(Debug, Clone)]
+pub enum AuthorizeApiError {
+    Status401(ErrorResponse),
+    Default(ErrorResponse),
+}
+///Typed error responses for `check_workspace_action`. One variant per declared non-2xx response.
+#[derive(Debug, Clone)]
+pub enum CheckWorkspaceActionApiError {
+    Status401(ErrorResponse),
+    Default(ErrorResponse),
+}
+///Typed error responses for `create_grant`. One variant per declared non-2xx response.
+#[derive(Debug, Clone)]
+pub enum CreateGrantApiError {
+    Status400(ErrorResponse),
+    Status403(ErrorResponse),
+    Status404(ErrorResponse),
+    Status409(ErrorResponse),
+    Default(ErrorResponse),
+}
+///Typed error responses for `create_membership`. One variant per declared non-2xx response.
+#[derive(Debug, Clone)]
+pub enum CreateMembershipApiError {
+    Status400(ErrorResponse),
+    Status403(ErrorResponse),
+    Default(ErrorResponse),
+}
+///Typed error responses for `create_workspace`. One variant per declared non-2xx response.
+#[derive(Debug, Clone)]
+pub enum CreateWorkspaceApiError {
+    Default(ErrorResponse),
+}
+///Typed error responses for `delete_account`. One variant per declared non-2xx response.
+#[derive(Debug, Clone)]
+pub enum DeleteAccountApiError {
+    Status401(ErrorResponse),
+    Status500(ErrorResponse),
+    Default(ErrorResponse),
+}
+///Typed error responses for `delete_agent`. One variant per declared non-2xx response.
+#[derive(Debug, Clone)]
+pub enum DeleteAgentApiError {
+    Status403(ErrorResponse),
+    Status404(ErrorResponse),
+    Default(ErrorResponse),
+}
+///Typed error responses for `delete_grant`. One variant per declared non-2xx response.
+#[derive(Debug, Clone)]
+pub enum DeleteGrantApiError {
+    Status403(ErrorResponse),
+    Status404(ErrorResponse),
+    Default(ErrorResponse),
+}
+///Typed error responses for `delete_membership`. One variant per declared non-2xx response.
+#[derive(Debug, Clone)]
+pub enum DeleteMembershipApiError {
+    Default(ErrorResponse),
+}
+///Typed error responses for `get_profile`. One variant per declared non-2xx response.
+#[derive(Debug, Clone)]
+pub enum GetProfileApiError {
+    Status401(ErrorResponse),
+    Default(ErrorResponse),
+}
+///Typed error responses for `get_workspace`. One variant per declared non-2xx response.
+#[derive(Debug, Clone)]
+pub enum GetWorkspaceApiError {
+    Status403(ErrorResponse),
+    Status404(ErrorResponse),
+    Default(ErrorResponse),
+}
+///Typed error responses for `health`. One variant per declared non-2xx response.
+#[derive(Debug, Clone)]
+pub enum HealthApiError {
+    Default(ErrorResponse),
+}
+///Typed error responses for `issue_registry_token`. One variant per declared non-2xx response.
+#[derive(Debug, Clone)]
+pub enum IssueRegistryTokenApiError {
+    Status403(ErrorResponse),
+    Status404(ErrorResponse),
+    Default(ErrorResponse),
+}
+///Typed error responses for `list_grants`. One variant per declared non-2xx response.
+#[derive(Debug, Clone)]
+pub enum ListGrantsApiError {
+    Status403(ErrorResponse),
+    Status404(ErrorResponse),
+    Default(ErrorResponse),
+}
+///Typed error responses for `list_memberships`. One variant per declared non-2xx response.
+#[derive(Debug, Clone)]
+pub enum ListMembershipsApiError {
+    Default(ErrorResponse),
+}
+///Typed error responses for `list_workspace_roles`. One variant per declared non-2xx response.
+#[derive(Debug, Clone)]
+pub enum ListWorkspaceRolesApiError {
+    Status401(ErrorResponse),
+    Default(ErrorResponse),
+}
+///Typed error responses for `list_workspaces`. One variant per declared non-2xx response.
+#[derive(Debug, Clone)]
+pub enum ListWorkspacesApiError {
+    Default(ErrorResponse),
+}
+///Typed error responses for `provision_default_workspace`. One variant per declared non-2xx response.
+#[derive(Debug, Clone)]
+pub enum ProvisionDefaultWorkspaceApiError {
+    Default(ErrorResponse),
+}
+///Typed error responses for `put_agent`. One variant per declared non-2xx response.
+#[derive(Debug, Clone)]
+pub enum PutAgentApiError {
+    Status400(ErrorResponse),
+    Status403(ErrorResponse),
+    Status404(ErrorResponse),
+    Status409(ErrorResponse),
+    Default(ErrorResponse),
+}
+///Typed error responses for `registry_token_jwks`. One variant per declared non-2xx response.
+#[derive(Debug, Clone)]
+pub enum RegistryTokenJwksApiError {
+    Default(ErrorResponse),
+}
+///Typed error responses for `replace_profile`. One variant per declared non-2xx response.
+#[derive(Debug, Clone)]
+pub enum ReplaceProfileApiError {
+    Status400(ErrorResponse),
+    Status401(ErrorResponse),
+    Status422(ErrorResponse),
+    Default(ErrorResponse),
+}
+///Typed error responses for `reset_member_access`. One variant per declared non-2xx response.
+#[derive(Debug, Clone)]
+pub enum ResetMemberAccessApiError {
+    Status403(ErrorResponse),
+    Status404(ErrorResponse),
+    Default(ErrorResponse),
+}
+///Typed error responses for `set_registry_url`. One variant per declared non-2xx response.
+#[derive(Debug, Clone)]
+pub enum SetRegistryUrlApiError {
+    Status400(ErrorResponse),
+    Status403(ErrorResponse),
+    Status404(ErrorResponse),
+    Default(ErrorResponse),
+}
+///Typed error responses for `update_membership`. One variant per declared non-2xx response.
+#[derive(Debug, Clone)]
+pub enum UpdateMembershipApiError {
+    Default(ErrorResponse),
+}
+///Typed error responses for `update_workspace`. One variant per declared non-2xx response.
+#[derive(Debug, Clone)]
+pub enum UpdateWorkspaceApiError {
+    Default(ErrorResponse),
+}
+///Typed error responses for `verify`. One variant per declared non-2xx response.
+#[derive(Debug, Clone)]
+pub enum VerifyApiError {
+    Status401(ErrorResponse),
+    Status500(ErrorResponse),
+    Default(ErrorResponse),
+}
+///Typed error responses for `verify_github_actions`. One variant per declared non-2xx response.
+#[derive(Debug, Clone)]
+pub enum VerifyGithubActionsApiError {
+    Status401(ErrorResponse),
+    Status500(ErrorResponse),
+    Default(ErrorResponse),
+}
+///Typed error responses for `workspace_existence`. One variant per declared non-2xx response.
+#[derive(Debug, Clone)]
+pub enum WorkspaceExistenceApiError {
+    Status400(ErrorResponse),
+    Status401(ErrorResponse),
+    Default(ErrorResponse),
+}
 impl HttpClient {
     /// `POST /v1/workspaces/{workspace_id}/archive`
     pub async fn archive_workspace(
         &self,
         workspace_id: impl AsRef<str>,
-    ) -> Result<Workspace, ApiOpError<serde_json::Value>> {
+    ) -> Result<Workspace, ApiOpError<ArchiveWorkspaceApiError>> {
         let request_url = format!(
             "{}{}",
             self.base_url,
@@ -348,12 +534,22 @@ impl HttpClient {
                 )),
             }))
         } else {
-            let typed: Option<serde_json::Value>;
+            let typed: Option<ArchiveWorkspaceApiError>;
             let parse_error: Option<String>;
             match status_code {
-                _ => match serde_json::from_str::<serde_json::Value>(&body_text) {
+                409u16 => match serde_json::from_str::<ErrorResponse>(&body_text) {
                     Ok(v) => {
-                        typed = Some(v);
+                        typed = Some(ArchiveWorkspaceApiError::Status409(v));
+                        parse_error = None;
+                    }
+                    Err(e) => {
+                        typed = None;
+                        parse_error = Some(e.to_string());
+                    }
+                },
+                _ => match serde_json::from_str::<ErrorResponse>(&body_text) {
+                    Ok(v) => {
+                        typed = Some(ArchiveWorkspaceApiError::Default(v));
                         parse_error = None;
                     }
                     Err(e) => {
@@ -376,7 +572,7 @@ impl HttpClient {
     pub async fn authorize(
         &self,
         request: AuthorizationRequest,
-    ) -> Result<AuthorizationDecision, ApiOpError<serde_json::Value>> {
+    ) -> Result<AuthorizationDecision, ApiOpError<AuthorizeApiError>> {
         let request_url = format!("{}{}", self.base_url, "/v1/authorize");
         let mut req = self.http_client.post(request_url);
         req = req
@@ -424,12 +620,22 @@ impl HttpClient {
                 )),
             }))
         } else {
-            let typed: Option<serde_json::Value>;
+            let typed: Option<AuthorizeApiError>;
             let parse_error: Option<String>;
             match status_code {
-                _ => match serde_json::from_str::<serde_json::Value>(&body_text) {
+                401u16 => match serde_json::from_str::<ErrorResponse>(&body_text) {
                     Ok(v) => {
-                        typed = Some(v);
+                        typed = Some(AuthorizeApiError::Status401(v));
+                        parse_error = None;
+                    }
+                    Err(e) => {
+                        typed = None;
+                        parse_error = Some(e.to_string());
+                    }
+                },
+                _ => match serde_json::from_str::<ErrorResponse>(&body_text) {
+                    Ok(v) => {
+                        typed = Some(AuthorizeApiError::Default(v));
                         parse_error = None;
                     }
                     Err(e) => {
@@ -452,7 +658,7 @@ impl HttpClient {
     pub async fn check_workspace_action(
         &self,
         request: CheckWorkspaceActionRequest,
-    ) -> Result<WorkspaceActionDecision, ApiOpError<serde_json::Value>> {
+    ) -> Result<WorkspaceActionDecision, ApiOpError<CheckWorkspaceActionApiError>> {
         let request_url = format!("{}{}", self.base_url, "/v1/service/workspace-actions/check");
         let mut req = self.http_client.post(request_url);
         req = req
@@ -500,12 +706,22 @@ impl HttpClient {
                 )),
             }))
         } else {
-            let typed: Option<serde_json::Value>;
+            let typed: Option<CheckWorkspaceActionApiError>;
             let parse_error: Option<String>;
             match status_code {
-                _ => match serde_json::from_str::<serde_json::Value>(&body_text) {
+                401u16 => match serde_json::from_str::<ErrorResponse>(&body_text) {
                     Ok(v) => {
-                        typed = Some(v);
+                        typed = Some(CheckWorkspaceActionApiError::Status401(v));
+                        parse_error = None;
+                    }
+                    Err(e) => {
+                        typed = None;
+                        parse_error = Some(e.to_string());
+                    }
+                },
+                _ => match serde_json::from_str::<ErrorResponse>(&body_text) {
+                    Ok(v) => {
+                        typed = Some(CheckWorkspaceActionApiError::Default(v));
                         parse_error = None;
                     }
                     Err(e) => {
@@ -529,7 +745,7 @@ impl HttpClient {
         &self,
         workspace_id: impl AsRef<str>,
         request: GrantRequest,
-    ) -> Result<GrantResponse, ApiOpError<serde_json::Value>> {
+    ) -> Result<GrantResponse, ApiOpError<CreateGrantApiError>> {
         let request_url = format!(
             "{}{}",
             self.base_url,
@@ -584,12 +800,52 @@ impl HttpClient {
                 )),
             }))
         } else {
-            let typed: Option<serde_json::Value>;
+            let typed: Option<CreateGrantApiError>;
             let parse_error: Option<String>;
             match status_code {
-                _ => match serde_json::from_str::<serde_json::Value>(&body_text) {
+                400u16 => match serde_json::from_str::<ErrorResponse>(&body_text) {
                     Ok(v) => {
-                        typed = Some(v);
+                        typed = Some(CreateGrantApiError::Status400(v));
+                        parse_error = None;
+                    }
+                    Err(e) => {
+                        typed = None;
+                        parse_error = Some(e.to_string());
+                    }
+                },
+                403u16 => match serde_json::from_str::<ErrorResponse>(&body_text) {
+                    Ok(v) => {
+                        typed = Some(CreateGrantApiError::Status403(v));
+                        parse_error = None;
+                    }
+                    Err(e) => {
+                        typed = None;
+                        parse_error = Some(e.to_string());
+                    }
+                },
+                404u16 => match serde_json::from_str::<ErrorResponse>(&body_text) {
+                    Ok(v) => {
+                        typed = Some(CreateGrantApiError::Status404(v));
+                        parse_error = None;
+                    }
+                    Err(e) => {
+                        typed = None;
+                        parse_error = Some(e.to_string());
+                    }
+                },
+                409u16 => match serde_json::from_str::<ErrorResponse>(&body_text) {
+                    Ok(v) => {
+                        typed = Some(CreateGrantApiError::Status409(v));
+                        parse_error = None;
+                    }
+                    Err(e) => {
+                        typed = None;
+                        parse_error = Some(e.to_string());
+                    }
+                },
+                _ => match serde_json::from_str::<ErrorResponse>(&body_text) {
+                    Ok(v) => {
+                        typed = Some(CreateGrantApiError::Default(v));
                         parse_error = None;
                     }
                     Err(e) => {
@@ -613,7 +869,7 @@ impl HttpClient {
         &self,
         workspace_id: impl AsRef<str>,
         request: CreateMembershipRequest,
-    ) -> Result<CreateMembershipResponse, ApiOpError<serde_json::Value>> {
+    ) -> Result<CreateMembershipResponse, ApiOpError<CreateMembershipApiError>> {
         let request_url = format!(
             "{}{}",
             self.base_url,
@@ -668,12 +924,32 @@ impl HttpClient {
                 )),
             }))
         } else {
-            let typed: Option<serde_json::Value>;
+            let typed: Option<CreateMembershipApiError>;
             let parse_error: Option<String>;
             match status_code {
-                _ => match serde_json::from_str::<serde_json::Value>(&body_text) {
+                400u16 => match serde_json::from_str::<ErrorResponse>(&body_text) {
                     Ok(v) => {
-                        typed = Some(v);
+                        typed = Some(CreateMembershipApiError::Status400(v));
+                        parse_error = None;
+                    }
+                    Err(e) => {
+                        typed = None;
+                        parse_error = Some(e.to_string());
+                    }
+                },
+                403u16 => match serde_json::from_str::<ErrorResponse>(&body_text) {
+                    Ok(v) => {
+                        typed = Some(CreateMembershipApiError::Status403(v));
+                        parse_error = None;
+                    }
+                    Err(e) => {
+                        typed = None;
+                        parse_error = Some(e.to_string());
+                    }
+                },
+                _ => match serde_json::from_str::<ErrorResponse>(&body_text) {
+                    Ok(v) => {
+                        typed = Some(CreateMembershipApiError::Default(v));
                         parse_error = None;
                     }
                     Err(e) => {
@@ -696,7 +972,7 @@ impl HttpClient {
     pub async fn create_workspace(
         &self,
         request: CreateWorkspaceRequest,
-    ) -> Result<Workspace, ApiOpError<serde_json::Value>> {
+    ) -> Result<Workspace, ApiOpError<CreateWorkspaceApiError>> {
         let request_url = format!("{}{}", self.base_url, "/v1/workspaces");
         let mut req = self.http_client.post(request_url);
         req = req
@@ -744,12 +1020,12 @@ impl HttpClient {
                 )),
             }))
         } else {
-            let typed: Option<serde_json::Value>;
+            let typed: Option<CreateWorkspaceApiError>;
             let parse_error: Option<String>;
             match status_code {
-                _ => match serde_json::from_str::<serde_json::Value>(&body_text) {
+                _ => match serde_json::from_str::<ErrorResponse>(&body_text) {
                     Ok(v) => {
-                        typed = Some(v);
+                        typed = Some(CreateWorkspaceApiError::Default(v));
                         parse_error = None;
                     }
                     Err(e) => {
@@ -769,7 +1045,7 @@ impl HttpClient {
         }
     }
     /// `DELETE /v1/account`
-    pub async fn delete_account(&self) -> Result<(), ApiOpError<serde_json::Value>> {
+    pub async fn delete_account(&self) -> Result<(), ApiOpError<DeleteAccountApiError>> {
         let request_url = format!("{}{}", self.base_url, "/v1/account");
         let mut req = self.http_client.delete(request_url);
         if let Some(api_key) = &self.api_key {
@@ -804,12 +1080,32 @@ impl HttpClient {
                 )),
             }))
         } else {
-            let typed: Option<serde_json::Value>;
+            let typed: Option<DeleteAccountApiError>;
             let parse_error: Option<String>;
             match status_code {
-                _ => match serde_json::from_str::<serde_json::Value>(&body_text) {
+                401u16 => match serde_json::from_str::<ErrorResponse>(&body_text) {
                     Ok(v) => {
-                        typed = Some(v);
+                        typed = Some(DeleteAccountApiError::Status401(v));
+                        parse_error = None;
+                    }
+                    Err(e) => {
+                        typed = None;
+                        parse_error = Some(e.to_string());
+                    }
+                },
+                500u16 => match serde_json::from_str::<ErrorResponse>(&body_text) {
+                    Ok(v) => {
+                        typed = Some(DeleteAccountApiError::Status500(v));
+                        parse_error = None;
+                    }
+                    Err(e) => {
+                        typed = None;
+                        parse_error = Some(e.to_string());
+                    }
+                },
+                _ => match serde_json::from_str::<ErrorResponse>(&body_text) {
+                    Ok(v) => {
+                        typed = Some(DeleteAccountApiError::Default(v));
                         parse_error = None;
                     }
                     Err(e) => {
@@ -833,7 +1129,7 @@ impl HttpClient {
         &self,
         workspace_id: impl AsRef<str>,
         agent_id: impl AsRef<str>,
-    ) -> Result<(), ApiOpError<serde_json::Value>> {
+    ) -> Result<(), ApiOpError<DeleteAgentApiError>> {
         let request_url = format!(
             "{}{}",
             self.base_url,
@@ -876,12 +1172,32 @@ impl HttpClient {
                 )),
             }))
         } else {
-            let typed: Option<serde_json::Value>;
+            let typed: Option<DeleteAgentApiError>;
             let parse_error: Option<String>;
             match status_code {
-                _ => match serde_json::from_str::<serde_json::Value>(&body_text) {
+                403u16 => match serde_json::from_str::<ErrorResponse>(&body_text) {
                     Ok(v) => {
-                        typed = Some(v);
+                        typed = Some(DeleteAgentApiError::Status403(v));
+                        parse_error = None;
+                    }
+                    Err(e) => {
+                        typed = None;
+                        parse_error = Some(e.to_string());
+                    }
+                },
+                404u16 => match serde_json::from_str::<ErrorResponse>(&body_text) {
+                    Ok(v) => {
+                        typed = Some(DeleteAgentApiError::Status404(v));
+                        parse_error = None;
+                    }
+                    Err(e) => {
+                        typed = None;
+                        parse_error = Some(e.to_string());
+                    }
+                },
+                _ => match serde_json::from_str::<ErrorResponse>(&body_text) {
+                    Ok(v) => {
+                        typed = Some(DeleteAgentApiError::Default(v));
                         parse_error = None;
                     }
                     Err(e) => {
@@ -905,7 +1221,7 @@ impl HttpClient {
         &self,
         workspace_id: impl AsRef<str>,
         grant_id: impl AsRef<str>,
-    ) -> Result<(), ApiOpError<serde_json::Value>> {
+    ) -> Result<(), ApiOpError<DeleteGrantApiError>> {
         let request_url = format!(
             "{}{}",
             self.base_url,
@@ -948,12 +1264,32 @@ impl HttpClient {
                 )),
             }))
         } else {
-            let typed: Option<serde_json::Value>;
+            let typed: Option<DeleteGrantApiError>;
             let parse_error: Option<String>;
             match status_code {
-                _ => match serde_json::from_str::<serde_json::Value>(&body_text) {
+                403u16 => match serde_json::from_str::<ErrorResponse>(&body_text) {
                     Ok(v) => {
-                        typed = Some(v);
+                        typed = Some(DeleteGrantApiError::Status403(v));
+                        parse_error = None;
+                    }
+                    Err(e) => {
+                        typed = None;
+                        parse_error = Some(e.to_string());
+                    }
+                },
+                404u16 => match serde_json::from_str::<ErrorResponse>(&body_text) {
+                    Ok(v) => {
+                        typed = Some(DeleteGrantApiError::Status404(v));
+                        parse_error = None;
+                    }
+                    Err(e) => {
+                        typed = None;
+                        parse_error = Some(e.to_string());
+                    }
+                },
+                _ => match serde_json::from_str::<ErrorResponse>(&body_text) {
+                    Ok(v) => {
+                        typed = Some(DeleteGrantApiError::Default(v));
                         parse_error = None;
                     }
                     Err(e) => {
@@ -977,7 +1313,7 @@ impl HttpClient {
         &self,
         workspace_id: impl AsRef<str>,
         user_id: impl AsRef<str>,
-    ) -> Result<WorkspaceMembership, ApiOpError<serde_json::Value>> {
+    ) -> Result<WorkspaceMembership, ApiOpError<DeleteMembershipApiError>> {
         let request_url = format!(
             "{}{}",
             self.base_url,
@@ -1030,12 +1366,12 @@ impl HttpClient {
                 )),
             }))
         } else {
-            let typed: Option<serde_json::Value>;
+            let typed: Option<DeleteMembershipApiError>;
             let parse_error: Option<String>;
             match status_code {
-                _ => match serde_json::from_str::<serde_json::Value>(&body_text) {
+                _ => match serde_json::from_str::<ErrorResponse>(&body_text) {
                     Ok(v) => {
-                        typed = Some(v);
+                        typed = Some(DeleteMembershipApiError::Default(v));
                         parse_error = None;
                     }
                     Err(e) => {
@@ -1059,7 +1395,7 @@ impl HttpClient {
     /// `GET /v1/me/custom-agent/capabilities`
     pub async fn get_profile(
         &self,
-    ) -> Result<UserCapabilityProfileResponse, ApiOpError<serde_json::Value>> {
+    ) -> Result<UserCapabilityProfileResponse, ApiOpError<GetProfileApiError>> {
         let request_url = format!("{}{}", self.base_url, "/v1/me/custom-agent/capabilities");
         let mut req = self.http_client.get(request_url);
         if let Some(api_key) = &self.api_key {
@@ -1104,12 +1440,22 @@ impl HttpClient {
                 )),
             }))
         } else {
-            let typed: Option<serde_json::Value>;
+            let typed: Option<GetProfileApiError>;
             let parse_error: Option<String>;
             match status_code {
-                _ => match serde_json::from_str::<serde_json::Value>(&body_text) {
+                401u16 => match serde_json::from_str::<ErrorResponse>(&body_text) {
                     Ok(v) => {
-                        typed = Some(v);
+                        typed = Some(GetProfileApiError::Status401(v));
+                        parse_error = None;
+                    }
+                    Err(e) => {
+                        typed = None;
+                        parse_error = Some(e.to_string());
+                    }
+                },
+                _ => match serde_json::from_str::<ErrorResponse>(&body_text) {
+                    Ok(v) => {
+                        typed = Some(GetProfileApiError::Default(v));
                         parse_error = None;
                     }
                     Err(e) => {
@@ -1132,7 +1478,7 @@ impl HttpClient {
     pub async fn get_workspace(
         &self,
         workspace_id: impl AsRef<str>,
-    ) -> Result<Workspace, ApiOpError<serde_json::Value>> {
+    ) -> Result<Workspace, ApiOpError<GetWorkspaceApiError>> {
         let request_url = format!(
             "{}{}",
             self.base_url,
@@ -1184,12 +1530,32 @@ impl HttpClient {
                 )),
             }))
         } else {
-            let typed: Option<serde_json::Value>;
+            let typed: Option<GetWorkspaceApiError>;
             let parse_error: Option<String>;
             match status_code {
-                _ => match serde_json::from_str::<serde_json::Value>(&body_text) {
+                403u16 => match serde_json::from_str::<ErrorResponse>(&body_text) {
                     Ok(v) => {
-                        typed = Some(v);
+                        typed = Some(GetWorkspaceApiError::Status403(v));
+                        parse_error = None;
+                    }
+                    Err(e) => {
+                        typed = None;
+                        parse_error = Some(e.to_string());
+                    }
+                },
+                404u16 => match serde_json::from_str::<ErrorResponse>(&body_text) {
+                    Ok(v) => {
+                        typed = Some(GetWorkspaceApiError::Status404(v));
+                        parse_error = None;
+                    }
+                    Err(e) => {
+                        typed = None;
+                        parse_error = Some(e.to_string());
+                    }
+                },
+                _ => match serde_json::from_str::<ErrorResponse>(&body_text) {
+                    Ok(v) => {
+                        typed = Some(GetWorkspaceApiError::Default(v));
                         parse_error = None;
                     }
                     Err(e) => {
@@ -1209,7 +1575,7 @@ impl HttpClient {
         }
     }
     /// `GET /health`
-    pub async fn health(&self) -> Result<HealthResponse, ApiOpError<serde_json::Value>> {
+    pub async fn health(&self) -> Result<HealthResponse, ApiOpError<HealthApiError>> {
         let request_url = format!("{}{}", self.base_url, "/health");
         let mut req = self.http_client.get(request_url);
         if let Some(api_key) = &self.api_key {
@@ -1254,12 +1620,12 @@ impl HttpClient {
                 )),
             }))
         } else {
-            let typed: Option<serde_json::Value>;
+            let typed: Option<HealthApiError>;
             let parse_error: Option<String>;
             match status_code {
-                _ => match serde_json::from_str::<serde_json::Value>(&body_text) {
+                _ => match serde_json::from_str::<ErrorResponse>(&body_text) {
                     Ok(v) => {
-                        typed = Some(v);
+                        typed = Some(HealthApiError::Default(v));
                         parse_error = None;
                     }
                     Err(e) => {
@@ -1282,7 +1648,7 @@ impl HttpClient {
     pub async fn issue_registry_token(
         &self,
         workspace_id: impl AsRef<str>,
-    ) -> Result<RegistryTokenResponse, ApiOpError<serde_json::Value>> {
+    ) -> Result<RegistryTokenResponse, ApiOpError<IssueRegistryTokenApiError>> {
         let request_url = format!(
             "{}{}",
             self.base_url,
@@ -1335,12 +1701,32 @@ impl HttpClient {
                 )),
             }))
         } else {
-            let typed: Option<serde_json::Value>;
+            let typed: Option<IssueRegistryTokenApiError>;
             let parse_error: Option<String>;
             match status_code {
-                _ => match serde_json::from_str::<serde_json::Value>(&body_text) {
+                403u16 => match serde_json::from_str::<ErrorResponse>(&body_text) {
                     Ok(v) => {
-                        typed = Some(v);
+                        typed = Some(IssueRegistryTokenApiError::Status403(v));
+                        parse_error = None;
+                    }
+                    Err(e) => {
+                        typed = None;
+                        parse_error = Some(e.to_string());
+                    }
+                },
+                404u16 => match serde_json::from_str::<ErrorResponse>(&body_text) {
+                    Ok(v) => {
+                        typed = Some(IssueRegistryTokenApiError::Status404(v));
+                        parse_error = None;
+                    }
+                    Err(e) => {
+                        typed = None;
+                        parse_error = Some(e.to_string());
+                    }
+                },
+                _ => match serde_json::from_str::<ErrorResponse>(&body_text) {
+                    Ok(v) => {
+                        typed = Some(IssueRegistryTokenApiError::Default(v));
                         parse_error = None;
                     }
                     Err(e) => {
@@ -1363,7 +1749,7 @@ impl HttpClient {
     pub async fn list_grants(
         &self,
         workspace_id: impl AsRef<str>,
-    ) -> Result<GrantListResponse, ApiOpError<serde_json::Value>> {
+    ) -> Result<GrantListResponse, ApiOpError<ListGrantsApiError>> {
         let request_url = format!(
             "{}{}",
             self.base_url,
@@ -1415,12 +1801,32 @@ impl HttpClient {
                 )),
             }))
         } else {
-            let typed: Option<serde_json::Value>;
+            let typed: Option<ListGrantsApiError>;
             let parse_error: Option<String>;
             match status_code {
-                _ => match serde_json::from_str::<serde_json::Value>(&body_text) {
+                403u16 => match serde_json::from_str::<ErrorResponse>(&body_text) {
                     Ok(v) => {
-                        typed = Some(v);
+                        typed = Some(ListGrantsApiError::Status403(v));
+                        parse_error = None;
+                    }
+                    Err(e) => {
+                        typed = None;
+                        parse_error = Some(e.to_string());
+                    }
+                },
+                404u16 => match serde_json::from_str::<ErrorResponse>(&body_text) {
+                    Ok(v) => {
+                        typed = Some(ListGrantsApiError::Status404(v));
+                        parse_error = None;
+                    }
+                    Err(e) => {
+                        typed = None;
+                        parse_error = Some(e.to_string());
+                    }
+                },
+                _ => match serde_json::from_str::<ErrorResponse>(&body_text) {
+                    Ok(v) => {
+                        typed = Some(ListGrantsApiError::Default(v));
                         parse_error = None;
                     }
                     Err(e) => {
@@ -1443,7 +1849,7 @@ impl HttpClient {
     pub async fn list_memberships(
         &self,
         workspace_id: impl AsRef<str>,
-    ) -> Result<ListMembershipsResponse, ApiOpError<serde_json::Value>> {
+    ) -> Result<ListMembershipsResponse, ApiOpError<ListMembershipsApiError>> {
         let request_url = format!(
             "{}{}",
             self.base_url,
@@ -1495,12 +1901,12 @@ impl HttpClient {
                 )),
             }))
         } else {
-            let typed: Option<serde_json::Value>;
+            let typed: Option<ListMembershipsApiError>;
             let parse_error: Option<String>;
             match status_code {
-                _ => match serde_json::from_str::<serde_json::Value>(&body_text) {
+                _ => match serde_json::from_str::<ErrorResponse>(&body_text) {
                     Ok(v) => {
-                        typed = Some(v);
+                        typed = Some(ListMembershipsApiError::Default(v));
                         parse_error = None;
                     }
                     Err(e) => {
@@ -1523,7 +1929,7 @@ impl HttpClient {
     pub async fn list_workspace_roles(
         &self,
         request: WorkspaceRolesRequest,
-    ) -> Result<WorkspaceRolesResponse, ApiOpError<serde_json::Value>> {
+    ) -> Result<WorkspaceRolesResponse, ApiOpError<ListWorkspaceRolesApiError>> {
         let request_url = format!("{}{}", self.base_url, "/v1/workspace-roles");
         let mut req = self.http_client.post(request_url);
         req = req
@@ -1571,12 +1977,22 @@ impl HttpClient {
                 )),
             }))
         } else {
-            let typed: Option<serde_json::Value>;
+            let typed: Option<ListWorkspaceRolesApiError>;
             let parse_error: Option<String>;
             match status_code {
-                _ => match serde_json::from_str::<serde_json::Value>(&body_text) {
+                401u16 => match serde_json::from_str::<ErrorResponse>(&body_text) {
                     Ok(v) => {
-                        typed = Some(v);
+                        typed = Some(ListWorkspaceRolesApiError::Status401(v));
+                        parse_error = None;
+                    }
+                    Err(e) => {
+                        typed = None;
+                        parse_error = Some(e.to_string());
+                    }
+                },
+                _ => match serde_json::from_str::<ErrorResponse>(&body_text) {
+                    Ok(v) => {
+                        typed = Some(ListWorkspaceRolesApiError::Default(v));
                         parse_error = None;
                     }
                     Err(e) => {
@@ -1598,7 +2014,7 @@ impl HttpClient {
     /// `GET /v1/workspaces`
     pub async fn list_workspaces(
         &self,
-    ) -> Result<ListWorkspacesResponse, ApiOpError<serde_json::Value>> {
+    ) -> Result<ListWorkspacesResponse, ApiOpError<ListWorkspacesApiError>> {
         let request_url = format!("{}{}", self.base_url, "/v1/workspaces");
         let mut req = self.http_client.get(request_url);
         if let Some(api_key) = &self.api_key {
@@ -1643,12 +2059,12 @@ impl HttpClient {
                 )),
             }))
         } else {
-            let typed: Option<serde_json::Value>;
+            let typed: Option<ListWorkspacesApiError>;
             let parse_error: Option<String>;
             match status_code {
-                _ => match serde_json::from_str::<serde_json::Value>(&body_text) {
+                _ => match serde_json::from_str::<ErrorResponse>(&body_text) {
                     Ok(v) => {
-                        typed = Some(v);
+                        typed = Some(ListWorkspacesApiError::Default(v));
                         parse_error = None;
                     }
                     Err(e) => {
@@ -1670,7 +2086,7 @@ impl HttpClient {
     /// `POST /v1/workspaces/default`
     pub async fn provision_default_workspace(
         &self,
-    ) -> Result<DefaultWorkspaceResponse, ApiOpError<serde_json::Value>> {
+    ) -> Result<DefaultWorkspaceResponse, ApiOpError<ProvisionDefaultWorkspaceApiError>> {
         let request_url = format!("{}{}", self.base_url, "/v1/workspaces/default");
         let mut req = self.http_client.post(request_url);
         req = req.header(reqwest::header::CONTENT_LENGTH, "0");
@@ -1716,12 +2132,12 @@ impl HttpClient {
                 )),
             }))
         } else {
-            let typed: Option<serde_json::Value>;
+            let typed: Option<ProvisionDefaultWorkspaceApiError>;
             let parse_error: Option<String>;
             match status_code {
-                _ => match serde_json::from_str::<serde_json::Value>(&body_text) {
+                _ => match serde_json::from_str::<ErrorResponse>(&body_text) {
                     Ok(v) => {
-                        typed = Some(v);
+                        typed = Some(ProvisionDefaultWorkspaceApiError::Default(v));
                         parse_error = None;
                     }
                     Err(e) => {
@@ -1746,7 +2162,7 @@ impl HttpClient {
         workspace_id: impl AsRef<str>,
         agent_id: impl AsRef<str>,
         request: AgentModeRequest,
-    ) -> Result<AgentModeResponse, ApiOpError<serde_json::Value>> {
+    ) -> Result<AgentModeResponse, ApiOpError<PutAgentApiError>> {
         let request_url = format!(
             "{}{}",
             self.base_url,
@@ -1802,12 +2218,52 @@ impl HttpClient {
                 )),
             }))
         } else {
-            let typed: Option<serde_json::Value>;
+            let typed: Option<PutAgentApiError>;
             let parse_error: Option<String>;
             match status_code {
-                _ => match serde_json::from_str::<serde_json::Value>(&body_text) {
+                400u16 => match serde_json::from_str::<ErrorResponse>(&body_text) {
                     Ok(v) => {
-                        typed = Some(v);
+                        typed = Some(PutAgentApiError::Status400(v));
+                        parse_error = None;
+                    }
+                    Err(e) => {
+                        typed = None;
+                        parse_error = Some(e.to_string());
+                    }
+                },
+                403u16 => match serde_json::from_str::<ErrorResponse>(&body_text) {
+                    Ok(v) => {
+                        typed = Some(PutAgentApiError::Status403(v));
+                        parse_error = None;
+                    }
+                    Err(e) => {
+                        typed = None;
+                        parse_error = Some(e.to_string());
+                    }
+                },
+                404u16 => match serde_json::from_str::<ErrorResponse>(&body_text) {
+                    Ok(v) => {
+                        typed = Some(PutAgentApiError::Status404(v));
+                        parse_error = None;
+                    }
+                    Err(e) => {
+                        typed = None;
+                        parse_error = Some(e.to_string());
+                    }
+                },
+                409u16 => match serde_json::from_str::<ErrorResponse>(&body_text) {
+                    Ok(v) => {
+                        typed = Some(PutAgentApiError::Status409(v));
+                        parse_error = None;
+                    }
+                    Err(e) => {
+                        typed = None;
+                        parse_error = Some(e.to_string());
+                    }
+                },
+                _ => match serde_json::from_str::<ErrorResponse>(&body_text) {
+                    Ok(v) => {
+                        typed = Some(PutAgentApiError::Default(v));
                         parse_error = None;
                     }
                     Err(e) => {
@@ -1829,7 +2285,7 @@ impl HttpClient {
     /// Public keys that registries use to verify registry tokens. Empty when no key is configured.
     ///
     /// `GET /v1/registry-token/jwks.json`
-    pub async fn registry_token_jwks(&self) -> Result<(), ApiOpError<serde_json::Value>> {
+    pub async fn registry_token_jwks(&self) -> Result<(), ApiOpError<RegistryTokenJwksApiError>> {
         let request_url = format!("{}{}", self.base_url, "/v1/registry-token/jwks.json");
         let mut req = self.http_client.get(request_url);
         if let Some(api_key) = &self.api_key {
@@ -1864,12 +2320,12 @@ impl HttpClient {
                 )),
             }))
         } else {
-            let typed: Option<serde_json::Value>;
+            let typed: Option<RegistryTokenJwksApiError>;
             let parse_error: Option<String>;
             match status_code {
-                _ => match serde_json::from_str::<serde_json::Value>(&body_text) {
+                _ => match serde_json::from_str::<ErrorResponse>(&body_text) {
                     Ok(v) => {
-                        typed = Some(v);
+                        typed = Some(RegistryTokenJwksApiError::Default(v));
                         parse_error = None;
                     }
                     Err(e) => {
@@ -1894,7 +2350,7 @@ impl HttpClient {
     pub async fn replace_profile(
         &self,
         request: ReplaceUserCapabilityProfileRequest,
-    ) -> Result<UserCapabilityProfileResponse, ApiOpError<serde_json::Value>> {
+    ) -> Result<UserCapabilityProfileResponse, ApiOpError<ReplaceProfileApiError>> {
         let request_url = format!("{}{}", self.base_url, "/v1/me/custom-agent/capabilities");
         let mut req = self.http_client.put(request_url);
         req = req
@@ -1942,12 +2398,42 @@ impl HttpClient {
                 )),
             }))
         } else {
-            let typed: Option<serde_json::Value>;
+            let typed: Option<ReplaceProfileApiError>;
             let parse_error: Option<String>;
             match status_code {
-                _ => match serde_json::from_str::<serde_json::Value>(&body_text) {
+                400u16 => match serde_json::from_str::<ErrorResponse>(&body_text) {
                     Ok(v) => {
-                        typed = Some(v);
+                        typed = Some(ReplaceProfileApiError::Status400(v));
+                        parse_error = None;
+                    }
+                    Err(e) => {
+                        typed = None;
+                        parse_error = Some(e.to_string());
+                    }
+                },
+                401u16 => match serde_json::from_str::<ErrorResponse>(&body_text) {
+                    Ok(v) => {
+                        typed = Some(ReplaceProfileApiError::Status401(v));
+                        parse_error = None;
+                    }
+                    Err(e) => {
+                        typed = None;
+                        parse_error = Some(e.to_string());
+                    }
+                },
+                422u16 => match serde_json::from_str::<ErrorResponse>(&body_text) {
+                    Ok(v) => {
+                        typed = Some(ReplaceProfileApiError::Status422(v));
+                        parse_error = None;
+                    }
+                    Err(e) => {
+                        typed = None;
+                        parse_error = Some(e.to_string());
+                    }
+                },
+                _ => match serde_json::from_str::<ErrorResponse>(&body_text) {
+                    Ok(v) => {
+                        typed = Some(ReplaceProfileApiError::Default(v));
                         parse_error = None;
                     }
                     Err(e) => {
@@ -1971,7 +2457,7 @@ impl HttpClient {
         &self,
         workspace_id: impl AsRef<str>,
         user_id: impl AsRef<str>,
-    ) -> Result<(), ApiOpError<serde_json::Value>> {
+    ) -> Result<(), ApiOpError<ResetMemberAccessApiError>> {
         let request_url = format!(
             "{}{}",
             self.base_url,
@@ -2015,12 +2501,32 @@ impl HttpClient {
                 )),
             }))
         } else {
-            let typed: Option<serde_json::Value>;
+            let typed: Option<ResetMemberAccessApiError>;
             let parse_error: Option<String>;
             match status_code {
-                _ => match serde_json::from_str::<serde_json::Value>(&body_text) {
+                403u16 => match serde_json::from_str::<ErrorResponse>(&body_text) {
                     Ok(v) => {
-                        typed = Some(v);
+                        typed = Some(ResetMemberAccessApiError::Status403(v));
+                        parse_error = None;
+                    }
+                    Err(e) => {
+                        typed = None;
+                        parse_error = Some(e.to_string());
+                    }
+                },
+                404u16 => match serde_json::from_str::<ErrorResponse>(&body_text) {
+                    Ok(v) => {
+                        typed = Some(ResetMemberAccessApiError::Status404(v));
+                        parse_error = None;
+                    }
+                    Err(e) => {
+                        typed = None;
+                        parse_error = Some(e.to_string());
+                    }
+                },
+                _ => match serde_json::from_str::<ErrorResponse>(&body_text) {
+                    Ok(v) => {
+                        typed = Some(ResetMemberAccessApiError::Default(v));
                         parse_error = None;
                     }
                     Err(e) => {
@@ -2044,7 +2550,7 @@ impl HttpClient {
         &self,
         workspace_id: impl AsRef<str>,
         request: SetRegistryUrlRequest,
-    ) -> Result<Workspace, ApiOpError<serde_json::Value>> {
+    ) -> Result<Workspace, ApiOpError<SetRegistryUrlApiError>> {
         let request_url = format!(
             "{}{}",
             self.base_url,
@@ -2099,12 +2605,42 @@ impl HttpClient {
                 )),
             }))
         } else {
-            let typed: Option<serde_json::Value>;
+            let typed: Option<SetRegistryUrlApiError>;
             let parse_error: Option<String>;
             match status_code {
-                _ => match serde_json::from_str::<serde_json::Value>(&body_text) {
+                400u16 => match serde_json::from_str::<ErrorResponse>(&body_text) {
                     Ok(v) => {
-                        typed = Some(v);
+                        typed = Some(SetRegistryUrlApiError::Status400(v));
+                        parse_error = None;
+                    }
+                    Err(e) => {
+                        typed = None;
+                        parse_error = Some(e.to_string());
+                    }
+                },
+                403u16 => match serde_json::from_str::<ErrorResponse>(&body_text) {
+                    Ok(v) => {
+                        typed = Some(SetRegistryUrlApiError::Status403(v));
+                        parse_error = None;
+                    }
+                    Err(e) => {
+                        typed = None;
+                        parse_error = Some(e.to_string());
+                    }
+                },
+                404u16 => match serde_json::from_str::<ErrorResponse>(&body_text) {
+                    Ok(v) => {
+                        typed = Some(SetRegistryUrlApiError::Status404(v));
+                        parse_error = None;
+                    }
+                    Err(e) => {
+                        typed = None;
+                        parse_error = Some(e.to_string());
+                    }
+                },
+                _ => match serde_json::from_str::<ErrorResponse>(&body_text) {
+                    Ok(v) => {
+                        typed = Some(SetRegistryUrlApiError::Default(v));
                         parse_error = None;
                     }
                     Err(e) => {
@@ -2129,7 +2665,7 @@ impl HttpClient {
         workspace_id: impl AsRef<str>,
         user_id: impl AsRef<str>,
         request: UpdateMembershipRequest,
-    ) -> Result<WorkspaceMembership, ApiOpError<serde_json::Value>> {
+    ) -> Result<WorkspaceMembership, ApiOpError<UpdateMembershipApiError>> {
         let request_url = format!(
             "{}{}",
             self.base_url,
@@ -2185,12 +2721,12 @@ impl HttpClient {
                 )),
             }))
         } else {
-            let typed: Option<serde_json::Value>;
+            let typed: Option<UpdateMembershipApiError>;
             let parse_error: Option<String>;
             match status_code {
-                _ => match serde_json::from_str::<serde_json::Value>(&body_text) {
+                _ => match serde_json::from_str::<ErrorResponse>(&body_text) {
                     Ok(v) => {
-                        typed = Some(v);
+                        typed = Some(UpdateMembershipApiError::Default(v));
                         parse_error = None;
                     }
                     Err(e) => {
@@ -2214,7 +2750,7 @@ impl HttpClient {
         &self,
         workspace_id: impl AsRef<str>,
         request: UpdateWorkspaceRequest,
-    ) -> Result<Workspace, ApiOpError<serde_json::Value>> {
+    ) -> Result<Workspace, ApiOpError<UpdateWorkspaceApiError>> {
         let request_url = format!(
             "{}{}",
             self.base_url,
@@ -2269,12 +2805,12 @@ impl HttpClient {
                 )),
             }))
         } else {
-            let typed: Option<serde_json::Value>;
+            let typed: Option<UpdateWorkspaceApiError>;
             let parse_error: Option<String>;
             match status_code {
-                _ => match serde_json::from_str::<serde_json::Value>(&body_text) {
+                _ => match serde_json::from_str::<ErrorResponse>(&body_text) {
                     Ok(v) => {
-                        typed = Some(v);
+                        typed = Some(UpdateWorkspaceApiError::Default(v));
                         parse_error = None;
                     }
                     Err(e) => {
@@ -2294,7 +2830,7 @@ impl HttpClient {
         }
     }
     /// `POST /v1/verify`
-    pub async fn verify(&self) -> Result<AuthenticatedPrincipal, ApiOpError<serde_json::Value>> {
+    pub async fn verify(&self) -> Result<AuthenticatedPrincipal, ApiOpError<VerifyApiError>> {
         let request_url = format!("{}{}", self.base_url, "/v1/verify");
         let mut req = self.http_client.post(request_url);
         req = req.header(reqwest::header::CONTENT_LENGTH, "0");
@@ -2340,12 +2876,32 @@ impl HttpClient {
                 )),
             }))
         } else {
-            let typed: Option<serde_json::Value>;
+            let typed: Option<VerifyApiError>;
             let parse_error: Option<String>;
             match status_code {
-                _ => match serde_json::from_str::<serde_json::Value>(&body_text) {
+                401u16 => match serde_json::from_str::<ErrorResponse>(&body_text) {
                     Ok(v) => {
-                        typed = Some(v);
+                        typed = Some(VerifyApiError::Status401(v));
+                        parse_error = None;
+                    }
+                    Err(e) => {
+                        typed = None;
+                        parse_error = Some(e.to_string());
+                    }
+                },
+                500u16 => match serde_json::from_str::<ErrorResponse>(&body_text) {
+                    Ok(v) => {
+                        typed = Some(VerifyApiError::Status500(v));
+                        parse_error = None;
+                    }
+                    Err(e) => {
+                        typed = None;
+                        parse_error = Some(e.to_string());
+                    }
+                },
+                _ => match serde_json::from_str::<ErrorResponse>(&body_text) {
+                    Ok(v) => {
+                        typed = Some(VerifyApiError::Default(v));
                         parse_error = None;
                     }
                     Err(e) => {
@@ -2367,7 +2923,7 @@ impl HttpClient {
     /// `POST /v1/github-actions/verify`
     pub async fn verify_github_actions(
         &self,
-    ) -> Result<GithubActionsClaims, ApiOpError<serde_json::Value>> {
+    ) -> Result<GithubActionsClaims, ApiOpError<VerifyGithubActionsApiError>> {
         let request_url = format!("{}{}", self.base_url, "/v1/github-actions/verify");
         let mut req = self.http_client.post(request_url);
         req = req.header(reqwest::header::CONTENT_LENGTH, "0");
@@ -2413,12 +2969,32 @@ impl HttpClient {
                 )),
             }))
         } else {
-            let typed: Option<serde_json::Value>;
+            let typed: Option<VerifyGithubActionsApiError>;
             let parse_error: Option<String>;
             match status_code {
-                _ => match serde_json::from_str::<serde_json::Value>(&body_text) {
+                401u16 => match serde_json::from_str::<ErrorResponse>(&body_text) {
                     Ok(v) => {
-                        typed = Some(v);
+                        typed = Some(VerifyGithubActionsApiError::Status401(v));
+                        parse_error = None;
+                    }
+                    Err(e) => {
+                        typed = None;
+                        parse_error = Some(e.to_string());
+                    }
+                },
+                500u16 => match serde_json::from_str::<ErrorResponse>(&body_text) {
+                    Ok(v) => {
+                        typed = Some(VerifyGithubActionsApiError::Status500(v));
+                        parse_error = None;
+                    }
+                    Err(e) => {
+                        typed = None;
+                        parse_error = Some(e.to_string());
+                    }
+                },
+                _ => match serde_json::from_str::<ErrorResponse>(&body_text) {
+                    Ok(v) => {
+                        typed = Some(VerifyGithubActionsApiError::Default(v));
                         parse_error = None;
                     }
                     Err(e) => {
@@ -2441,7 +3017,7 @@ impl HttpClient {
     pub async fn workspace_existence(
         &self,
         request: WorkspaceExistenceRequest,
-    ) -> Result<WorkspaceExistenceResponse, ApiOpError<serde_json::Value>> {
+    ) -> Result<WorkspaceExistenceResponse, ApiOpError<WorkspaceExistenceApiError>> {
         let request_url = format!("{}{}", self.base_url, "/v1/service/workspaces/existence");
         let mut req = self.http_client.post(request_url);
         req = req
@@ -2489,12 +3065,32 @@ impl HttpClient {
                 )),
             }))
         } else {
-            let typed: Option<serde_json::Value>;
+            let typed: Option<WorkspaceExistenceApiError>;
             let parse_error: Option<String>;
             match status_code {
-                _ => match serde_json::from_str::<serde_json::Value>(&body_text) {
+                400u16 => match serde_json::from_str::<ErrorResponse>(&body_text) {
                     Ok(v) => {
-                        typed = Some(v);
+                        typed = Some(WorkspaceExistenceApiError::Status400(v));
+                        parse_error = None;
+                    }
+                    Err(e) => {
+                        typed = None;
+                        parse_error = Some(e.to_string());
+                    }
+                },
+                401u16 => match serde_json::from_str::<ErrorResponse>(&body_text) {
+                    Ok(v) => {
+                        typed = Some(WorkspaceExistenceApiError::Status401(v));
+                        parse_error = None;
+                    }
+                    Err(e) => {
+                        typed = None;
+                        parse_error = Some(e.to_string());
+                    }
+                },
+                _ => match serde_json::from_str::<ErrorResponse>(&body_text) {
+                    Ok(v) => {
+                        typed = Some(WorkspaceExistenceApiError::Default(v));
                         parse_error = None;
                     }
                     Err(e) => {
