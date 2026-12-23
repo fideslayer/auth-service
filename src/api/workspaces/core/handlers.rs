@@ -30,7 +30,7 @@ pub(crate) async fn create_workspace(
     h: HeaderMap,
     Json(r): Json<CreateWorkspaceRequest>,
 ) -> Result<Json<Workspace>, ServiceError> {
-    let p = principal(&s, &h).await?;
+    let p = user_principal(&s, &h).await?;
     Ok(Json(
         s.workspace_repository
             .create_workspace(CreateWorkspaceInput {
