@@ -58,7 +58,7 @@ pub(super) fn jwt_with_issuer(issuer: &str, audience: &str, lifetime: i64, kid: 
             "email_verified": true,
             "https://fideslayer.com/workspace_ids": ["workspace-main"]
         }),
-        &EncodingKey::from_secret(SECRET),
+        &EncodingKey::from_secret(SECRET).expect("test secret"),
     )
     .expect("test jwt")
 }

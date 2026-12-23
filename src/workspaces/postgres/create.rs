@@ -1,4 +1,7 @@
-use super::{generated_workspace_id, queries::WorkspaceRow};
+use super::{
+    generated_workspace_id,
+    workspace_row::{workspace_from, WorkspaceRow},
+};
 use crate::{
     error::ServiceError,
     workspaces::{CreateWorkspaceInput, Workspace},
@@ -19,5 +22,5 @@ pub(super) async fn create_workspace(
         .execute(&mut *tx)
         .await?;
     tx.commit().await?;
-    Ok(Workspace::from(row))
+    Ok(workspace_from(row)?)
 }
