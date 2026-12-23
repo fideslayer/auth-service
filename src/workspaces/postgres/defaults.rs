@@ -1,6 +1,7 @@
 use crate::error::ServiceError;
 
-use super::{generated_workspace_id, queries::WorkspaceRow, PostgresWorkspaceRepository};
+use super::workspace_row::{workspace_from, WorkspaceRow};
+use super::{generated_workspace_id, PostgresWorkspaceRepository};
 use crate::workspaces::{CreateWorkspaceInput, ProvisionedWorkspace, Workspace};
 use sqlx::PgPool;
 
@@ -18,7 +19,7 @@ pub(super) async fn provision_default_workspace(
     {
         tx.commit().await?;
         return Ok(ProvisionedWorkspace {
-            workspace: Workspace::from(row),
+            workspace: workspace_from(row)?,
             created: false,
         });
     }
@@ -50,7 +51,7 @@ pub(super) async fn provision_default_workspace(
         .await?;
         tx.commit().await?;
         return Ok(ProvisionedWorkspace {
-            workspace: Workspace::from(row),
+            workspace: workspace_from(row)?,
             created: true,
         });
     }
@@ -63,7 +64,7 @@ pub(super) async fn provision_default_workspace(
     .await?;
     tx.commit().await?;
     Ok(ProvisionedWorkspace {
-        workspace: Workspace::from(existing),
+        workspace: workspace_from(existing)?,
         created: false,
     })
 }
@@ -72,12 +73,11 @@ pub(super) async fn get_default_workspace(
     pool: &PgPool,
     user_id: &str,
 ) -> Result<Option<Workspace>, ServiceError> {
-    sqlx::query_as::<_, WorkspaceRow>(
+    let row = sqlx::query_as::<_, WorkspaceRow>(
         "SELECT w.id, w.name, w.created_by, w.archived_at, w.created_at, w.updated_at, w.registry_url FROM user_default_workspaces d JOIN workspaces w ON w.id = d.workspace_id WHERE d.user_id = $1",
     )
     .bind(user_id)
     .fetch_optional(pool)
-    .await
-    .map(|row| row.map(Workspace::from))
-    .map_err(ServiceError::from)
+    .await?;
+    Ok(row.map(workspace_from).transpose()?)
 }

@@ -32,7 +32,6 @@ async-trait = "0.1"
 base64 = "0.22"
 axum = "0.8"
 jiff = { version = "0.2", default-features = false, features = ["std"] }
-jiff-sqlx = { version = "0.1", features = ["postgres"] }
 jsonwebtoken = { version = "12", features = ["aws_lc_rs"] }
 minijinja = "2"
 pem = "3"
@@ -41,7 +40,7 @@ ring = "0.17"
 reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
-sqlx = { version = "0.8", default-features = false, features = ["macros", "migrate", "postgres", "runtime-tokio-rustls"] }
+sqlx = { version = "0.8", default-features = false, features = ["macros", "migrate", "postgres", "runtime-tokio-rustls", "time"] }
 subtle = "2"
 thiserror = "2"
 tracing = "0.1"
