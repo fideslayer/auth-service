@@ -63,6 +63,7 @@ flowchart LR
 - `src/clock.rs` — stable serialization of API timestamps.
 - `src/telemetry.rs` — vendor-neutral OpenTelemetry setup.
 - `src/error.rs` — service errors and their HTTP response mapping.
+- `src/error/framework.rs` — the same error body for the answers that the framework writes.
 - `infra/` — deployment and Auth0 infrastructure contracts, separate from application code.
 
 ## Ownership boundary
