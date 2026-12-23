@@ -11,7 +11,7 @@ const NONE_ALG_TOKEN: &str = "eyJhbGciOiJub25lIiwidHlwIjoiSldUIn0.e30.";
 async fn hs256_token_is_rejected() {
     let mut header = Header::new(Algorithm::HS256);
     header.kid = Some(KID.to_string());
-    let key = EncodingKey::from_secret(b"shared-secret");
+    let key = EncodingKey::from_secret(b"shared-secret").expect("test secret");
     let token = encode(&header, &claims(), &key).expect("hs256 jwt");
     assert!(matches!(
         verify(&token).await,
