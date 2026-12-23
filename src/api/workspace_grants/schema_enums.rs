@@ -32,11 +32,3 @@ pub(crate) enum ResourceTypeName {
     Reports,
     Access,
 }
-
-#[derive(Debug, Deserialize, ToSchema)]
-#[serde(rename_all = "snake_case")]
-pub(crate) enum EnvironmentName {
-    Production,
-    Staging,
-    Preview,
-}

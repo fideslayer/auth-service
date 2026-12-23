@@ -1558,14 +1558,6 @@
           "preview"
         ]
       },
-      "EnvironmentName": {
-        "type": "string",
-        "enum": [
-          "production",
-          "staging",
-          "preview"
-        ]
-      },
       "GithubActionsClaims": {
         "type": "object",
         "description": "Verified claims of a GitHub Actions OIDC ID token.",
@@ -1649,7 +1641,7 @@
           "environments": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/EnvironmentName"
+              "$ref": "#/components/schemas/Environment"
             },
             "description": "Some of `production`, `staging` and `preview`."
           },
