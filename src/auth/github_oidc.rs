@@ -4,6 +4,7 @@ use serde::{Deserialize, Serialize};
 use utoipa::ToSchema;
 
 use super::{
+    claim_parsing::jwt_error_text,
     jwks::{decoding_key_for_kid, github_source},
     verify::bearer_token,
     JwksCache,
@@ -47,7 +48,7 @@ pub async fn verify_github_actions_token(
     validation.set_audience(&[settings.github_oidc.audience.as_str()]);
     validation.set_issuer(&[settings.github_oidc.issuer.as_str()]);
     let data = decode::<GithubActionsClaims>(token, &key, &validation).map_err(|error| {
-        tracing::warn!(error = %error, "github actions jwt verification failed");
+        tracing::warn!(error = %jwt_error_text(&error), "github actions jwt verification failed");
         ServiceError::Unauthorized
     })?;
     Ok(data.claims)

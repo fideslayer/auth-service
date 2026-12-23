@@ -40,7 +40,22 @@ fn log_text(error: &(dyn std::error::Error + 'static)) -> String {
     match smtp.status() {
         Some(code) => format!("SMTP status {code}"),
         None if smtp.is_response() => "SMTP response error: unreadable relay reply".to_string(),
-        None => smtp.to_string(),
+        None => format!("SMTP {} error", smtp_kind(smtp)),
+    }
+}
+
+/// The kind of an SMTP error without its source text, which can quote the relay reply.
+fn smtp_kind(smtp: &lettre::transport::smtp::Error) -> &'static str {
+    if smtp.is_timeout() {
+        "timeout"
+    } else if smtp.is_tls() {
+        "tls"
+    } else if smtp.is_client() {
+        "client"
+    } else if smtp.is_transport_shutdown() {
+        "transport shutdown"
+    } else {
+        "connection"
     }
 }
 
