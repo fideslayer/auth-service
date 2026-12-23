@@ -110,13 +110,14 @@ pub(crate) async fn framework_error(response: Response) -> Response {
         return response;
     }
     let code = match status {
+        StatusCode::BAD_REQUEST => ErrorCode::BadRequest,
         StatusCode::NOT_FOUND => ErrorCode::NotFound,
         StatusCode::METHOD_NOT_ALLOWED => ErrorCode::MethodNotAllowed,
         _ if status.is_server_error() => ErrorCode::Internal,
         _ => ErrorCode::InvalidRequest,
     };
     let (mut parts, body) = response.into_parts();
-    let text = match to_bytes(body, 64 * 1024).await {
+    let text = match to_bytes(body, usize::MAX).await {
         Ok(bytes) => String::from_utf8_lossy(&bytes).into_owned(),
         Err(error) => {
             warn!(%error, "could not read the text of an error answer");

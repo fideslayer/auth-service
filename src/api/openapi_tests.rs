@@ -101,7 +101,7 @@ async fn framework_error_answers_match_the_documented_error_schema() {
     for (method, path, body, status, code) in [
         ("GET", "/no-such-route", "", 404, "not_found"),
         ("GET", "/v1/authorize", "", 405, "method_not_allowed"),
-        ("POST", "/v1/authorize", "{", 400, "invalid_request"),
+        ("POST", "/v1/authorize", "{", 400, "bad_request"),
         ("POST", "/v1/authorize", "{}", 422, "invalid_request"),
     ] {
         let request = Request::builder()
