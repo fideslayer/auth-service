@@ -84,7 +84,9 @@ const TEXT_TEMPLATE: &str = include_str!("../../email-templates/workspace-invite
 const SUBJECT_TEMPLATE: &str = include_str!("../../email-templates/workspace-invite.subject.txt");
 
 /// Returns `(subject, html, text)`. The `.html` template escapes names and
-/// addresses; the text parts do not.
+/// addresses; the text parts do not, but control characters in names are
+/// replaced with spaces so a name cannot start a new line or header in the
+/// subject or the plain-text body.
 ///
 /// # Panics
 ///
@@ -102,10 +104,13 @@ pub(crate) fn render(
         env.add_template(name, source)
             .expect("bundled email template parses");
     }
+    let inviter = invite
+        .inviter
+        .map_or_else(|| "A teammate".to_owned(), single_line);
     let context = minijinja::context! {
-        inviter => invite.inviter.unwrap_or("A teammate"),
+        inviter => inviter,
         show_inviter => invite.inviter.is_some(),
-        workspace => invite.workspace_name,
+        workspace => single_line(invite.workspace_name),
         role => invite.role,
         sign_in_url => &settings.web_app_url,
         recipient => invite.to,
@@ -120,6 +125,14 @@ pub(crate) fn render(
         part("workspace-invite.html"),
         part("workspace-invite.txt"),
     )
+}
+
+/// Replaces every control character, including CR and LF, with a space.
+fn single_line(value: &str) -> String {
+    value
+        .chars()
+        .map(|c| if c.is_control() { ' ' } else { c })
+        .collect()
 }
 
 mod smtp;
