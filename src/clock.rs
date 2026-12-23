@@ -6,7 +6,7 @@ use serde::{de::Error, Deserialize, Deserializer, Serializer};
 /// Formats like chrono's `to_rfc3339_opts(SecondsFormat::AutoSi, true)`: `Z` and 0, 3, 6 or 9 fraction digits.
 fn format_rfc3339(ts: Timestamp) -> String {
     let base = ts
-        .to_zoned(jiff::tz::TimeZone::UTC)
+        .to_zoned_datetime(jiff::tz::TimeZone::UTC)
         .strftime("%Y-%m-%dT%H:%M:%S")
         .to_string();
     // jiff gives negative nanoseconds before 1970; chrono's fraction is always positive.
