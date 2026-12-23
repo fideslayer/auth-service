@@ -47,7 +47,7 @@ fn headers_with_string_mfa_claim() -> HeaderMap {
             "exp": jiff::Timestamp::now().as_second() + 300,
             "https://fideslayer.com/mfa_verified": "true"
         }),
-        &EncodingKey::from_secret(SECRET),
+        &EncodingKey::from_secret(SECRET).expect("test secret"),
     )
     .expect("test jwt");
     let mut headers = HeaderMap::new();

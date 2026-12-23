@@ -45,7 +45,12 @@ fn headers_with_boolean_claim(claim_name: &str) -> HeaderMap {
         "exp": jiff::Timestamp::now().as_second() + 300,
     });
     claims[claim_name] = json!(true);
-    let token = encode(&header, &claims, &EncodingKey::from_secret(SECRET)).expect("test jwt");
+    let token = encode(
+        &header,
+        &claims,
+        &EncodingKey::from_secret(SECRET).expect("test secret"),
+    )
+    .expect("test jwt");
     let mut headers = HeaderMap::new();
     headers.insert("authorization", format!("Bearer {token}").parse().unwrap());
     headers

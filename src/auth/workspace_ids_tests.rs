@@ -48,7 +48,7 @@ async fn non_array_workspace_ids_claim_is_rejected_during_token_verification() {
             "exp": jiff::Timestamp::now().as_second() + 300,
             "https://fideslayer.com/workspace_ids": "workspace-main"
         }),
-        &EncodingKey::from_secret(SECRET),
+        &EncodingKey::from_secret(SECRET).expect("test secret"),
     )
     .expect("test jwt");
     let mut headers = HeaderMap::new();

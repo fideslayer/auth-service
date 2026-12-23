@@ -48,7 +48,7 @@ async fn verified_token_projects_whitespace_separated_scopes() {
             "exp": jiff::Timestamp::now().as_second() + 300,
             "scope": "fideslayer:read\tfideslayer:write\nprofile"
         }),
-        &EncodingKey::from_secret(SECRET),
+        &EncodingKey::from_secret(SECRET).expect("test secret"),
     )
     .expect("test jwt");
     let mut headers = HeaderMap::new();
@@ -82,7 +82,7 @@ async fn verify_bearer_rejects_a_non_string_scope_claim() {
             "exp": jiff::Timestamp::now().as_second() + 300,
             "scope": ["fideslayer:read", "fideslayer:write"]
         }),
-        &EncodingKey::from_secret(SECRET),
+        &EncodingKey::from_secret(SECRET).expect("test secret"),
     )
     .expect("test jwt");
     let mut headers = HeaderMap::new();

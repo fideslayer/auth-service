@@ -47,7 +47,7 @@ fn headers(clearance: &str) -> HeaderMap {
             "exp": jiff::Timestamp::now().as_second() + 300,
             "https://fideslayer.com/clearance": clearance,
         }),
-        &EncodingKey::from_secret(SECRET),
+        &EncodingKey::from_secret(SECRET).expect("test secret"),
     )
     .expect("test jwt");
     let mut headers = HeaderMap::new();
@@ -89,7 +89,7 @@ async fn unknown_clearance_claim_is_rejected_during_token_verification() {
             "exp": jiff::Timestamp::now().as_second() + 300,
             "https://fideslayer.com/clearance": "top_secret"
         }),
-        &EncodingKey::from_secret(SECRET),
+        &EncodingKey::from_secret(SECRET).expect("test secret"),
     )
     .expect("test jwt");
     let mut headers = HeaderMap::new();
@@ -120,7 +120,7 @@ async fn non_string_clearance_claim_is_rejected_during_token_verification() {
             "exp": jiff::Timestamp::now().as_second() + 300,
             "https://fideslayer.com/clearance": true
         }),
-        &EncodingKey::from_secret(SECRET),
+        &EncodingKey::from_secret(SECRET).expect("test secret"),
     )
     .expect("test jwt");
     let mut headers = HeaderMap::new();

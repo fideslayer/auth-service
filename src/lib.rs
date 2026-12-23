@@ -16,6 +16,7 @@ mod registry_cleanup;
 mod telemetry;
 #[cfg(test)]
 mod telemetry_tests;
+mod timestamps;
 mod trace_ids;
 mod user_capabilities;
 #[allow(dead_code)]
