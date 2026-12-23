@@ -3,9 +3,8 @@ use sqlx::types::time::OffsetDateTime;
 
 use crate::workspaces::Workspace;
 
-// TIMESTAMPTZ <-> jiff::Timestamp round-trips through unix nanoseconds. The only
-// failure mode of from_nanosecond is values outside jiff's range, which a
-// TIMESTAMPTZ column (bounded to ~292,000 years from the epoch) cannot hold.
+// TIMESTAMPTZ <-> jiff::Timestamp round-trips through unix nanoseconds.
+// shortcut: a stored value beyond jiff's range panics here (old jiff-sqlx returned a decode error), upgrade to a fallible conversion across the repository calls
 pub(super) fn timestamp_from(offset: OffsetDateTime) -> Timestamp {
     Timestamp::from_nanosecond(offset.unix_timestamp_nanos()).expect("timestamp in range")
 }

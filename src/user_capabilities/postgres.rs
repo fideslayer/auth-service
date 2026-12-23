@@ -31,8 +31,7 @@ impl UserCapabilityRepository for PostgresUserCapabilityRepository {
         .bind(user_id)
         .fetch_all(&self.pool)
         .await?;
-        // TIMESTAMPTZ <-> jiff::Timestamp round-trips through unix nanoseconds;
-        // a stored value can never be outside jiff's range.
+        // shortcut: a stored value beyond jiff's range panics here (old jiff-sqlx returned a decode error), upgrade with the workspace_row conversion
         let updated_at = rows.first().map(|(_, updated_at)| {
             Timestamp::from_nanosecond(updated_at.unix_timestamp_nanos())
                 .expect("timestamp in range")
