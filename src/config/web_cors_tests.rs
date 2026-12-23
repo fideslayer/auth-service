@@ -61,6 +61,14 @@ fn an_empty_list_is_logged() {
 
 #[test]
 fn startup_settings_read_the_allowed_origins() {
+    let keys = [
+        "AUTH_SERVICE_DATABASE_URL",
+        "AUTH0_ISSUER",
+        "AUTH0_AUDIENCE",
+        "AUTH0_JWKS_URL",
+        "AUTH_SERVICE_API_KEY",
+        KEY,
+    ];
     for (key, value) in [
         (
             "AUTH_SERVICE_DATABASE_URL",
@@ -77,9 +85,27 @@ fn startup_settings_read_the_allowed_origins() {
     ] {
         std::env::set_var(key, value);
     }
-    let settings = Settings::from_env().unwrap();
+    let settings = Settings::from_env();
+    // Remove what this test set, so other tests in the process do not see it.
+    for key in keys {
+        std::env::remove_var(key);
+    }
     assert_eq!(
-        settings.web_cors_allowed_origins,
+        settings.unwrap().web_cors_allowed_origins,
         ["https://app.example.test"]
+    );
+}
+
+#[test]
+fn plain_http_is_accepted_only_for_loopback() {
+    let (logs, _guard) = capture_logs();
+    let kept =
+        from_setting("http://localhost:5173, http://127.0.0.1:3000, http://app.example.test");
+    assert_eq!(kept, ["http://localhost:5173", "http://127.0.0.1:3000"]);
+    assert!(
+        logs.text()
+            .contains("entry \"http://app.example.test\" is not"),
+        "{}",
+        logs.text()
     );
 }

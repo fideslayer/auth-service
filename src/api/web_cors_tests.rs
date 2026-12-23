@@ -66,3 +66,26 @@ async fn a_long_header_list_is_cut_in_the_log() {
         logs.len()
     );
 }
+
+#[tokio::test]
+async fn a_refused_request_without_a_preflight_is_logged_with_its_trace() {
+    let (logs, _guard) = capture_logs();
+    let app = apply(
+        Router::<()>::new().route("/it", axum::routing::get(|| async {})),
+        &[HeaderValue::from_static(ORIGIN)],
+    );
+    let request = Request::get("/it")
+        .header(header::ORIGIN, "https://evil.example.test")
+        .body(Body::empty())
+        .unwrap();
+    let span = tracing::info_span!("request");
+    let trace_id = span.in_scope(|| current_trace_ids().0).unwrap();
+    let response = app.oneshot(request).instrument(span).await.unwrap();
+    let logs = logs.text();
+    assert_eq!(logs.matches("CORS preflight refused").count(), 1, "{logs}");
+    assert!(
+        logs.contains("reason=origin") && logs.contains(&trace_id),
+        "{logs}"
+    );
+    assert_eq!(response.headers()["x-trace-id"], trace_id.as_str());
+}

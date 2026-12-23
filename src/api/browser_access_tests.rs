@@ -119,7 +119,7 @@ async fn cors_preflight_allows_only_the_configured_web_origin() {
             .header(header::ACCESS_CONTROL_REQUEST_METHOD, "PUT")
             .header(
                 header::ACCESS_CONTROL_REQUEST_HEADERS,
-                "authorization,content-type,traceparent",
+                "authorization,content-type,traceparent,tracestate",
             )
             .body(Body::empty())
             .unwrap()
@@ -129,9 +129,9 @@ async fn cors_preflight_allows_only_the_configured_web_origin() {
     let allow_headers = allowed.headers()[header::ACCESS_CONTROL_ALLOW_HEADERS]
         .to_str()
         .unwrap();
-    assert!(allow_headers
-        .split(',')
-        .any(|name| name.trim() == "traceparent"));
+    for name in ["authorization", "content-type", "traceparent", "tracestate"] {
+        assert!(allow_headers.contains(name), "{allow_headers}");
+    }
     assert_eq!(
         allowed
             .headers()

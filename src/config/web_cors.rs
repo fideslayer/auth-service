@@ -35,11 +35,17 @@ fn from_setting(value: &str) -> Vec<HeaderValue> {
     origins
 }
 
+/// Plain http is accepted only for a loopback host, for local development.
+fn is_loopback(url: &reqwest::Url) -> bool {
+    matches!(url.host_str(), Some("localhost" | "127.0.0.1" | "[::1]"))
+}
+
 /// Accepts only the form a browser sends in `Origin`; any other form never matches.
 fn origin(entry: &str) -> Result<HeaderValue, ServiceError> {
     reqwest::Url::parse(entry)
         .ok()
-        .filter(|url| matches!(url.scheme(), "http" | "https") && !entry.contains('*'))
+        .filter(|url| url.scheme() == "https" || (url.scheme() == "http" && is_loopback(url)))
+        .filter(|_| !entry.contains('*'))
         .filter(|url| url.origin().ascii_serialization() == entry)
         .and_then(|_| HeaderValue::from_str(entry).ok())
         .ok_or_else(|| {
