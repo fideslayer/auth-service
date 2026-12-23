@@ -57,11 +57,7 @@ impl WorkspaceRepository for PostgresWorkspaceRepository {
         queries::get_workspaces(self, ids).await
     }
     async fn list_user_workspaces(&self, u: &str) -> Result<Vec<Workspace>, ServiceError> {
-        let rows = sqlx::query_as::<_,workspace_row::WorkspaceRow>("SELECT w.id,w.name,w.created_by,w.archived_at,w.created_at,w.updated_at,w.registry_url FROM workspace_memberships m JOIN workspaces w ON w.id=m.workspace_id WHERE m.user_id=$1 AND w.archived_at IS NULL ORDER BY w.created_at").bind(u).fetch_all(&self.pool).await?;
-        Ok(rows
-            .into_iter()
-            .map(workspace_row::workspace_from)
-            .collect::<Result<Vec<Workspace>, sqlx::Error>>()?)
+        queries::list_user_workspaces(self, u).await
     }
     async fn get_membership(
         &self,

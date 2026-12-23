@@ -107,6 +107,22 @@ pub(super) async fn archive_workspace(
     Ok(row.map(workspace_from).transpose()?)
 }
 
+pub(super) async fn list_user_workspaces(
+    repository: &PostgresWorkspaceRepository,
+    user_id: &str,
+) -> Result<Vec<Workspace>, ServiceError> {
+    let rows = sqlx::query_as::<_, WorkspaceRow>(
+        "SELECT w.id,w.name,w.created_by,w.archived_at,w.created_at,w.updated_at,w.registry_url FROM workspace_memberships m JOIN workspaces w ON w.id=m.workspace_id WHERE m.user_id=$1 AND w.archived_at IS NULL ORDER BY w.created_at",
+    )
+    .bind(user_id)
+    .fetch_all(&repository.pool)
+    .await?;
+    Ok(rows
+        .into_iter()
+        .map(workspace_from)
+        .collect::<Result<Vec<Workspace>, sqlx::Error>>()?)
+}
+
 pub(super) fn membership(row: (String, String, String)) -> WorkspaceMembership {
     let (w, u, r) = row;
     WorkspaceMembership {
