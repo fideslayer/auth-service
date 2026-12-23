@@ -12,7 +12,13 @@ async fn error_response(error: ServiceError) -> (axum::http::StatusCode, serde_j
     );
     let status = response.status();
     let body = to_bytes(response.into_body(), usize::MAX).await.unwrap();
-    (status, serde_json::from_slice(&body).unwrap())
+    let mut body: serde_json::Value = serde_json::from_slice(&body).unwrap();
+    let trace_id = body.as_object_mut().unwrap().remove("trace_id");
+    assert!(
+        trace_id.is_some(),
+        "error case {label} must carry a trace_id"
+    );
+    (status, body)
 }
 
 #[tokio::test]

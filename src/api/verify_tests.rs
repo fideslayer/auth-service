@@ -70,10 +70,9 @@ async fn verify_endpoint_returns_safe_error_body_for_authentication_failures() {
     for request in requests {
         let response = app().oneshot(request).await.unwrap();
         assert_eq!(response.status(), StatusCode::UNAUTHORIZED);
-        assert_eq!(
-            response_body(response).await,
-            json!({"error": "unauthorized", "code": "unauthorized"})
-        );
+        let body = response_body(response).await;
+        assert_eq!(body["error"], "unauthorized");
+        assert_eq!(body["code"], "unauthorized");
     }
 }
 
@@ -91,10 +90,9 @@ async fn verify_endpoint_rejects_a_non_boolean_email_verified_claim() {
     let response = app().oneshot(request).await.unwrap();
 
     assert_eq!(response.status(), StatusCode::UNAUTHORIZED);
-    assert_eq!(
-        response_body(response).await,
-        json!({"error": "unauthorized", "code": "unauthorized"})
-    );
+    let body = response_body(response).await;
+    assert_eq!(body["error"], "unauthorized");
+    assert_eq!(body["code"], "unauthorized");
 }
 
 #[tokio::test]

@@ -2,4 +2,4 @@
 "auth-service": minor
 ---
 
-Every error answer is `{"error", "code"}`, and `openapi.json` and the generated client now describe it. A request that the framework rejects (bad body) answers in the same shape. Status codes and error texts are unchanged.
+The error answers that `openapi.json` documents are `{"error", "code", "trace_id"}`, and the generated client describes them. A request body that the framework rejects answers in the same shape. `trace_id` finds the log line of the error. Status codes and existing error texts are unchanged.

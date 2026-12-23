@@ -329,11 +329,13 @@ pub struct AgentModeResponse {
     pub mode: String,
     pub person_user_id: String,
 }
-///Body of every error answer.
+///Body of the error answers that the contract documents.
 #[derive(Debug, Clone, Deserialize, Serialize)]
 pub struct ErrorResponse {
     pub code: ErrorCode,
     pub error: String,
+    ///Finds the log line of this error, and its trace when telemetry is on.
+    pub trace_id: String,
 }
 ///Stable, machine-readable kind of an error answer.
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize, Default)]

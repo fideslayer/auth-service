@@ -8,15 +8,22 @@ use axum::{
 };
 use tracing::{warn, Span};
 
-use super::{ErrorCode, ErrorResponse};
+use super::ErrorResponse;
 
 /// The `error` text when the framework gave none that can be read.
-const NO_REASON: &str = "The service could not tell why this request failed. \
-                         Send it again, and report it if it fails again.";
+fn no_text(status: StatusCode) -> String {
+    let reason = status.canonical_reason().unwrap_or("unknown reason");
+    let reason = reason.to_lowercase();
+    if status.is_server_error() {
+        format!("The service failed on this request: {reason}. Report it with the trace_id.")
+    } else {
+        format!("The service rejected this request: {reason}. Correct the request first.")
+    }
+}
 
 /// Gives a request that the framework rejected in plain text the
 /// [`ErrorResponse`] body. The status and the other headers stay, and `error`
-/// is the framework's text, or [`NO_REASON`]. A 404 or 405 of the router is not
+/// is the framework's text, or [`no_text`]. A 404 or 405 of the router is not
 /// a documented answer and passes unchanged.
 pub(crate) async fn framework_error(response: Response) -> Response {
     let status = response.status();
@@ -41,14 +48,12 @@ pub(crate) async fn framework_error(response: Response) -> Response {
         }
     };
     let error = if text.is_empty() {
-        NO_REASON.to_string()
+        no_text(status)
     } else {
         text
     };
-    let code = ErrorCode::of(status);
-    let (json, body) = Json(ErrorResponse { error, code })
-        .into_response()
-        .into_parts();
+    let answer = ErrorResponse::new(status, error.clone(), &error);
+    let (json, body) = Json(answer).into_response().into_parts();
     parts.headers.remove(header::CONTENT_LENGTH);
     parts.headers.extend(json.headers);
     Response::from_parts(parts, body)

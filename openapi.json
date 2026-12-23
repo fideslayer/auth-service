@@ -2158,10 +2158,11 @@
       },
       "ErrorResponse": {
         "type": "object",
-        "description": "Body of every error answer.",
+        "description": "Body of the error answers that the contract documents.",
         "required": [
           "error",
-          "code"
+          "code",
+          "trace_id"
         ],
         "properties": {
           "code": {
@@ -2169,6 +2170,10 @@
           },
           "error": {
             "type": "string"
+          },
+          "trace_id": {
+            "type": "string",
+            "description": "Finds the log line of this error, and its trace when telemetry is on."
           }
         }
       },

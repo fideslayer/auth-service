@@ -10,6 +10,7 @@ mod error;
 mod error_tests;
 mod invitation_email;
 mod registry_cleanup;
+mod request_span;
 
 mod telemetry;
 #[cfg(test)]

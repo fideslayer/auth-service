@@ -64,6 +64,8 @@ flowchart LR
 - `src/telemetry.rs` — vendor-neutral OpenTelemetry setup.
 - `src/error.rs` — service errors and their HTTP response mapping.
 - `src/error/framework.rs` — the same error body for the answers that the framework writes.
+- `src/error/response.rs` — the error body, its codes and its trace code.
+- `src/request_span.rs` — the trace of the inbound request.
 - `infra/` — deployment and Auth0 infrastructure contracts, separate from application code.
 
 ## Ownership boundary

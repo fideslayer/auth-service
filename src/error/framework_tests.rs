@@ -34,19 +34,26 @@ async fn framework_answers_use_the_code_of_their_status() {
 }
 
 #[tokio::test]
-async fn an_answer_with_no_text_says_so() {
-    let mut response = Response::new(Body::empty());
-    *response.status_mut() = StatusCode::BAD_REQUEST;
+async fn an_answer_with_no_text_names_the_cause_of_its_status() {
+    for (status, error) in [
+        (
+            StatusCode::PAYLOAD_TOO_LARGE,
+            "The service rejected this request: payload too large. Correct the request first.",
+        ),
+        (
+            StatusCode::BAD_GATEWAY,
+            "The service failed on this request: bad gateway. Report it with the trace_id.",
+        ),
+    ] {
+        let mut response = Response::new(Body::empty());
+        *response.status_mut() = status;
 
-    let response = framework_error(response).await;
+        let response = framework_error(response).await;
 
-    let body = to_bytes(response.into_body(), usize::MAX).await.unwrap();
-    let body: serde_json::Value = serde_json::from_slice(&body).unwrap();
-    assert_eq!(
-        body["error"],
-        "The service could not tell why this request failed. \
-         Send it again, and report it if it fails again."
-    );
+        let body = to_bytes(response.into_body(), usize::MAX).await.unwrap();
+        let body: serde_json::Value = serde_json::from_slice(&body).unwrap();
+        assert_eq!(body["error"], error);
+    }
 }
 
 #[tokio::test]
