@@ -3,6 +3,8 @@ use jiff::Timestamp;
 use sqlx::types::time::OffsetDateTime;
 use sqlx::PgPool;
 
+use crate::timestamps::{offset_from, timestamp_from};
+
 use crate::{
     error::ServiceError,
     user_capabilities::{CustomAgentCapability, UserCapabilityProfile, UserCapabilityRepository},
@@ -31,11 +33,10 @@ impl UserCapabilityRepository for PostgresUserCapabilityRepository {
         .bind(user_id)
         .fetch_all(&self.pool)
         .await?;
-        // shortcut: a stored value beyond jiff's range panics here (old jiff-sqlx returned a decode error), upgrade with the workspace_row conversion
-        let updated_at = rows.first().map(|(_, updated_at)| {
-            Timestamp::from_nanosecond(updated_at.unix_timestamp_nanos())
-                .expect("timestamp in range")
-        });
+        let updated_at = rows
+            .first()
+            .map(|(_, updated_at)| timestamp_from(*updated_at))
+            .transpose()?;
         let requested_capabilities = rows
             .into_iter()
             .map(|(capability, _)| match capability.as_str() {
@@ -65,10 +66,7 @@ impl UserCapabilityRepository for PostgresUserCapabilityRepository {
              ON CONFLICT (user_id) DO UPDATE SET updated_at = EXCLUDED.updated_at",
         )
         .bind(user_id)
-        .bind(
-            OffsetDateTime::from_unix_timestamp_nanos(updated_at.as_nanosecond())
-                .expect("timestamp in range"),
-        )
+        .bind(offset_from(updated_at)?)
         .execute(&mut *transaction)
         .await?;
         sqlx::query("DELETE FROM user_custom_agent_capabilities WHERE user_id = $1")
