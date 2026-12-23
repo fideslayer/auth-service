@@ -126,7 +126,10 @@ pub(crate) async fn decoding_key_for_kid(
         }
         None => return Err(ServiceError::Unauthorized),
     };
-    DecodingKey::from_jwk(&jwk).map_err(|_| ServiceError::Unauthorized)
+    // The key comes from our own key source: a bad one is our fault, not the caller's.
+    DecodingKey::from_jwk(&jwk).map_err(|error| {
+        ServiceError::Configuration(format!("unusable signing key in the JWKS: {error}"))
+    })
 }
 
 fn jwk_by_key_id<'jwks>(jwks: &'jwks JwkSet, kid: &str) -> Option<&'jwks Jwk> {
@@ -134,3 +137,7 @@ fn jwk_by_key_id<'jwks>(jwks: &'jwks JwkSet, kid: &str) -> Option<&'jwks Jwk> {
         .iter()
         .find(|jwk| jwk.common.key_id.as_deref() == Some(kid))
 }
+
+#[cfg(test)]
+#[path = "jwks_tests.rs"]
+mod tests;
