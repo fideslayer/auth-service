@@ -24,7 +24,8 @@ async fn a_claim_of_the_wrong_type_is_not_quoted_in_the_log() {
     header.kid = Some(KID.to_string());
     let claims = json!({"sub": 4_815_162_342_u64, "aud": AUDIENCE, "exp": 4_102_444_800_u64});
     // The secret of the key set in `settings()`.
-    let key = EncodingKey::from_secret(b"fideslayer-test-secret-with-enough-entropy");
+    let key = EncodingKey::from_secret(b"fideslayer-test-secret-with-enough-entropy")
+        .expect("test secret");
     let token = encode(&header, &claims, &key).unwrap();
     let mut headers = HeaderMap::new();
     headers.insert(
