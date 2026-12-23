@@ -38,7 +38,7 @@ async fn an_answer_with_no_text_names_the_cause_of_its_status() {
     for (status, error) in [
         (
             StatusCode::PAYLOAD_TOO_LARGE,
-            "The service rejected this request: payload too large. Correct the request first.",
+            "The service could not accept this request: payload too large.",
         ),
         (
             StatusCode::BAD_GATEWAY,

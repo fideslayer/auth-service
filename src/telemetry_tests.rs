@@ -10,9 +10,10 @@ use tracing_subscriber::layer::SubscriberExt;
 
 use super::telemetry::{record_response, request_span};
 
-async fn exported_request_span(request: Request<Body>) -> SpanData {
+pub(crate) async fn exported_request_span(request: Request<Body>) -> SpanData {
     let app = Router::new()
         .route("/ok", get(|| async { StatusCode::OK }))
+        .route("/users/{id}", get(|| async { StatusCode::OK }))
         .route("/fail", get(|| async { StatusCode::INTERNAL_SERVER_ERROR }))
         .layer(
             TraceLayer::new_for_http()
@@ -38,7 +39,7 @@ pub(crate) async fn exported_span(app: Router, request: Request<Body>) -> SpanDa
     spans.remove(0)
 }
 
-fn attribute(span: &SpanData, key: &str) -> Option<Value> {
+pub(crate) fn attribute(span: &SpanData, key: &str) -> Option<Value> {
     span.attributes
         .iter()
         .find(|kv| kv.key.as_str() == key)

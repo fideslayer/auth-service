@@ -14,6 +14,8 @@ mod request_span;
 
 mod telemetry;
 #[cfg(test)]
+mod telemetry_request_tests;
+#[cfg(test)]
 mod telemetry_tests;
 mod user_capabilities;
 #[allow(dead_code)]

@@ -3,7 +3,9 @@ use axum::{
     response::{IntoResponse, Response},
     Json,
 };
+use serde::Serialize;
 use thiserror::Error;
+use utoipa::ToSchema;
 
 mod framework;
 #[cfg(test)]
@@ -38,6 +40,34 @@ pub enum ServiceError {
     Database(#[from] sqlx::Error),
     #[error(transparent)]
     Migration(#[from] sqlx::migrate::MigrateError),
+}
+
+/// Stable, machine-readable kind of an error answer.
+#[derive(Debug, Clone, Copy, Serialize, ToSchema)]
+#[serde(rename_all = "snake_case")]
+pub(crate) enum ErrorCode {
+    Unauthorized,
+    Forbidden,
+    NotFound,
+    BadRequest,
+    Conflict,
+    InvalidRequest,
+    Internal,
+}
+
+impl ErrorCode {
+    /// The code of `status`.
+    fn of(status: StatusCode) -> Self {
+        match status {
+            StatusCode::UNAUTHORIZED => Self::Unauthorized,
+            StatusCode::FORBIDDEN => Self::Forbidden,
+            StatusCode::NOT_FOUND => Self::NotFound,
+            StatusCode::BAD_REQUEST => Self::BadRequest,
+            StatusCode::CONFLICT => Self::Conflict,
+            _ if status.is_server_error() => Self::Internal,
+            _ => Self::InvalidRequest,
+        }
+    }
 }
 
 impl IntoResponse for ServiceError {

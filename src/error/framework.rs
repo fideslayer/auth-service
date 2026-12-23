@@ -17,7 +17,7 @@ fn no_text(status: StatusCode) -> String {
     if status.is_server_error() {
         format!("The service failed on this request: {reason}. Report it with the trace_id.")
     } else {
-        format!("The service rejected this request: {reason}. Correct the request first.")
+        format!("The service could not accept this request: {reason}.")
     }
 }
 
