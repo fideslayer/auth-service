@@ -48,7 +48,6 @@ pub(crate) enum ErrorCode {
     NotFound,
     BadRequest,
     Conflict,
-    MethodNotAllowed,
     InvalidRequest,
     Internal,
 }
@@ -62,7 +61,6 @@ impl ErrorCode {
             Self::NotFound => StatusCode::NOT_FOUND,
             Self::BadRequest => StatusCode::BAD_REQUEST,
             Self::Conflict => StatusCode::CONFLICT,
-            Self::MethodNotAllowed => StatusCode::METHOD_NOT_ALLOWED,
             Self::InvalidRequest => StatusCode::UNPROCESSABLE_ENTITY,
             Self::Internal => StatusCode::INTERNAL_SERVER_ERROR,
         }
@@ -77,7 +75,6 @@ impl ErrorCode {
             Self::NotFound,
             Self::BadRequest,
             Self::Conflict,
-            Self::MethodNotAllowed,
         ]
         .into_iter()
         .find(|code| code.status() == status)

@@ -99,8 +99,6 @@ fn every_error_answer_in_the_contract_has_the_error_schema() {
 #[tokio::test]
 async fn framework_error_answers_match_the_documented_error_schema() {
     for (method, path, body, status, code) in [
-        ("GET", "/no-such-route", "", 404, "not_found"),
-        ("GET", "/v1/authorize", "", 405, "method_not_allowed"),
         ("POST", "/v1/authorize", "{", 400, "bad_request"),
         ("POST", "/v1/authorize", "{}", 422, "invalid_request"),
     ] {
@@ -115,5 +113,18 @@ async fn framework_error_answers_match_the_documented_error_schema() {
         let answer = response_body(response).await;
         assert_eq!(answer["code"], code, "{method} {path}");
         assert!(!answer["error"].as_str().expect("error text").is_empty());
+    }
+}
+
+#[tokio::test]
+async fn unknown_routes_and_wrong_methods_keep_their_empty_answers() {
+    for (path, status) in [("/no-such-route", 404), ("/v1/authorize", 405)] {
+        let request = Request::get(path).body(Body::empty()).expect("request");
+        let response = app().oneshot(request).await.expect("response");
+        assert_eq!(response.status().as_u16(), status, "{path}");
+        let body = to_bytes(response.into_body(), usize::MAX)
+            .await
+            .expect("body");
+        assert!(body.is_empty(), "{path}");
     }
 }

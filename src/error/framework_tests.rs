@@ -34,6 +34,22 @@ async fn framework_answers_use_the_code_of_their_status() {
 }
 
 #[tokio::test]
+async fn an_answer_with_no_text_says_so() {
+    let mut response = Response::new(Body::empty());
+    *response.status_mut() = StatusCode::BAD_REQUEST;
+
+    let response = framework_error(response).await;
+
+    let body = to_bytes(response.into_body(), usize::MAX).await.unwrap();
+    let body: serde_json::Value = serde_json::from_slice(&body).unwrap();
+    assert_eq!(
+        body["error"],
+        "The service could not tell why this request failed. \
+         Send it again, and report it if it fails again."
+    );
+}
+
+#[tokio::test]
 async fn unreadable_error_text_marks_the_request_span_as_error() {
     let app = Router::new()
         .route(

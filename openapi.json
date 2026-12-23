@@ -2152,7 +2152,6 @@
           "not_found",
           "bad_request",
           "conflict",
-          "method_not_allowed",
           "invalid_request",
           "internal"
         ]

@@ -2,7 +2,7 @@
 
 use axum::{
     body::to_bytes,
-    http::header,
+    http::{header, StatusCode},
     response::{IntoResponse, Response},
     Json,
 };
@@ -10,16 +10,25 @@ use tracing::{warn, Span};
 
 use super::{ErrorCode, ErrorResponse};
 
-/// Gives an error answer that the framework wrote as plain text (rejected
-/// request, unknown route, wrong method) the same [`ErrorResponse`]. The status,
-/// the other headers and the text stay.
+/// The `error` text when the framework gave none that can be read.
+const NO_REASON: &str = "The service could not tell why this request failed. \
+                         Send it again, and report it if it fails again.";
+
+/// Gives a request that the framework rejected in plain text the
+/// [`ErrorResponse`] body. The status and the other headers stay, and `error`
+/// is the framework's text, or [`NO_REASON`]. A 404 or 405 of the router is not
+/// a documented answer and passes unchanged.
 pub(crate) async fn framework_error(response: Response) -> Response {
     let status = response.status();
     let is_json = response
         .headers()
         .get(header::CONTENT_TYPE)
         .is_some_and(|value| value == "application/json");
-    if !(status.is_client_error() || status.is_server_error()) || is_json {
+    let is_router_answer = matches!(
+        status,
+        StatusCode::NOT_FOUND | StatusCode::METHOD_NOT_ALLOWED
+    );
+    if !(status.is_client_error() || status.is_server_error()) || is_json || is_router_answer {
         return response;
     }
     let (mut parts, body) = response.into_parts();
@@ -32,7 +41,7 @@ pub(crate) async fn framework_error(response: Response) -> Response {
         }
     };
     let error = if text.is_empty() {
-        status.canonical_reason().unwrap_or("error").to_lowercase()
+        NO_REASON.to_string()
     } else {
         text
     };

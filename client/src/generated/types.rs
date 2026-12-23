@@ -349,8 +349,6 @@ pub enum ErrorCode {
     BadRequest,
     #[serde(rename = "conflict")]
     Conflict,
-    #[serde(rename = "method_not_allowed")]
-    MethodNotAllowed,
     #[serde(rename = "invalid_request")]
     InvalidRequest,
     #[serde(rename = "internal")]
@@ -364,7 +362,6 @@ impl ErrorCode {
             Self::NotFound => "not_found",
             Self::BadRequest => "bad_request",
             Self::Conflict => "conflict",
-            Self::MethodNotAllowed => "method_not_allowed",
             Self::InvalidRequest => "invalid_request",
             Self::Internal => "internal",
         }
