@@ -32,7 +32,7 @@ async-trait = "0.1"
 base64 = "0.22"
 axum = "0.8"
 jiff = { version = "0.2", default-features = false, features = ["std"] }
-jsonwebtoken = { version = "10", features = ["aws_lc_rs"] }
+jsonwebtoken = { version = "12", features = ["aws_lc_rs"] }
 minijinja = "2"
 pem = "3"
 percent-encoding = "2"
@@ -46,7 +46,7 @@ thiserror = "2"
 tracing = "0.1"
 tracing-subscriber = { version = "0.3", features = ["env-filter", "fmt"] }
 tokio = { version = "1", features = ["macros", "rt-multi-thread", "signal"] }
-tower-http = { version = "0.6", features = ["cors", "trace"] }
+tower-http = { version = "0.7", features = ["cors", "trace"] }
 opentelemetry = "0.33"
 opentelemetry-http = "0.33"
 opentelemetry-otlp = { version = "0.33", default-features = false, features = ["trace", "logs", "http-proto", "reqwest-blocking-client", "reqwest-rustls"] }

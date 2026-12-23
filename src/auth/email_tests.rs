@@ -47,7 +47,7 @@ async fn non_string_email_claim_is_rejected_during_token_verification() {
             "exp": jiff::Timestamp::now().as_second() + 300,
             "email": true
         }),
-        &EncodingKey::from_secret(SECRET),
+        &EncodingKey::from_secret(SECRET).expect("test secret"),
     )
     .expect("test jwt");
     let mut headers = HeaderMap::new();
