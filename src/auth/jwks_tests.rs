@@ -9,6 +9,7 @@ async fn a_bad_key_in_our_key_set_is_a_server_error() {
     let source = JwksSource {
         issuer: "https://issuer.example/",
         url: "",
+        upstream: crate::outbound::upstream::AUTH0_JWKS,
         url_setting: "AUTH0_JWKS_URL",
         json: Some(r#"{"keys":[{"kty":"RSA","kid":"bad","n":"!!!","e":"AQAB"}]}"#),
         cache_ttl: Duration::from_secs(1),
