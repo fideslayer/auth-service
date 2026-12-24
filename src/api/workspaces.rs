@@ -42,7 +42,7 @@ pub(crate) async fn get_workspace(
     core::handlers::get_workspace(state, workspace_id, headers).await
 }
 
-#[utoipa::path(post,path="/v1/workspaces",tag="workspaces",request_body=CreateWorkspaceRequest,security(("service_key"=[]),("bearer_auth"=[])),responses((status=200, description = "Successful response", body=Workspace)))]
+#[utoipa::path(post,path="/v1/workspaces",tag="workspaces",request_body=CreateWorkspaceRequest,security(("bearer_auth"=[])),responses((status=200, description = "Successful response", body=Workspace),(status=400, description = "workspace name is required"),(status=401, description = "Missing, expired or invalid bearer token")))]
 pub(crate) async fn create_workspace(
     state: State<AppState>,
     headers: HeaderMap,

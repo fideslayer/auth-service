@@ -424,12 +424,15 @@
                 }
               }
             }
+          },
+          "400": {
+            "description": "workspace name is required"
+          },
+          "401": {
+            "description": "Missing, expired or invalid bearer token"
           }
         },
         "security": [
-          {
-            "service_key": []
-          },
           {
             "bearer_auth": []
           }

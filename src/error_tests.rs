@@ -2,6 +2,9 @@ use axum::{body::to_bytes, response::IntoResponse};
 
 use super::error::ServiceError;
 
+const UNAUTHORIZED_HINT: &str = "Sign in again, then retry with a valid bearer token.";
+const INTERNAL_HINT: &str = "Retry later. If it repeats, contact support with the trace_id.";
+
 async fn error_response(error: ServiceError) -> (axum::http::StatusCode, serde_json::Value) {
     let label = format!("{error:?}");
     let response = error.into_response();
@@ -48,7 +51,12 @@ async fn fixed_client_errors_preserve_their_public_contract() {
     ] {
         let (actual_status, body) = error_response(error).await;
         assert_eq!(actual_status, status);
-        assert_eq!(body, serde_json::json!({"error": message}));
+        let expected = if actual_status == axum::http::StatusCode::UNAUTHORIZED {
+            serde_json::json!({"error": message, "hint": UNAUTHORIZED_HINT})
+        } else {
+            serde_json::json!({"error": message})
+        };
+        assert_eq!(body, expected);
     }
 }
 
@@ -58,7 +66,10 @@ async fn internal_errors_are_redacted_from_public_responses() {
         error_response(ServiceError::Configuration("secret value".to_string())).await;
 
     assert_eq!(status, axum::http::StatusCode::INTERNAL_SERVER_ERROR);
-    assert_eq!(body, serde_json::json!({"error": "internal server error"}));
+    assert_eq!(
+        body,
+        serde_json::json!({"error": "internal server error", "hint": INTERNAL_HINT})
+    );
 }
 
 #[tokio::test]
@@ -67,7 +78,10 @@ async fn json_errors_are_redacted_from_public_responses() {
     let (status, body) = error_response(ServiceError::Json(json_error)).await;
 
     assert_eq!(status, axum::http::StatusCode::INTERNAL_SERVER_ERROR);
-    assert_eq!(body, serde_json::json!({"error": "internal server error"}));
+    assert_eq!(
+        body,
+        serde_json::json!({"error": "internal server error", "hint": INTERNAL_HINT})
+    );
 }
 
 #[tokio::test]
@@ -75,7 +89,10 @@ async fn database_errors_are_redacted_from_public_responses() {
     let (status, body) = error_response(ServiceError::Database(sqlx::Error::RowNotFound)).await;
 
     assert_eq!(status, axum::http::StatusCode::INTERNAL_SERVER_ERROR);
-    assert_eq!(body, serde_json::json!({"error": "internal server error"}));
+    assert_eq!(
+        body,
+        serde_json::json!({"error": "internal server error", "hint": INTERNAL_HINT})
+    );
 }
 
 #[tokio::test]
@@ -84,5 +101,8 @@ async fn migration_errors_are_redacted_from_public_responses() {
     let (status, body) = error_response(ServiceError::Migration(error)).await;
 
     assert_eq!(status, axum::http::StatusCode::INTERNAL_SERVER_ERROR);
-    assert_eq!(body, serde_json::json!({"error": "internal server error"}));
+    assert_eq!(
+        body,
+        serde_json::json!({"error": "internal server error", "hint": INTERNAL_HINT})
+    );
 }
