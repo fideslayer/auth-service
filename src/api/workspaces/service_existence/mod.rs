@@ -43,9 +43,10 @@ pub(crate) struct WorkspaceExistenceResponse {
 pub(super) async fn workspace_existence(
     State(state): State<AppState>,
     headers: HeaderMap,
-    JsonBody(request): JsonBody<WorkspaceExistenceRequest>,
+    body: Result<JsonBody<WorkspaceExistenceRequest>, ServiceError>,
 ) -> Result<Json<WorkspaceExistenceResponse>, ServiceError> {
     auth::require_service_key(&headers, &state.settings)?;
+    let JsonBody(request) = body?;
     if request.workspace_ids.is_empty() || request.workspace_ids.len() > MAX_WORKSPACE_IDS {
         return Err(ServiceError::BadRequest(format!(
             "workspace_ids must hold 1 to {MAX_WORKSPACE_IDS} ids"

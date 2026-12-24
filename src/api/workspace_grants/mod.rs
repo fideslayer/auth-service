@@ -73,9 +73,10 @@ pub(crate) async fn create_grant(
     State(s): State<AppState>,
     PathParam(workspace_id): PathParam<String>,
     h: HeaderMap,
-    JsonBody(request): JsonBody<GrantRequest>,
+    body: Result<JsonBody<GrantRequest>, ServiceError>,
 ) -> Result<(StatusCode, Json<GrantResponse>), ServiceError> {
     let created_by = owner(&s, &h, &workspace_id).await?;
+    let JsonBody(request) = body?;
     let new = NewGrant {
         kind: request.kind()?,
         principal_id: principal_id(&request.principal_id)?,
@@ -109,9 +110,10 @@ pub(crate) async fn put_agent(
     State(s): State<AppState>,
     PathParam((workspace_id, agent_id)): PathParam<(String, String)>,
     h: HeaderMap,
-    JsonBody(request): JsonBody<AgentModeRequest>,
+    body: Result<JsonBody<AgentModeRequest>, ServiceError>,
 ) -> Result<Json<AgentModeResponse>, ServiceError> {
     owner(&s, &h, &workspace_id).await?;
+    let JsonBody(request) = body?;
     let agent = AgentMode {
         agent_principal_id: principal_id(&agent_id)?,
         person_user_id: principal_id(&request.person_user_id)?,

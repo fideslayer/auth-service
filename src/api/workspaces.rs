@@ -138,7 +138,7 @@ pub(crate) async fn check_workspace_action(
 pub(crate) async fn workspace_existence(
     state: State<AppState>,
     headers: HeaderMap,
-    request: JsonBody<WorkspaceExistenceRequest>,
+    request: Result<JsonBody<WorkspaceExistenceRequest>, ServiceError>,
 ) -> Result<Json<WorkspaceExistenceResponse>, ServiceError> {
     service_existence::workspace_existence(state, headers, request).await
 }
