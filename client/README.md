@@ -8,7 +8,7 @@ Add the released crate to a Registry or MCP consumer:
 
 ```toml
 [dependencies]
-fideslayer-auth-service-client = "0.1"
+fideslayer-auth-service-client = "0.2"
 ```
 
 Configure the private API with both required credentials. `authenticated_client`
