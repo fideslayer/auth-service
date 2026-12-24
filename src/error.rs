@@ -6,7 +6,7 @@ use axum::{
 use opentelemetry::trace::TraceContextExt;
 use serde::Serialize;
 use thiserror::Error;
-use tracing::{error, warn};
+use tracing::{error, info, warn};
 use tracing_opentelemetry::OpenTelemetrySpanExt;
 use utoipa::ToSchema;
 
@@ -74,10 +74,12 @@ impl IntoResponse for ServiceError {
             Self::Forbidden | Self::AccountSuspended | Self::ServiceKeyRequired
         );
         let not_found = matches!(&self, Self::NotFound | Self::MethodNotAllowed);
-        let bad_request = matches!(
-            &self,
-            Self::BadRequest(_) | Self::InvalidBody(_) | Self::InvalidPath(_)
-        );
+        // A path rejection can be a server fault (500), so only a 4xx one counts as the caller's.
+        let bad_request = match &self {
+            Self::BadRequest(_) | Self::InvalidBody(_) => true,
+            Self::InvalidPath(rejection) => rejection.status().is_client_error(),
+            _ => false,
+        };
         let conflict = matches!(&self, Self::Conflict(_));
         // Without a recording trace, a random code still ties the body to this log line.
         let trace_id =
@@ -87,6 +89,8 @@ impl IntoResponse for ServiceError {
         }
         if forbidden {
             warn!(error = %self, trace_id = %trace_id, "auth service request denied");
+        } else if unauthorized || not_found || bad_request || conflict {
+            info!(error = %self, trace_id = %trace_id, "auth service request rejected");
         }
         let (status, message, hint) = match self {
             Self::Unauthorized => (
@@ -97,18 +101,18 @@ impl IntoResponse for ServiceError {
             Self::Forbidden => (StatusCode::FORBIDDEN, "forbidden".to_string(), None),
             Self::AccountSuspended => (
                 StatusCode::FORBIDDEN,
-                "account suspended".to_string(),
+                self.to_string(),
                 Some("Your account is suspended. Contact support to restore it."),
             ),
             Self::ServiceKeyRequired => (
                 StatusCode::FORBIDDEN,
-                "service key required".to_string(),
+                self.to_string(),
                 Some("Send the x-auth-service-key header with a machine token, or sign in as a person."),
             ),
             Self::NotFound => (StatusCode::NOT_FOUND, "not found".to_string(), None),
             Self::MethodNotAllowed => (
                 StatusCode::METHOD_NOT_ALLOWED,
-                "method not allowed".to_string(),
+                self.to_string(),
                 Some("Use a method that the API contract lists for this path."),
             ),
             Self::InvalidPath(rejection) => (
