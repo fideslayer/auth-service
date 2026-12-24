@@ -39,7 +39,7 @@ pub enum ServiceError {
     Migration(#[from] sqlx::migrate::MigrateError),
 }
 
-/// Body of every error response.
+/// Body of every `ServiceError` response.
 #[derive(Debug, Serialize, ToSchema)]
 pub struct ErrorResponse {
     error: String,
@@ -98,7 +98,7 @@ impl IntoResponse for ServiceError {
             _ => (
                 StatusCode::INTERNAL_SERVER_ERROR,
                 "internal server error".to_string(),
-                Some("Retry later. If it repeats, contact support with the trace_id."),
+                Some("Retry later. If it repeats, contact support and quote the trace_id when the response has one."),
             ),
         };
         let trace_id = current_trace_id();

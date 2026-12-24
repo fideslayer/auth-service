@@ -559,7 +559,7 @@ impl AsRef<str> for AccountStatus {
 pub struct CreateWorkspaceRequest {
     pub name: String,
 }
-///Body of every error response.
+///Body of every `ServiceError` response.
 #[derive(Debug, Clone, Deserialize, Serialize)]
 pub struct ErrorResponse {
     pub error: String,

@@ -7,7 +7,7 @@ mod models;
 mod service_action;
 
 use axum::{
-    extract::{Path, State},
+    extract::{rejection::JsonRejection, Path, State},
     http::HeaderMap,
     Json,
 };
@@ -42,11 +42,11 @@ pub(crate) async fn get_workspace(
     handlers::get_workspace(state, workspace_id, headers).await
 }
 
-#[utoipa::path(post,path="/v1/workspaces",tag="workspaces",request_body=CreateWorkspaceRequest,security(("bearer_auth"=[])),responses((status=200, description = "Successful response", body=Workspace),(status=400, description = "workspace name is required", body=ErrorResponse),(status=401, description = "Missing, expired or invalid bearer token", body=ErrorResponse),(status=403, description = "account suspended, or service key required for a machine token", body=ErrorResponse)))]
+#[utoipa::path(post,path="/v1/workspaces",tag="workspaces",request_body=CreateWorkspaceRequest,security(("bearer_auth"=[])),responses((status=200, description = "Successful response", body=Workspace),(status=400, description = "Malformed body, or workspace name is required", body=ErrorResponse),(status=401, description = "Missing, expired or invalid bearer token", body=ErrorResponse),(status=403, description = "account suspended, or service key required for a machine token", body=ErrorResponse)))]
 pub(crate) async fn create_workspace(
     state: State<AppState>,
     headers: HeaderMap,
-    request: Json<CreateWorkspaceRequest>,
+    request: Result<Json<CreateWorkspaceRequest>, JsonRejection>,
 ) -> Result<Json<Workspace>, ServiceError> {
     handlers::create_workspace(state, headers, request).await
 }

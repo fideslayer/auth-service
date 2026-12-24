@@ -385,7 +385,7 @@
             }
           },
           "400": {
-            "description": "workspace name is required",
+            "description": "Malformed body, or workspace name is required",
             "content": {
               "application/json": {
                 "schema": {
@@ -1215,7 +1215,7 @@
       },
       "ErrorResponse": {
         "type": "object",
-        "description": "Body of every error response.",
+        "description": "Body of every `ServiceError` response.",
         "required": [
           "error"
         ],
