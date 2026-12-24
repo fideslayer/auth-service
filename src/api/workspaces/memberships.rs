@@ -1,3 +1,4 @@
+use crate::api::json_body::{JsonBody, PathParam};
 use crate::{
     api::{
         state::AppState,
@@ -13,14 +14,10 @@ use crate::{
     invitation_email::{send, EmailDelivery, Invite},
     workspaces::{invitations::normalize_email, WorkspaceInvitation, WorkspaceMembership},
 };
-use axum::{
-    extract::{Path, State},
-    http::HeaderMap,
-    Json,
-};
+use axum::{extract::State, http::HeaderMap, Json};
 pub(crate) async fn list_memberships(
     State(s): State<AppState>,
-    Path(w): Path<String>,
+    PathParam(w): PathParam<String>,
     h: HeaderMap,
 ) -> Result<Json<Vec<WorkspaceMembership>>, ServiceError> {
     let p = principal(&s, &h).await?;
@@ -29,11 +26,12 @@ pub(crate) async fn list_memberships(
 }
 pub(crate) async fn create_membership(
     State(s): State<AppState>,
-    Path(w): Path<String>,
+    PathParam(w): PathParam<String>,
     h: HeaderMap,
-    Json(r): Json<CreateMembershipRequest>,
+    body: Result<JsonBody<CreateMembershipRequest>, ServiceError>,
 ) -> Result<Json<CreateMembershipResponse>, ServiceError> {
     let p = principal(&s, &h).await?;
+    let JsonBody(r) = body?;
     let workspace = require_relation(&s, &p.user_id, &w, "owner").await?;
     let user_id = r.user_id.filter(|id| !id.trim().is_empty());
     let email = r.email.filter(|email| !email.trim().is_empty());
@@ -91,11 +89,12 @@ pub(crate) async fn create_membership(
 }
 pub(crate) async fn update_membership(
     State(s): State<AppState>,
-    Path((w, u)): Path<(String, String)>,
+    PathParam((w, u)): PathParam<(String, String)>,
     h: HeaderMap,
-    Json(r): Json<UpdateMembershipRequest>,
+    body: Result<JsonBody<UpdateMembershipRequest>, ServiceError>,
 ) -> Result<Json<WorkspaceMembership>, ServiceError> {
     let p = principal(&s, &h).await?;
+    let JsonBody(r) = body?;
     require_relation(&s, &p.user_id, &w, "owner").await?;
     let c = s
         .workspace_repository
@@ -114,7 +113,7 @@ pub(crate) async fn update_membership(
 }
 pub(crate) async fn delete_membership(
     State(s): State<AppState>,
-    Path((w, u)): Path<(String, String)>,
+    PathParam((w, u)): PathParam<(String, String)>,
     h: HeaderMap,
 ) -> Result<Json<WorkspaceMembership>, ServiceError> {
     let p = principal(&s, &h).await?;

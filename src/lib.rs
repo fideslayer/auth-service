@@ -6,8 +6,11 @@ mod authorization;
 mod clock;
 mod config;
 mod error;
+mod error_body;
 #[cfg(test)]
 mod error_tests;
+#[cfg(test)]
+mod error_trace_tests;
 mod invitation_email;
 
 mod telemetry;

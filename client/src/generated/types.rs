@@ -559,6 +559,16 @@ impl AsRef<str> for AccountStatus {
 pub struct CreateWorkspaceRequest {
     pub name: String,
 }
+///Body of every `ServiceError` response.
+#[derive(Debug, Clone, Deserialize, Serialize)]
+pub struct ErrorResponse {
+    pub error: String,
+    ///Next step for the caller. Only the errors a person can act on carry one.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub hint: Option<String>,
+    ///Finds the trace and logs of this request: the trace id, or a random code logged with the error.
+    pub trace_id: String,
+}
 ///Verified claims of a GitHub Actions OIDC ID token.
 #[derive(Debug, Clone, Deserialize, Serialize)]
 pub struct GithubActionsClaims {
