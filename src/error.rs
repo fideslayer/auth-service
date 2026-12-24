@@ -3,12 +3,8 @@ use axum::{
     response::{IntoResponse, Response},
     Json,
 };
-use opentelemetry::trace::TraceContextExt;
-use serde::Serialize;
 use thiserror::Error;
 use tracing::{error, info, warn};
-use tracing_opentelemetry::OpenTelemetrySpanExt;
-use utoipa::ToSchema;
 
 #[derive(Debug, Error)]
 pub enum ServiceError {
@@ -47,24 +43,8 @@ pub enum ServiceError {
     Migration(#[from] sqlx::migrate::MigrateError),
 }
 
-/// Body of every `ServiceError` response.
-#[derive(Debug, Serialize, ToSchema)]
-pub struct ErrorResponse {
-    error: String,
-    /// Next step for the caller. Only the errors a person can act on carry one.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    hint: Option<&'static str>,
-    /// Finds the trace and logs of this request: the trace id, or a random code logged with the error.
-    trace_id: String,
-}
-
-fn current_trace_id() -> Option<String> {
-    let context = tracing::Span::current().context();
-    let span_context = context.span().span_context().clone();
-    span_context
-        .is_valid()
-        .then(|| span_context.trace_id().to_string())
-}
+use crate::error_body::current_trace_id;
+pub use crate::error_body::ErrorResponse;
 
 impl IntoResponse for ServiceError {
     fn into_response(self) -> Response {
@@ -115,7 +95,8 @@ impl IntoResponse for ServiceError {
                 self.to_string(),
                 Some("Use a method that the API contract lists for this path."),
             ),
-            Self::InvalidPath(rejection) => (
+            // A 5xx path rejection is a server fault: it falls to the generic 500 below.
+            Self::InvalidPath(rejection) if rejection.status().is_client_error() => (
                 rejection.status(),
                 rejection.body_text(),
                 Some("Check the ids in the URL, then retry."),
@@ -128,7 +109,10 @@ impl IntoResponse for ServiceError {
             Self::InvalidBody(rejection) => (
                 rejection.status(),
                 rejection.body_text(),
-                Some("Send a JSON body with Content-Type: application/json that matches the API contract."),
+                Some(match rejection.status() {
+                    StatusCode::PAYLOAD_TOO_LARGE => "Send a smaller request body.",
+                    _ => "Send a JSON body with Content-Type: application/json that matches the API contract.",
+                }),
             ),
             Self::Conflict(message) => (StatusCode::CONFLICT, message, None),
             _ => (
