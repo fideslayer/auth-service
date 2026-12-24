@@ -27,8 +27,8 @@ impl InMemoryWorkspaceRepository {
             .invitations
             .values()
             .filter(|invitation| {
+                // Expiry is not enforced in this release, same as the Postgres store.
                 invitation.email == email
-                    && invitation.expires_at > jiff::Timestamp::now()
                     && state
                         .workspaces
                         .get(&invitation.workspace_id)

@@ -41,10 +41,6 @@ pub(crate) struct InvitationResponse {
     pub(crate) email: String,
     pub(crate) role: WorkspaceRole,
     pub(crate) status: String,
-    /// When the invitation expires (7 days after it was made).
-    #[serde(with = "crate::clock::rfc3339")]
-    #[schema(value_type = String, format = DateTime)]
-    pub(crate) expires_at: jiff::Timestamp,
     pub(crate) email_delivery: EmailDelivery,
 }
 

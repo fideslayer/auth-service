@@ -1,3 +1,4 @@
+mod connect;
 mod create;
 mod defaults;
 mod invitations;
@@ -11,22 +12,14 @@ use super::{
 };
 use crate::{
     authorization::grant_rules::{AgentAccess, MemberAccess},
-    config::Settings,
     error::ServiceError,
 };
 use async_trait::async_trait;
-use sqlx::{postgres::PgPoolOptions, PgPool};
+use sqlx::PgPool;
 use uuid::Uuid;
 
 pub struct PostgresWorkspaceRepository {
     pub(crate) pool: PgPool,
-}
-impl PostgresWorkspaceRepository {
-    pub async fn connect(settings: &Settings) -> Result<Self, ServiceError> {
-        let pool = PgPoolOptions::new().connect(&settings.database_url).await?;
-        sqlx::migrate!("./migrations").run(&pool).await?;
-        Ok(Self { pool })
-    }
 }
 pub(super) fn generated_workspace_id() -> String {
     Uuid::new_v4().to_string()
