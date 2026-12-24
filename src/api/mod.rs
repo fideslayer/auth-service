@@ -71,11 +71,11 @@ mod github_actions_tests;
 #[path = "health_tests.rs"]
 mod health_tests;
 #[cfg(test)]
-#[path = "mcp_revoked_machine_tests.rs"]
-mod mcp_revoked_machine_tests;
-#[cfg(test)]
 #[path = "json_body_order_tests.rs"]
 mod json_body_order_tests;
+#[cfg(test)]
+#[path = "mcp_revoked_machine_tests.rs"]
+mod mcp_revoked_machine_tests;
 #[cfg(test)]
 #[path = "openapi_tests.rs"]
 mod openapi_tests;
