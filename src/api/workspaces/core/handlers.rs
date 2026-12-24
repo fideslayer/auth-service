@@ -6,6 +6,7 @@ use crate::{
             models::{CreateWorkspaceRequest, SetRegistryUrlRequest, UpdateWorkspaceRequest},
         },
     },
+    auth::{self, AccountStatus, CredentialType},
     error::ServiceError,
     workspaces::{
         ensure_workspace_membership::active_workspace_ids, CreateWorkspaceInput,
@@ -30,7 +31,18 @@ pub(crate) async fn create_workspace(
     h: HeaderMap,
     Json(r): Json<CreateWorkspaceRequest>,
 ) -> Result<Json<Workspace>, ServiceError> {
-    let p = principal(&s, &h).await?;
+    let p = user_principal(&s, &h).await?;
+    // The service key no longer gates this route, so refuse a suspended account here.
+    if p.account_status != AccountStatus::Active {
+        return Err(ServiceError::Forbidden);
+    }
+    // A machine token gets no workspace of its own (as in ensure_workspace_membership)
+    // unless a service with the key creates it.
+    if p.credential_type == Some(CredentialType::ApiToken)
+        && auth::require_service_key(&h, &s.settings).is_err()
+    {
+        return Err(ServiceError::Forbidden);
+    }
     Ok(Json(
         s.workspace_repository
             .create_workspace(CreateWorkspaceInput {
