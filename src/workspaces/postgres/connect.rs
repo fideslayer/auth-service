@@ -51,7 +51,7 @@ async fn warn_on_unknown_applied_migrations(
 #[cfg(test)]
 mod tests {
     use super::run_migrations;
-    use crate::workspaces::postgres::invitations::tests::{
+    use crate::workspaces::postgres::invitations::test_support::{
         in_fresh_schema, record_applied_migration,
     };
 

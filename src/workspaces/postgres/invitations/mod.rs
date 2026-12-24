@@ -50,4 +50,7 @@ pub(super) async fn claim_invitations(
 }
 
 #[cfg(test)]
+pub(in crate::workspaces::postgres) mod test_support;
+
+#[cfg(test)]
 pub(in crate::workspaces::postgres) mod tests;
