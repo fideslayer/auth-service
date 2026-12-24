@@ -321,6 +321,9 @@ pub enum CreateWorkspaceApiError {
     Status400(ErrorResponse),
     Status401(ErrorResponse),
     Status403(ErrorResponse),
+    Status413(ErrorResponse),
+    Status415(ErrorResponse),
+    Status422(ErrorResponse),
     Default(ErrorResponse),
 }
 ///Typed error responses for `delete_account`. One variant per declared non-2xx response.
@@ -872,6 +875,36 @@ impl HttpClient {
                 403u16 => match serde_json::from_str::<ErrorResponse>(&body_text) {
                     Ok(v) => {
                         typed = Some(CreateWorkspaceApiError::Status403(v));
+                        parse_error = None;
+                    }
+                    Err(e) => {
+                        typed = None;
+                        parse_error = Some(e.to_string());
+                    }
+                },
+                413u16 => match serde_json::from_str::<ErrorResponse>(&body_text) {
+                    Ok(v) => {
+                        typed = Some(CreateWorkspaceApiError::Status413(v));
+                        parse_error = None;
+                    }
+                    Err(e) => {
+                        typed = None;
+                        parse_error = Some(e.to_string());
+                    }
+                },
+                415u16 => match serde_json::from_str::<ErrorResponse>(&body_text) {
+                    Ok(v) => {
+                        typed = Some(CreateWorkspaceApiError::Status415(v));
+                        parse_error = None;
+                    }
+                    Err(e) => {
+                        typed = None;
+                        parse_error = Some(e.to_string());
+                    }
+                },
+                422u16 => match serde_json::from_str::<ErrorResponse>(&body_text) {
+                    Ok(v) => {
+                        typed = Some(CreateWorkspaceApiError::Status422(v));
                         parse_error = None;
                     }
                     Err(e) => {

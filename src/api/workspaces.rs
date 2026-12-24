@@ -41,7 +41,7 @@ pub(crate) async fn get_workspace(
     handlers::get_workspace(state, workspace_id, headers).await
 }
 
-#[utoipa::path(post,path="/v1/workspaces",tag="workspaces",request_body=CreateWorkspaceRequest,security(("bearer_auth"=[]),("bearer_auth"=[],"service_key"=[])),responses((status=200, description = "Successful response", body=Workspace),(status=400, description = "Malformed body, or workspace name is required", body=ErrorResponse),(status=401, description = "Missing, expired or invalid bearer token", body=ErrorResponse),(status=403, description = "account suspended, or service key required for a machine token", body=ErrorResponse)))]
+#[utoipa::path(post,path="/v1/workspaces",tag="workspaces",request_body=CreateWorkspaceRequest,security(("bearer_auth"=[]),("bearer_auth"=[],"service_key"=[])),responses((status=200, description = "Successful response", body=Workspace),(status=400, description = "Malformed body, or workspace name is required", body=ErrorResponse),(status=401, description = "Missing, expired or invalid bearer token", body=ErrorResponse),(status=403, description = "account suspended, or service key required for a machine token", body=ErrorResponse),(status=413, description = "Request body too large", body=ErrorResponse),(status=415, description = "Body is not Content-Type: application/json", body=ErrorResponse),(status=422, description = "Body does not match CreateWorkspaceRequest", body=ErrorResponse)))]
 pub(crate) async fn create_workspace(
     state: State<AppState>,
     headers: HeaderMap,
