@@ -6,6 +6,7 @@ mod agent_key_api_fixtures;
 mod authorize;
 mod github_actions;
 mod health;
+mod json_body;
 #[cfg(test)]
 mod mcp_agent_key_tests;
 #[cfg(test)]

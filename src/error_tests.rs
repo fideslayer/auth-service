@@ -24,7 +24,10 @@ async fn client_errors_preserve_their_public_contract() {
     let (status, body) =
         error_response(ServiceError::BadRequest("invalid filter".to_string())).await;
     assert_eq!(status, axum::http::StatusCode::BAD_REQUEST);
-    assert_eq!(body, serde_json::json!({"error": "invalid filter"}));
+    assert_eq!(
+        body,
+        serde_json::json!({"error": "invalid filter", "hint": "Fix the request as the error says, then retry."})
+    );
 
     let (status, body) = error_response(ServiceError::Conflict("already exists".to_string())).await;
     assert_eq!(status, axum::http::StatusCode::CONFLICT);

@@ -1,3 +1,4 @@
+use crate::api::json_body::JsonBody;
 use axum::{extract::State, http::HeaderMap, Json};
 use serde::{Deserialize, Serialize};
 use utoipa::ToSchema;
@@ -73,7 +74,7 @@ pub(crate) async fn get_profile(
 pub(crate) async fn replace_profile(
     State(state): State<AppState>,
     headers: HeaderMap,
-    Json(request): Json<ReplaceUserCapabilityProfileRequest>,
+    JsonBody(request): JsonBody<ReplaceUserCapabilityProfileRequest>,
 ) -> Result<Json<UserCapabilityProfileResponse>, ServiceError> {
     let principal = state.authenticate(&headers).await?;
     let profile = UserCapabilityProfile {

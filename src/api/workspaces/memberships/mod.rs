@@ -1,3 +1,4 @@
+use crate::api::json_body::JsonBody;
 use crate::{
     api::{
         state::AppState,
@@ -34,7 +35,7 @@ pub(crate) async fn create_membership(
     State(s): State<AppState>,
     Path(w): Path<String>,
     h: HeaderMap,
-    Json(r): Json<CreateMembershipRequest>,
+    JsonBody(r): JsonBody<CreateMembershipRequest>,
 ) -> Result<Json<CreateMembershipResponse>, ServiceError> {
     let p = principal(&s, &h).await?;
     let workspace = require_relation(&s, &p.user_id, &w, "owner").await?;
@@ -99,7 +100,7 @@ pub(crate) async fn update_membership(
     State(s): State<AppState>,
     Path((w, u)): Path<(String, String)>,
     h: HeaderMap,
-    Json(r): Json<UpdateMembershipRequest>,
+    JsonBody(r): JsonBody<UpdateMembershipRequest>,
 ) -> Result<Json<WorkspaceMembership>, ServiceError> {
     let p = principal(&s, &h).await?;
     require_relation(&s, &p.user_id, &w, "owner").await?;

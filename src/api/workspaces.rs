@@ -4,12 +4,12 @@ mod service_action;
 mod service_existence;
 
 use axum::{
-    extract::{rejection::JsonRejection, Path, State},
+    extract::{Path, State},
     http::HeaderMap,
     Json,
 };
 
-use super::state::AppState;
+use super::{json_body::JsonBody, state::AppState};
 use crate::{
     error::{ErrorResponse, ServiceError},
     workspaces::{Workspace, WorkspaceMembership},
@@ -46,7 +46,7 @@ pub(crate) async fn get_workspace(
 pub(crate) async fn create_workspace(
     state: State<AppState>,
     headers: HeaderMap,
-    request: Result<Json<CreateWorkspaceRequest>, JsonRejection>,
+    request: Result<JsonBody<CreateWorkspaceRequest>, ServiceError>,
 ) -> Result<Json<Workspace>, ServiceError> {
     core::handlers::create_workspace(state, headers, request).await
 }
@@ -56,7 +56,7 @@ pub(crate) async fn update_workspace(
     state: State<AppState>,
     workspace_id: Path<String>,
     headers: HeaderMap,
-    request: Json<UpdateWorkspaceRequest>,
+    request: JsonBody<UpdateWorkspaceRequest>,
 ) -> Result<Json<Workspace>, ServiceError> {
     core::handlers::update_workspace(state, workspace_id, headers, request).await
 }
@@ -66,7 +66,7 @@ pub(crate) async fn set_registry_url(
     state: State<AppState>,
     workspace_id: Path<String>,
     headers: HeaderMap,
-    request: Json<SetRegistryUrlRequest>,
+    request: JsonBody<SetRegistryUrlRequest>,
 ) -> Result<Json<Workspace>, ServiceError> {
     core::handlers::set_registry_url(state, workspace_id, headers, request).await
 }
@@ -102,7 +102,7 @@ pub(crate) async fn create_membership(
     state: State<AppState>,
     workspace_id: Path<String>,
     headers: HeaderMap,
-    request: Json<CreateMembershipRequest>,
+    request: JsonBody<CreateMembershipRequest>,
 ) -> Result<Json<CreateMembershipResponse>, ServiceError> {
     memberships::create_membership(state, workspace_id, headers, request).await
 }
@@ -112,7 +112,7 @@ pub(crate) async fn update_membership(
     state: State<AppState>,
     ids: Path<(String, String)>,
     headers: HeaderMap,
-    request: Json<UpdateMembershipRequest>,
+    request: JsonBody<UpdateMembershipRequest>,
 ) -> Result<Json<WorkspaceMembership>, ServiceError> {
     memberships::update_membership(state, ids, headers, request).await
 }
@@ -130,7 +130,7 @@ pub(crate) async fn delete_membership(
 pub(crate) async fn check_workspace_action(
     state: State<AppState>,
     headers: HeaderMap,
-    request: Json<CheckWorkspaceActionRequest>,
+    request: JsonBody<CheckWorkspaceActionRequest>,
 ) -> Result<Json<WorkspaceActionDecision>, ServiceError> {
     service_action::check_workspace_action(state, headers, request).await
 }

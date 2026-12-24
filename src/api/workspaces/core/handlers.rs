@@ -1,5 +1,6 @@
 use crate::{
     api::{
+        json_body::JsonBody,
         state::AppState,
         workspaces::core::{
             helpers::{name, principal, registry_url, require_relation, user_principal},
@@ -14,7 +15,7 @@ use crate::{
     },
 };
 use axum::{
-    extract::{rejection::JsonRejection, Path, State},
+    extract::{Path, State},
     http::HeaderMap,
     Json,
 };
@@ -29,11 +30,9 @@ pub(crate) async fn get_workspace(
 pub(crate) async fn create_workspace(
     State(s): State<AppState>,
     h: HeaderMap,
-    body: Result<Json<CreateWorkspaceRequest>, JsonRejection>,
+    body: Result<JsonBody<CreateWorkspaceRequest>, ServiceError>,
 ) -> Result<Json<Workspace>, ServiceError> {
     let p = user_principal(&s, &h).await?;
-    // A bad body gets the JSON error body too, not axum's plain-text rejection.
-    let Json(r) = body.map_err(|e| ServiceError::BadRequest(e.body_text()))?;
     // The service key no longer gates this route, so refuse a suspended account here.
     if p.account_status != AccountStatus::Active {
         return Err(ServiceError::AccountSuspended);
@@ -44,6 +43,8 @@ pub(crate) async fn create_workspace(
     {
         return Err(ServiceError::ServiceKeyRequired);
     }
+    // Read the body after the caller checks, so a refused caller learns why first.
+    let JsonBody(r) = body?;
     Ok(Json(
         s.workspace_repository
             .create_workspace(CreateWorkspaceInput {
@@ -57,7 +58,7 @@ pub(crate) async fn update_workspace(
     State(s): State<AppState>,
     Path(id): Path<String>,
     h: HeaderMap,
-    Json(r): Json<UpdateWorkspaceRequest>,
+    JsonBody(r): JsonBody<UpdateWorkspaceRequest>,
 ) -> Result<Json<Workspace>, ServiceError> {
     let p = principal(&s, &h).await?;
     require_relation(&s, &p.user_id, &id, "owner").await?;
@@ -77,7 +78,7 @@ pub(crate) async fn set_registry_url(
     State(s): State<AppState>,
     Path(id): Path<String>,
     h: HeaderMap,
-    Json(r): Json<SetRegistryUrlRequest>,
+    JsonBody(r): JsonBody<SetRegistryUrlRequest>,
 ) -> Result<Json<Workspace>, ServiceError> {
     let p = user_principal(&s, &h).await?;
     require_relation(&s, &p.user_id, &id, "owner").await?;

@@ -8,7 +8,10 @@ use crate::{
     workspaces::{Workspace, WorkspaceMembership, WorkspaceRole},
 };
 use utoipa::{
-    openapi::security::{ApiKey, ApiKeyValue, Http, HttpAuthScheme, SecurityScheme},
+    openapi::{
+        security::{ApiKey, ApiKeyValue, Http, HttpAuthScheme, SecurityScheme},
+        ContentBuilder, Ref, ResponseBuilder,
+    },
     OpenApi,
 };
 use utoipa_swagger_ui::SwaggerUi;
@@ -30,6 +33,34 @@ impl ApiDoc {
             "bearer_auth",
             SecurityScheme::Http(Http::new(HttpAuthScheme::Bearer)),
         );
+        // Every route answers its errors with ErrorResponse, so document that once here.
+        let error = ResponseBuilder::new()
+            .description("Error with an optional hint and trace_id")
+            .content(
+                "application/json",
+                ContentBuilder::new()
+                    .schema(Some(Ref::from_schema_name("ErrorResponse")))
+                    .build(),
+            )
+            .build();
+        for item in document.paths.paths.values_mut() {
+            for operation in [
+                &mut item.get,
+                &mut item.post,
+                &mut item.put,
+                &mut item.patch,
+                &mut item.delete,
+            ]
+            .into_iter()
+            .flatten()
+            {
+                operation
+                    .responses
+                    .responses
+                    .entry("default".to_string())
+                    .or_insert_with(|| error.clone().into());
+            }
+        }
         document
     }
     pub(crate) fn swagger() -> SwaggerUi {
