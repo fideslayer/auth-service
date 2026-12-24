@@ -43,6 +43,7 @@ pub(crate) fn settings() -> Settings {
             ),
         },
         invite_email: crate::config::InviteEmailSettings::default(),
+        web_cors_allowed_origins: Vec::new(),
     }
 }
 

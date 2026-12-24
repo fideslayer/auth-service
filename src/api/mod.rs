@@ -23,6 +23,7 @@ mod verify_capabilities;
 mod verify_controller;
 #[path = "verify.service.rs"]
 mod verify_service;
+mod web_cors;
 #[cfg(test)]
 mod workspace_access_api_tests;
 #[cfg(test)]
@@ -95,5 +96,7 @@ mod workspace_roles_tests;
 mod account_local_delete_tests;
 #[cfg(test)]
 mod account_registry_fixtures;
+#[cfg(test)]
+pub(crate) use account_registry_fixtures::LogBuffer;
 #[cfg(test)]
 mod account_registry_tests;

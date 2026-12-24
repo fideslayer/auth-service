@@ -100,7 +100,7 @@ pub(super) async fn delete_account_with(repo: &Arc<InMemoryWorkspaceRepository>)
 
 /// Collects formatted log lines so a test can read them.
 #[derive(Clone, Default)]
-pub(super) struct LogBuffer(pub(super) Arc<Mutex<Vec<u8>>>);
+pub(crate) struct LogBuffer(pub(crate) Arc<Mutex<Vec<u8>>>);
 
 impl std::io::Write for LogBuffer {
     fn write(&mut self, bytes: &[u8]) -> std::io::Result<usize> {

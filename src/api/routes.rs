@@ -1,19 +1,14 @@
 use std::sync::Arc;
 
-use axum::http::{
-    header::{AUTHORIZATION, CONTENT_TYPE},
-    HeaderValue, Method,
-};
 use axum::{
     routing::{delete, get, patch, post, put},
     Router,
 };
 use reqwest::Client;
-use tower_http::cors::{AllowOrigin, CorsLayer};
 
 use super::{
     account, authorize, github_actions, health, openapi, registry_token, state::AppState,
-    user_capabilities, verify_controller, workspace_grants, workspace_roles, workspaces,
+    user_capabilities, verify_controller, web_cors, workspace_grants, workspace_roles, workspaces,
 };
 use crate::{
     config::Settings, user_capabilities::DynUserCapabilityRepository,
@@ -26,7 +21,7 @@ pub(crate) fn router(
     workspace_repository: DynWorkspaceRepository,
     user_capability_repository: DynUserCapabilityRepository,
 ) -> Router {
-    Router::new()
+    let routes = Router::new()
         .route("/health", get(health::health))
         .route("/v1/verify", post(verify_controller::verify))
         .route(
@@ -103,35 +98,13 @@ pub(crate) fn router(
             post(workspace_roles::list_workspace_roles),
         )
         .route("/v1/account", delete(account::delete_account))
-        .merge(openapi::ApiDoc::swagger())
-        .layer(web_cors())
-        .with_state(AppState {
-            settings,
-            client,
-            cache: crate::auth::JwksCache::default(),
-            github_cache: crate::auth::JwksCache::default(),
-            workspace_repository,
-            user_capability_repository,
-        })
-}
-
-/// Origins from `WEB_CORS_ALLOWED_ORIGINS` (comma-separated, exact `https://` origins). Unset allows none.
-fn web_cors() -> CorsLayer {
-    let origins: Vec<HeaderValue> = std::env::var("WEB_CORS_ALLOWED_ORIGINS")
-        .unwrap_or_default()
-        .split(',')
-        .map(str::trim)
-        .filter(|origin| !origin.is_empty())
-        .filter_map(|origin| HeaderValue::from_str(origin).ok())
-        .collect();
-    CorsLayer::new()
-        .allow_origin(AllowOrigin::list(origins))
-        .allow_methods([
-            Method::GET,
-            Method::POST,
-            Method::PUT,
-            Method::PATCH,
-            Method::DELETE,
-        ])
-        .allow_headers([AUTHORIZATION, CONTENT_TYPE])
+        .merge(openapi::ApiDoc::swagger());
+    web_cors::apply(routes, &settings.web_cors_allowed_origins).with_state(AppState {
+        settings,
+        client,
+        cache: crate::auth::JwksCache::default(),
+        github_cache: crate::auth::JwksCache::default(),
+        workspace_repository,
+        user_capability_repository,
+    })
 }

@@ -22,6 +22,7 @@ pub(super) fn settings() -> Settings {
         jwks_request_timeout: Duration::from_secs(5),
         github_oidc: crate::config::GithubOidcSettings::default(),
         invite_email: crate::config::InviteEmailSettings::default(),
+        web_cors_allowed_origins: Vec::new(),
     }
 }
 
