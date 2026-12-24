@@ -52,6 +52,16 @@ impl ApiDoc {
             .into_iter()
             .flatten()
             {
+                // A JsonBody route can also answer 400, 413, 415 or 422 for a bad body.
+                if operation.request_body.is_some() {
+                    for status in ["400", "413", "415", "422"] {
+                        operation
+                            .responses
+                            .responses
+                            .entry(status.to_string())
+                            .or_insert_with(|| error.clone().into());
+                    }
+                }
                 let responses = &mut operation.responses.responses;
                 for (status, response) in responses.iter_mut() {
                     if let RefOr::T(response) = response {
