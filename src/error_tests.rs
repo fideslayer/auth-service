@@ -2,7 +2,7 @@ use axum::{body::to_bytes, response::IntoResponse};
 
 use super::error::ServiceError;
 
-const UNAUTHORIZED_HINT: &str = "Sign in again, then retry with a valid bearer token.";
+const UNAUTHORIZED_HINT: &str = "Sign in again, or check the credentials you send, then retry.";
 const INTERNAL_HINT: &str = "Retry later. If it repeats, contact support with the trace_id.";
 
 async fn error_response(error: ServiceError) -> (axum::http::StatusCode, serde_json::Value) {

@@ -430,6 +430,9 @@
           },
           "401": {
             "description": "Missing, expired or invalid bearer token"
+          },
+          "403": {
+            "description": "Account is suspended"
           }
         },
         "security": [

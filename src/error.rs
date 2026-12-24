@@ -67,7 +67,7 @@ impl IntoResponse for ServiceError {
             Self::Unauthorized => (
                 StatusCode::UNAUTHORIZED,
                 "unauthorized".to_string(),
-                Some("Sign in again, then retry with a valid bearer token."),
+                Some("Sign in again, or check the credentials you send, then retry."),
             ),
             Self::Forbidden => (StatusCode::FORBIDDEN, "forbidden".to_string(), None),
             Self::NotFound => (StatusCode::NOT_FOUND, "not found".to_string(), None),

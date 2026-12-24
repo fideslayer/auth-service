@@ -72,7 +72,7 @@ async fn verify_endpoint_returns_safe_error_body_for_authentication_failures() {
         assert_eq!(response.status(), StatusCode::UNAUTHORIZED);
         assert_eq!(
             response_body(response).await,
-            json!({"error": "unauthorized", "hint": "Sign in again, then retry with a valid bearer token."})
+            json!({"error": "unauthorized", "hint": "Sign in again, or check the credentials you send, then retry."})
         );
     }
 }
@@ -93,7 +93,7 @@ async fn verify_endpoint_rejects_a_non_boolean_email_verified_claim() {
     assert_eq!(response.status(), StatusCode::UNAUTHORIZED);
     assert_eq!(
         response_body(response).await,
-        json!({"error": "unauthorized", "hint": "Sign in again, then retry with a valid bearer token."})
+        json!({"error": "unauthorized", "hint": "Sign in again, or check the credentials you send, then retry."})
     );
 }
 
