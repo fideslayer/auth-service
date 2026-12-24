@@ -6,13 +6,12 @@ mod memberships;
 mod models;
 mod service_action;
 
-use axum::{
-    extract::{Path, State},
-    http::HeaderMap,
-    Json,
-};
+use axum::{extract::State, http::HeaderMap, Json};
 
-use super::{json_body::JsonBody, state::AppState};
+use super::{
+    json_body::{JsonBody, PathParam},
+    state::AppState,
+};
 use crate::{
     error::{ErrorResponse, ServiceError},
     workspaces::{Workspace, WorkspaceMembership},
@@ -36,7 +35,7 @@ pub(crate) async fn list_workspaces(
 #[utoipa::path(get,path="/v1/workspaces/{workspace_id}",tag="workspaces",params(("workspace_id"=String,Path)),security(("service_key"=[]),("bearer_auth"=[])),responses((status=200, description = "Successful response", body=Workspace),(status=403, description = "Caller lacks access to this workspace"),(status=404, description = "Requested resource not found")))]
 pub(crate) async fn get_workspace(
     state: State<AppState>,
-    workspace_id: Path<String>,
+    workspace_id: PathParam<String>,
     headers: HeaderMap,
 ) -> Result<Json<Workspace>, ServiceError> {
     handlers::get_workspace(state, workspace_id, headers).await
@@ -54,7 +53,7 @@ pub(crate) async fn create_workspace(
 #[utoipa::path(patch,path="/v1/workspaces/{workspace_id}",tag="workspaces",params(("workspace_id"=String,Path)),request_body=UpdateWorkspaceRequest,security(("service_key"=[]),("bearer_auth"=[])),responses((status=200, description = "Successful response", body=Workspace)))]
 pub(crate) async fn update_workspace(
     state: State<AppState>,
-    workspace_id: Path<String>,
+    workspace_id: PathParam<String>,
     headers: HeaderMap,
     request: JsonBody<UpdateWorkspaceRequest>,
 ) -> Result<Json<Workspace>, ServiceError> {
@@ -64,7 +63,7 @@ pub(crate) async fn update_workspace(
 #[utoipa::path(put,path="/v1/workspaces/{workspace_id}/registry-url",tag="workspaces",params(("workspace_id"=String,Path)),request_body=SetRegistryUrlRequest,security(("service_key"=[]),("bearer_auth"=[])),responses((status=200, description = "Successful response", body=Workspace),(status=400, description = "registry_url must be an absolute https URL"),(status=403, description = "Caller is not an owner of this workspace"),(status=404, description = "Requested resource not found")))]
 pub(crate) async fn set_registry_url(
     state: State<AppState>,
-    workspace_id: Path<String>,
+    workspace_id: PathParam<String>,
     headers: HeaderMap,
     request: JsonBody<SetRegistryUrlRequest>,
 ) -> Result<Json<Workspace>, ServiceError> {
@@ -74,7 +73,7 @@ pub(crate) async fn set_registry_url(
 #[utoipa::path(post,path="/v1/workspaces/{workspace_id}/archive",tag="workspaces",params(("workspace_id"=String,Path)),security(("service_key"=[]),("bearer_auth"=[])),responses((status=200, description = "Successful response", body=Workspace),(status=409,description="The caller would have no active Workspace remaining")))]
 pub(crate) async fn archive_workspace(
     state: State<AppState>,
-    workspace_id: Path<String>,
+    workspace_id: PathParam<String>,
     headers: HeaderMap,
 ) -> Result<Json<Workspace>, ServiceError> {
     handlers::archive_workspace(state, workspace_id, headers).await
@@ -91,7 +90,7 @@ pub(crate) async fn provision_default_workspace(
 #[utoipa::path(get,path="/v1/workspaces/{workspace_id}/memberships",tag="workspaces",params(("workspace_id"=String,Path)),security(("service_key"=[]),("bearer_auth"=[])),responses((status=200, description = "Successful response", body=[WorkspaceMembership])))]
 pub(crate) async fn list_memberships(
     state: State<AppState>,
-    workspace_id: Path<String>,
+    workspace_id: PathParam<String>,
     headers: HeaderMap,
 ) -> Result<Json<Vec<WorkspaceMembership>>, ServiceError> {
     memberships::list_memberships(state, workspace_id, headers).await
@@ -100,7 +99,7 @@ pub(crate) async fn list_memberships(
 #[utoipa::path(post,path="/v1/workspaces/{workspace_id}/memberships",tag="workspaces",params(("workspace_id"=String,Path)),request_body=CreateMembershipRequest,security(("service_key"=[]),("bearer_auth"=[])),responses((status=200, description = "Membership added when user_id is sent, or a pending invitation when email is sent", body=CreateMembershipResponse),(status=400, description = "Exactly one of user_id or email is required, and email must be valid"),(status=403, description = "Caller is not an owner of this workspace")))]
 pub(crate) async fn create_membership(
     state: State<AppState>,
-    workspace_id: Path<String>,
+    workspace_id: PathParam<String>,
     headers: HeaderMap,
     request: JsonBody<CreateMembershipRequest>,
 ) -> Result<Json<CreateMembershipResponse>, ServiceError> {
@@ -110,7 +109,7 @@ pub(crate) async fn create_membership(
 #[utoipa::path(patch,path="/v1/workspaces/{workspace_id}/memberships/{user_id}",tag="workspaces",params(("workspace_id"=String,Path),("user_id"=String,Path)),request_body=UpdateMembershipRequest,security(("service_key"=[]),("bearer_auth"=[])),responses((status=200, description = "Successful response", body=WorkspaceMembership)))]
 pub(crate) async fn update_membership(
     state: State<AppState>,
-    ids: Path<(String, String)>,
+    ids: PathParam<(String, String)>,
     headers: HeaderMap,
     request: JsonBody<UpdateMembershipRequest>,
 ) -> Result<Json<WorkspaceMembership>, ServiceError> {
@@ -120,7 +119,7 @@ pub(crate) async fn update_membership(
 #[utoipa::path(delete,path="/v1/workspaces/{workspace_id}/memberships/{user_id}",tag="workspaces",params(("workspace_id"=String,Path),("user_id"=String,Path)),security(("service_key"=[]),("bearer_auth"=[])),responses((status=200, description = "Successful response", body=WorkspaceMembership)))]
 pub(crate) async fn delete_membership(
     state: State<AppState>,
-    ids: Path<(String, String)>,
+    ids: PathParam<(String, String)>,
     headers: HeaderMap,
 ) -> Result<Json<WorkspaceMembership>, ServiceError> {
     memberships::delete_membership(state, ids, headers).await

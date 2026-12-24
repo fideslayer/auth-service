@@ -1437,7 +1437,8 @@
         "type": "object",
         "description": "Body of every `ServiceError` response.",
         "required": [
-          "error"
+          "error",
+          "trace_id"
         ],
         "properties": {
           "error": {
@@ -1451,11 +1452,8 @@
             "description": "Next step for the caller. Only the errors a person can act on carry one."
           },
           "trace_id": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "description": "Finds the trace and logs of this request. Absent when no trace is recording."
+            "type": "string",
+            "description": "Finds the trace and logs of this request: the trace id, or a random code logged with the error."
           }
         }
       },

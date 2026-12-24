@@ -1,6 +1,6 @@
 use crate::{
     api::{
-        json_body::JsonBody,
+        json_body::{JsonBody, PathParam},
         state::AppState,
         workspaces::{
             helpers::{name, principal, registry_url, require_relation, user_principal},
@@ -14,14 +14,10 @@ use crate::{
         UpdateWorkspaceInput, Workspace,
     },
 };
-use axum::{
-    extract::{Path, State},
-    http::HeaderMap,
-    Json,
-};
+use axum::{extract::State, http::HeaderMap, Json};
 pub(crate) async fn get_workspace(
     State(s): State<AppState>,
-    Path(id): Path<String>,
+    PathParam(id): PathParam<String>,
     h: HeaderMap,
 ) -> Result<Json<Workspace>, ServiceError> {
     let p = user_principal(&s, &h).await?;
@@ -56,7 +52,7 @@ pub(crate) async fn create_workspace(
 }
 pub(crate) async fn update_workspace(
     State(s): State<AppState>,
-    Path(id): Path<String>,
+    PathParam(id): PathParam<String>,
     h: HeaderMap,
     JsonBody(r): JsonBody<UpdateWorkspaceRequest>,
 ) -> Result<Json<Workspace>, ServiceError> {
@@ -76,7 +72,7 @@ pub(crate) async fn update_workspace(
 }
 pub(crate) async fn set_registry_url(
     State(s): State<AppState>,
-    Path(id): Path<String>,
+    PathParam(id): PathParam<String>,
     h: HeaderMap,
     JsonBody(r): JsonBody<SetRegistryUrlRequest>,
 ) -> Result<Json<Workspace>, ServiceError> {
@@ -92,7 +88,7 @@ pub(crate) async fn set_registry_url(
 
 pub(crate) async fn archive_workspace(
     State(s): State<AppState>,
-    Path(id): Path<String>,
+    PathParam(id): PathParam<String>,
     h: HeaderMap,
 ) -> Result<Json<Workspace>, ServiceError> {
     let p = principal(&s, &h).await?;

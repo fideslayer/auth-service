@@ -1,4 +1,4 @@
-use crate::api::json_body::JsonBody;
+use crate::api::json_body::{JsonBody, PathParam};
 use crate::{
     api::{
         state::AppState,
@@ -14,14 +14,10 @@ use crate::{
     invitation_email::{send, EmailDelivery, Invite},
     workspaces::{invitations::normalize_email, WorkspaceInvitation, WorkspaceMembership},
 };
-use axum::{
-    extract::{Path, State},
-    http::HeaderMap,
-    Json,
-};
+use axum::{extract::State, http::HeaderMap, Json};
 pub(crate) async fn list_memberships(
     State(s): State<AppState>,
-    Path(w): Path<String>,
+    PathParam(w): PathParam<String>,
     h: HeaderMap,
 ) -> Result<Json<Vec<WorkspaceMembership>>, ServiceError> {
     let p = principal(&s, &h).await?;
@@ -30,7 +26,7 @@ pub(crate) async fn list_memberships(
 }
 pub(crate) async fn create_membership(
     State(s): State<AppState>,
-    Path(w): Path<String>,
+    PathParam(w): PathParam<String>,
     h: HeaderMap,
     JsonBody(r): JsonBody<CreateMembershipRequest>,
 ) -> Result<Json<CreateMembershipResponse>, ServiceError> {
@@ -92,7 +88,7 @@ pub(crate) async fn create_membership(
 }
 pub(crate) async fn update_membership(
     State(s): State<AppState>,
-    Path((w, u)): Path<(String, String)>,
+    PathParam((w, u)): PathParam<(String, String)>,
     h: HeaderMap,
     JsonBody(r): JsonBody<UpdateMembershipRequest>,
 ) -> Result<Json<WorkspaceMembership>, ServiceError> {
@@ -115,7 +111,7 @@ pub(crate) async fn update_membership(
 }
 pub(crate) async fn delete_membership(
     State(s): State<AppState>,
-    Path((w, u)): Path<(String, String)>,
+    PathParam((w, u)): PathParam<(String, String)>,
     h: HeaderMap,
 ) -> Result<Json<WorkspaceMembership>, ServiceError> {
     let p = principal(&s, &h).await?;
