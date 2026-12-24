@@ -816,6 +816,17 @@ pub struct AgentModeRequest {
 pub struct CreateWorkspaceRequest {
     pub name: String,
 }
+///Body of every error response.
+#[derive(Debug, Clone, Deserialize, Serialize)]
+pub struct ErrorResponse {
+    pub error: String,
+    ///Next step for the caller. Only the errors a person can act on carry one.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub hint: Option<String>,
+    ///Finds the trace and logs of this request. Absent when no trace is recording.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub trace_id: Option<String>,
+}
 ///Verified claims of a GitHub Actions OIDC ID token.
 #[derive(Debug, Clone, Deserialize, Serialize)]
 pub struct GithubActionsClaims {
