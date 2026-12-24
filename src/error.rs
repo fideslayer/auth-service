@@ -53,6 +53,14 @@ fn current_trace_id() -> Option<String> {
         .then(|| span_context.trace_id().to_string())
 }
 
+impl ServiceError {
+    /// A 401 for a token that we refuse. Logs why; the caller does not learn it.
+    pub(crate) fn rejected(reason: &'static str) -> Self {
+        tracing::warn!(reason, "bearer token rejected");
+        Self::Unauthorized
+    }
+}
+
 impl IntoResponse for ServiceError {
     fn into_response(self) -> Response {
         let unauthorized = matches!(&self, Self::Unauthorized);

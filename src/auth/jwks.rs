@@ -110,10 +110,10 @@ pub(crate) async fn decoding_key_for_kid(
         None if source.json.is_none() => {
             let refreshed = load_jwks(client, source, cache, true).await?;
             jwk_by_key_id(&refreshed, kid)
-                .ok_or(ServiceError::Unauthorized)?
+                .ok_or_else(|| ServiceError::rejected("unknown key id"))?
                 .clone()
         }
-        None => return Err(ServiceError::Unauthorized),
+        None => return Err(ServiceError::rejected("unknown key id")),
     };
     // The key comes from our own key source: a bad one is our fault, not the caller's.
     DecodingKey::from_jwk(&jwk).map_err(|error| {
