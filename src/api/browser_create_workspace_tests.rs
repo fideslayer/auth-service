@@ -81,3 +81,21 @@ async fn suspended_user_cannot_create_a_workspace() {
         StatusCode::FORBIDDEN
     );
 }
+
+#[tokio::test]
+async fn machine_token_cannot_create_a_workspace_without_the_service_key() {
+    let mut claims = valid_claims();
+    claims["azp"] = json!("machine-client");
+    claims["gty"] = json!("client-credentials");
+    let request = Request::builder()
+        .method(Method::POST)
+        .uri("/v1/workspaces")
+        .header(header::AUTHORIZATION, format!("Bearer {}", token(claims)))
+        .header(header::CONTENT_TYPE, "application/json")
+        .body(Body::from(json!({ "name": "New workspace" }).to_string()))
+        .unwrap();
+    assert_eq!(
+        app().oneshot(request).await.unwrap().status(),
+        StatusCode::FORBIDDEN
+    );
+}

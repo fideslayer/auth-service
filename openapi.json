@@ -432,7 +432,7 @@
             "description": "Missing, expired or invalid bearer token"
           },
           "403": {
-            "description": "Account is suspended"
+            "description": "Account is suspended, or a machine token without the service key"
           }
         },
         "security": [
