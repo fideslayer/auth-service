@@ -30,6 +30,7 @@ flowchart LR
 - `src/api/github_actions.rs` — GitHub Actions OIDC token verification handler.
 - `src/api/user_capabilities.rs` — custom-agent capability profile read and replace handlers.
 - `src/api/account.rs` — account deletion handler.
+- `src/registry_cleanup/` — deletes the hosted registry data of the workspaces that account deletion removes.
 - `src/api/workspaces.rs` — private Workspace and membership management handlers, split across `src/api/workspaces/`.
 - `src/api/workspace_roles.rs` — service-only lookup of a user's active workspace roles for the Auth0 post-login Action.
 - `src/api/server.rs` — listener startup and graceful shutdown.
@@ -38,6 +39,8 @@ flowchart LR
 - `src/auth/principal.rs` — trusted `AuthenticatedPrincipal` projection type.
 - `src/auth/verify.rs` — bearer extraction, JWT verification, and principal projection.
 - `src/auth/service_key.rs` — `X-Auth-Service-Key` validation.
+- `src/invitation_email/` — invitation email through Resend, else SMTP.
+- `src/auth/keycloak_tests.rs` — Keycloak-shaped (ES256, slashless issuer) token tests.
 - `src/auth/github_oidc.rs` — GitHub Actions OIDC token verification and its claims type.
 - `src/auth/account_status.rs` — `AccountStatus` projection type.
 - `src/auth/jwks.rs` — inline-test or remote JWKS loading and key lookup.

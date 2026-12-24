@@ -27,6 +27,7 @@ fn settings() -> Settings {
         management_client_id: None,
         management_client_secret: None,
         management_audience: None,
+        idp_user_deletion: crate::config::IdpUserDeletion::Auth0,
         web_client_id: None,
         jwks_cache_ttl: StdDuration::from_secs(300),
         jwks_request_timeout: StdDuration::from_secs(5),
@@ -49,7 +50,7 @@ async fn verified_token_projects_profile_names_and_drops_blank_ones() {
             "https://fideslayer.com/name": "Dana K.",
             "https://fideslayer.com/client_name": "   "
         }),
-        &EncodingKey::from_secret(SECRET),
+        &EncodingKey::from_secret(SECRET).expect("test secret"),
     )
     .expect("test jwt");
     let mut headers = HeaderMap::new();
@@ -80,7 +81,7 @@ async fn non_string_profile_claims_still_verify_as_absent() {
             "https://fideslayer.com/name": 42,
             "https://fideslayer.com/client_name": ["not", "a", "name"]
         }),
-        &EncodingKey::from_secret(SECRET),
+        &EncodingKey::from_secret(SECRET).expect("test secret"),
     )
     .expect("test jwt");
     let mut headers = HeaderMap::new();

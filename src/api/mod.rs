@@ -1,14 +1,20 @@
 mod account;
+#[cfg(test)]
+mod agent_key_access_api_tests;
+#[cfg(test)]
+mod agent_key_api_fixtures;
 mod authorize;
 mod github_actions;
 mod health;
 mod json_body;
 #[cfg(test)]
+mod mcp_agent_key_tests;
+#[cfg(test)]
 mod mcp_capability_tests;
 #[cfg(test)]
 mod mcp_narrow_capability_tests;
 pub(crate) mod openapi;
-mod registry_token;
+pub(crate) mod registry_token;
 mod routes;
 mod server;
 mod state;
@@ -20,6 +26,9 @@ mod verify_controller;
 mod verify_service;
 #[cfg(test)]
 mod workspace_access_api_tests;
+#[cfg(test)]
+mod workspace_existence_tests;
+mod workspace_grants;
 #[cfg(test)]
 mod workspace_invitations;
 #[cfg(test)]
@@ -35,6 +44,9 @@ mod workspaces;
 pub(crate) use routes::router;
 pub(crate) use server::serve;
 
+#[cfg(test)]
+#[path = "account_idp_deletion_tests.rs"]
+mod account_idp_deletion_tests;
 #[cfg(test)]
 #[path = "account_status_tests.rs"]
 mod account_status_tests;
@@ -91,3 +103,10 @@ mod workspace_roles_removed_admin_tests;
 #[cfg(test)]
 #[path = "workspace_roles_tests.rs"]
 mod workspace_roles_tests;
+
+#[cfg(test)]
+mod account_local_delete_tests;
+#[cfg(test)]
+mod account_registry_fixtures;
+#[cfg(test)]
+mod account_registry_tests;

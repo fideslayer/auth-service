@@ -4,8 +4,9 @@
 //! never expose it to browser or MCP clients. This is not external bearer
 //! verification: Registry first verifies the Gateway key and HMAC assertion.
 //! Subject IDs are Auth Service verification `user_id` values, not remapped IDs.
-//! Current persisted membership and permissions decide authorization: missing or
-//! archived workspaces and absent memberships deny, and a custom member follows
+//! Current persisted membership and permissions decide authorization. A subject is a
+//! person, an agent of a member or a workspace key (rows decide each). Missing or
+//! archived workspaces and unknown subjects deny, and a custom member follows
 //! its grant rows. No caller role, scope or allow decision is trusted. Browser
 //! `/v1/authorize` uses the same decision with its request resource.
 
@@ -13,7 +14,7 @@ use crate::{
     api::json_body::JsonBody,
     api::state::AppState,
     auth,
-    authorization::{workspace_action_allowed, WorkspaceAction},
+    authorization::{self, WorkspaceAction},
     error::ServiceError,
 };
 use axum::{extract::State, http::HeaderMap, Json};
@@ -54,31 +55,14 @@ pub(super) async fn check_workspace_action(
         .await?;
     let allow = match workspace {
         Some(workspace) if workspace.archived_at.is_none() => {
-            let membership = state
-                .workspace_repository
-                .get_membership(&request.workspace_id, &request.subject_id)
-                .await?;
-            match state
-                .workspace_repository
-                .get_member_access(&request.workspace_id, &request.subject_id)
-                .await?
+            match authorization::resolve(
+                &state.workspace_repository,
+                &request.workspace_id,
+                &request.subject_id,
+            )
+            .await?
             {
-                Some(access) => {
-                    let sole_member = access.mode
-                        == crate::authorization::grant_rules::PermissionsMode::Custom
-                        && state
-                            .workspace_repository
-                            .count_memberships(&request.workspace_id)
-                            .await?
-                            == 1;
-                    workspace_action_allowed(
-                        membership.as_ref(),
-                        &access,
-                        sole_member,
-                        request.action,
-                        None,
-                    )
-                }
+                Some(accessor) => accessor.allows(request.action, None),
                 None => false,
             }
         }

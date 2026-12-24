@@ -1,4 +1,4 @@
-//! Sends the workspace invitation email through Resend. A failure never fails the invite.
+//! Sends the workspace invitation email through Resend, else SMTP. A failure never fails the invite.
 
 use std::time::Duration;
 
@@ -36,8 +36,7 @@ pub(crate) async fn send(
     invite: &Invite<'_>,
 ) -> EmailDelivery {
     let Some(api_key) = settings.resend_api_key.as_deref() else {
-        tracing::info!("invitation email skipped: RESEND_API_KEY is not set");
-        return EmailDelivery::Skipped;
+        return smtp::send_or_skip(settings, invite).await;
     };
     let (subject, html, text) = render(settings, invite);
     let url = format!("{}/emails", settings.resend_api_url.trim_end_matches('/'));
@@ -123,5 +122,11 @@ pub(crate) fn render(
     )
 }
 
+mod smtp;
+
+#[cfg(test)]
+mod smtp_private_ca_tests;
+#[cfg(test)]
+mod smtp_tests;
 #[cfg(test)]
 mod tests;

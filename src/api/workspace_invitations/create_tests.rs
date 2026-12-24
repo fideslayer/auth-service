@@ -19,8 +19,9 @@ async fn owner_invite_by_email_returns_a_normalized_pending_invitation() {
         .unwrap();
 
     assert_eq!(response.status(), StatusCode::OK);
+    let body = response_body(response).await;
     assert_eq!(
-        response_body(response).await,
+        body,
         json!({
             "workspace_id": "workspace_1",
             "email": "invitee@example.com",

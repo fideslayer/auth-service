@@ -13,7 +13,7 @@ use tower_http::cors::{AllowOrigin, CorsLayer};
 
 use super::{
     account, authorize, github_actions, health, openapi, registry_token, state::AppState,
-    user_capabilities, verify_controller, workspace_roles, workspaces,
+    user_capabilities, verify_controller, workspace_grants, workspace_roles, workspaces,
 };
 use crate::{
     config::Settings, error::ServiceError, user_capabilities::DynUserCapabilityRepository,
@@ -51,6 +51,22 @@ pub(crate) fn router(
             post(workspaces::provision_default_workspace),
         )
         .route(
+            "/v1/workspaces/{workspace_id}/grants",
+            get(workspace_grants::list_grants).post(workspace_grants::create_grant),
+        )
+        .route(
+            "/v1/workspaces/{workspace_id}/grants/{grant_id}",
+            delete(workspace_grants::delete_grant),
+        )
+        .route(
+            "/v1/workspaces/{workspace_id}/members/{user_id}/reset-access",
+            post(workspace_grants::reset_member_access),
+        )
+        .route(
+            "/v1/workspaces/{workspace_id}/agents/{agent_id}",
+            put(workspace_grants::put_agent).delete(workspace_grants::delete_agent),
+        )
+        .route(
             "/v1/workspaces/{workspace_id}/registry-token",
             post(registry_token::issue_registry_token),
         )
@@ -77,6 +93,10 @@ pub(crate) fn router(
         .route(
             "/v1/service/workspace-actions/check",
             post(workspaces::check_workspace_action),
+        )
+        .route(
+            "/v1/service/workspaces/existence",
+            post(workspaces::workspace_existence),
         )
         .route(
             "/v1/workspace-roles",

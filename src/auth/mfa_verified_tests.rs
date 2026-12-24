@@ -24,6 +24,7 @@ fn settings() -> Settings {
         management_client_id: None,
         management_client_secret: None,
         management_audience: None,
+        idp_user_deletion: crate::config::IdpUserDeletion::Auth0,
         web_client_id: None,
         github_oidc: crate::config::GithubOidcSettings::default(),
         invite_email: crate::config::InviteEmailSettings::default(),
@@ -45,7 +46,7 @@ fn headers_with_string_mfa_claim() -> HeaderMap {
             "exp": jiff::Timestamp::now().as_second() + 300,
             "https://fideslayer.com/mfa_verified": "true"
         }),
-        &EncodingKey::from_secret(SECRET),
+        &EncodingKey::from_secret(SECRET).expect("test secret"),
     )
     .expect("test jwt");
     let mut headers = HeaderMap::new();

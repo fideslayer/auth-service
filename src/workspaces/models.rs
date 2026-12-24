@@ -34,6 +34,14 @@ pub struct Workspace {
     pub registry_url: Option<String>,
 }
 
+/// A workspace that only one user owns, with the registry it uses.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct SoleOwnedWorkspace {
+    pub id: String,
+    /// `None` means the hosted default registry.
+    pub registry_url: Option<String>,
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize, ToSchema)]
 pub struct WorkspaceMembership {
     pub workspace_id: String,
@@ -48,6 +56,8 @@ pub struct WorkspaceInvitation {
     pub email: String,
     pub role: WorkspaceRole,
     pub invited_by: String,
+    /// When the invitation stops being claimable.
+    pub expires_at: Timestamp,
 }
 
 #[derive(Debug, Clone)]

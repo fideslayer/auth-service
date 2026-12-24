@@ -7,7 +7,9 @@ use reqwest::Url;
 use serde::Deserialize;
 
 use super::state::AppState;
-use crate::{auth::require_service_key, auth::verify_bearer, error::ServiceError};
+use crate::{
+    auth::require_service_key, auth::verify_bearer, config::IdpUserDeletion, error::ServiceError,
+};
 
 #[derive(Debug, Deserialize)]
 struct ManagementToken {
@@ -23,7 +25,7 @@ struct ManagementToken {
         ("bearer_auth" = [])
     ),
     responses(
-        (status = 204, description = "Account deleted"),
+        (status = 204, description = "Deletion accepted; the IdP user is deleted only when IDP_USER_DELETION=auth0"),
         (status = 401, description = "Missing or invalid credentials"),
         (status = 500, description = "Account deletion service failure")
     )
@@ -34,6 +36,41 @@ pub(crate) async fn delete_account(
 ) -> std::result::Result<StatusCode, ServiceError> {
     require_service_key(&headers, &state.settings)?;
     let principal = verify_bearer(&headers, &state.client, &state.settings, &state.cache).await?;
+    // The registry data goes first: the registry asks this service whether the user may delete the
+    // workspace, so it needs the rows that the local deletion removes. A registry failure is logged
+    // for the operator and never blocks the account deletion.
+    let owned_workspaces = state
+        .workspace_repository
+        .sole_owned_workspaces(&principal.user_id)
+        .await?;
+    crate::registry_cleanup::delete_registry_data(
+        &state.client,
+        &principal.user_id,
+        &owned_workspaces,
+    )
+    .await;
+    // Local rows go next, in every mode: a retry after an IdP failure still deletes the IdP user.
+    let deleted_workspaces = state
+        .workspace_repository
+        .delete_user(&principal.user_id)
+        .await?;
+    state
+        .user_capability_repository
+        .delete_profile(&principal.user_id)
+        .await?;
+    if !deleted_workspaces.is_empty() {
+        tracing::warn!(
+            ?deleted_workspaces,
+            "workspaces deleted with their sole owner"
+        );
+    }
+    if state.settings.idp_user_deletion == IdpUserDeletion::None {
+        tracing::warn!(
+            subject = %principal.auth0_sub,
+            "IdP user kept: IDP_USER_DELETION=none, the identity-provider admin removes it"
+        );
+        return Ok(StatusCode::NO_CONTENT);
+    }
     let client_id = state
         .settings
         .management_client_id
@@ -59,7 +96,7 @@ pub(crate) async fn delete_account(
         .management_audience
         .clone()
         .unwrap_or_else(|| format!("https://{domain}/api/v2/"));
-    let token_url = format!("{}oauth/token", state.settings.issuer.trim_end_matches('/'));
+    let token_url = auth0_token_url(&state.settings.issuer);
     let token = state
         .client
         .post(token_url)
@@ -102,21 +139,10 @@ fn percent_encode(value: &str) -> String {
     utf8_percent_encode(value, PATH_SEGMENT).to_string()
 }
 
-#[cfg(test)]
-mod tests {
-    use super::percent_encode;
-
-    #[test]
-    fn encodes_auth0_subject_path_segments() {
-        assert_eq!(
-            percent_encode("google-oauth2|abc/def"),
-            "google-oauth2%7Cabc%2Fdef"
-        );
-    }
-
-    #[test]
-    fn preserves_rfc3986_unreserved_bytes_and_encodes_utf8() {
-        assert_eq!(percent_encode("AZaz09-._~"), "AZaz09-._~");
-        assert_eq!(percent_encode("auth0|café"), "auth0%7Ccaf%C3%A9");
-    }
+fn auth0_token_url(issuer: &str) -> String {
+    format!("{}/oauth/token", issuer.trim_end_matches('/'))
 }
+
+#[cfg(test)]
+#[path = "account_tests.rs"]
+mod tests;

@@ -10,11 +10,11 @@ use crate::{
 };
 
 #[derive(sqlx::FromRow)]
-pub(super) struct GrantRow {
-    pub(super) action: String,
-    pub(super) resource_type: String,
-    pub(super) systems: serde_json::Value,
-    pub(super) environments: serde_json::Value,
+pub(in crate::workspaces) struct GrantRow {
+    pub(in crate::workspaces) action: String,
+    pub(in crate::workspaces) resource_type: String,
+    pub(in crate::workspaces) systems: serde_json::Value,
+    pub(in crate::workspaces) environments: serde_json::Value,
 }
 
 /// Reads a membership's mode and its person grant rows in one transaction.
@@ -78,7 +78,7 @@ pub(super) fn mode_from_db(value: &str) -> Result<PermissionsMode, ServiceError>
 
 /// Converts a stored row. A row that does not read fails the request: a grant
 /// that is silently dropped would widen access.
-pub(super) fn grant_from_row(row: GrantRow) -> Result<Grant, ServiceError> {
+pub(in crate::workspaces) fn grant_from_row(row: GrantRow) -> Result<Grant, ServiceError> {
     let bad = |field: &str| ServiceError::Configuration(format!("invalid workspace grant {field}"));
     let action = match row.action.as_str() {
         "view" => GrantAction::View,

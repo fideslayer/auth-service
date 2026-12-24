@@ -4,8 +4,8 @@ use async_trait::async_trait;
 use super::InMemoryWorkspaceRepository;
 use crate::error::ServiceError;
 use crate::workspaces::{
-    CreateWorkspaceInput, ProvisionedWorkspace, UpdateWorkspaceInput, Workspace,
-    WorkspaceInvitation, WorkspaceMembership, WorkspaceRepository, WorkspaceRole,
+    CreateWorkspaceInput, ProvisionedWorkspace, SoleOwnedWorkspace, UpdateWorkspaceInput,
+    Workspace, WorkspaceInvitation, WorkspaceMembership, WorkspaceRepository, WorkspaceRole,
 };
 
 #[async_trait]
@@ -69,6 +69,15 @@ impl WorkspaceRepository for InMemoryWorkspaceRepository {
         user: &str,
     ) -> Result<Option<WorkspaceMembership>, ServiceError> {
         InMemoryWorkspaceRepository::delete_membership(self, workspace, user).await
+    }
+    async fn sole_owned_workspaces(
+        &self,
+        user: &str,
+    ) -> Result<Vec<SoleOwnedWorkspace>, ServiceError> {
+        Ok(InMemoryWorkspaceRepository::sole_owned_now(self, user))
+    }
+    async fn delete_user(&self, user: &str) -> Result<Vec<String>, ServiceError> {
+        InMemoryWorkspaceRepository::delete_user(self, user).await
     }
     async fn upsert_invitation(
         &self,

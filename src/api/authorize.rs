@@ -13,31 +13,14 @@ pub(crate) async fn authorize(
     let JsonBody(request) = body?;
     let mut decision = authorization::evaluate(&subject, &request);
     if decision.allow {
-        let membership = state
-            .workspace_repository
-            .get_membership(&request.resource.workspace_id, &subject.user_id)
-            .await?;
-        let allowed = match state
-            .workspace_repository
-            .get_member_access(&request.resource.workspace_id, &subject.user_id)
-            .await?
+        let allowed = match authorization::resolve(
+            &state.workspace_repository,
+            &request.resource.workspace_id,
+            &subject.user_id,
+        )
+        .await?
         {
-            Some(access) => {
-                let sole_member = access.mode
-                    == crate::authorization::grant_rules::PermissionsMode::Custom
-                    && state
-                        .workspace_repository
-                        .count_memberships(&request.resource.workspace_id)
-                        .await?
-                        == 1;
-                authorization::workspace_action_allowed(
-                    membership.as_ref(),
-                    &access,
-                    sole_member,
-                    request.action,
-                    Some(&request.resource),
-                )
-            }
+            Some(accessor) => accessor.allows(request.action, Some(&request.resource)),
             None => false,
         };
         if !allowed {

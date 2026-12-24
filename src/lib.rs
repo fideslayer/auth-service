@@ -12,10 +12,12 @@ mod error_tests;
 #[cfg(test)]
 mod error_trace_tests;
 mod invitation_email;
+mod registry_cleanup;
 
 mod telemetry;
 #[cfg(test)]
 mod telemetry_tests;
+mod timestamps;
 mod user_capabilities;
 #[allow(dead_code)]
 mod workspaces;

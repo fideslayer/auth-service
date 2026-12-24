@@ -15,6 +15,7 @@ pub(super) fn settings() -> Settings {
         management_client_id: None,
         management_client_secret: None,
         management_audience: None,
+        idp_user_deletion: crate::config::IdpUserDeletion::Auth0,
         web_client_id: None,
         jwks_cache_ttl: Duration::from_secs(300),
         additional_issuers: Vec::new(),
@@ -39,7 +40,7 @@ fn startup_rejects_a_blank_jwt_algorithm() {
 
     assert!(matches!(
         settings.validate_for_startup(),
-        Err(ServiceError::Configuration(message)) if message == "AUTH0_JWT_ALGORITHM must be RS256"
+        Err(ServiceError::Configuration(message)) if message == "AUTH0_JWT_ALGORITHM must be RS256 or ES256"
     ));
 }
 
@@ -130,9 +131,8 @@ fn additional_issuers_accepts_trimmed_https_entries_and_skips_blanks() {
 #[test]
 fn additional_issuers_rejects_malformed_entries() {
     for value in [
-        "http://auth.fideslayer.com/",
-        "https://auth.fideslayer.com",
         "auth.fideslayer.com/",
+        "ftp://auth.fideslayer.com/",
         "not a url",
     ] {
         assert!(

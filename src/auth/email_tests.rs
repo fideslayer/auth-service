@@ -24,6 +24,7 @@ fn settings() -> Settings {
         management_client_id: None,
         management_client_secret: None,
         management_audience: None,
+        idp_user_deletion: crate::config::IdpUserDeletion::Auth0,
         web_client_id: None,
         github_oidc: crate::config::GithubOidcSettings::default(),
         invite_email: crate::config::InviteEmailSettings::default(),
@@ -46,7 +47,7 @@ async fn non_string_email_claim_is_rejected_during_token_verification() {
             "exp": jiff::Timestamp::now().as_second() + 300,
             "email": true
         }),
-        &EncodingKey::from_secret(SECRET),
+        &EncodingKey::from_secret(SECRET).expect("test secret"),
     )
     .expect("test jwt");
     let mut headers = HeaderMap::new();

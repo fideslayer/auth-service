@@ -2,7 +2,7 @@ use crate::api::json_body::{JsonBody, PathParam};
 use crate::{
     api::{
         state::AppState,
-        workspaces::{
+        workspaces::core::{
             helpers::{memberships, prevent_last_owner_change, principal, require_relation},
             models::{
                 CreateMembershipRequest, CreateMembershipResponse, InvitationResponse,
@@ -12,7 +12,10 @@ use crate::{
     },
     error::ServiceError,
     invitation_email::{send, EmailDelivery, Invite},
-    workspaces::{invitations::normalize_email, WorkspaceInvitation, WorkspaceMembership},
+    workspaces::{
+        invitations::{invitation_expiry, normalize_email},
+        WorkspaceInvitation, WorkspaceMembership,
+    },
 };
 use axum::{extract::State, http::HeaderMap, Json};
 pub(crate) async fn list_memberships(
@@ -58,6 +61,7 @@ pub(crate) async fn create_membership(
                     email: email.clone(),
                     role: r.role,
                     invited_by: p.user_id,
+                    expires_at: invitation_expiry(jiff::Timestamp::now()),
                 })
                 .await?;
             // Only a new invitation sends mail; a re-invite updates the row silently.

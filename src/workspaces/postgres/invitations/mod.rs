@@ -3,6 +3,7 @@ use sqlx::PgPool;
 use crate::{error::ServiceError, workspaces::WorkspaceInvitation};
 
 // `xmax = 0` is true only for a freshly inserted row, not one the conflict branch updated.
+// Uses only the 202612150001 columns, so it runs before and after 202612190001.
 pub(super) async fn upsert_invitation(
     pool: &PgPool,
     invitation: WorkspaceInvitation,
@@ -47,3 +48,9 @@ pub(super) async fn claim_invitations(
     .await
     .map_err(ServiceError::from)
 }
+
+#[cfg(test)]
+pub(in crate::workspaces::postgres) mod test_support;
+
+#[cfg(test)]
+pub(in crate::workspaces::postgres) mod tests;

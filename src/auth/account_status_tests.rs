@@ -26,6 +26,7 @@ fn settings() -> Settings {
         management_client_id: None,
         management_client_secret: None,
         management_audience: None,
+        idp_user_deletion: crate::config::IdpUserDeletion::Auth0,
         web_client_id: None,
         jwks_cache_ttl: StdDuration::from_secs(300),
         additional_issuers: Vec::new(),
@@ -47,7 +48,7 @@ fn jwt_with_account_status(account_status: serde_json::Value) -> String {
             "exp": jiff::Timestamp::now().as_second() + 300,
             "https://fideslayer.com/account_status": account_status,
         }),
-        &EncodingKey::from_secret(SECRET),
+        &EncodingKey::from_secret(SECRET).expect("test secret"),
     )
     .expect("test jwt")
 }

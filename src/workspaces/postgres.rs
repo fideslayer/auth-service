@@ -1,32 +1,25 @@
+mod connect;
 mod create;
 mod defaults;
 mod invitations;
-mod member_access;
+pub(in crate::workspaces) mod member_access;
 mod memberships;
 mod queries;
+mod workspace_row;
 use super::{
-    CreateWorkspaceInput, ProvisionedWorkspace, UpdateWorkspaceInput, Workspace,
-    WorkspaceInvitation, WorkspaceMembership, WorkspaceRepository, WorkspaceRole,
+    CreateWorkspaceInput, ProvisionedWorkspace, SoleOwnedWorkspace, UpdateWorkspaceInput,
+    Workspace, WorkspaceInvitation, WorkspaceMembership, WorkspaceRepository, WorkspaceRole,
 };
 use crate::{
     authorization::grant_rules::{AgentAccess, MemberAccess},
-    config::Settings,
     error::ServiceError,
 };
 use async_trait::async_trait;
-use queries::membership;
-use sqlx::{postgres::PgPoolOptions, PgPool};
+use sqlx::PgPool;
 use uuid::Uuid;
 
 pub struct PostgresWorkspaceRepository {
     pub(crate) pool: PgPool,
-}
-impl PostgresWorkspaceRepository {
-    pub async fn connect(settings: &Settings) -> Result<Self, ServiceError> {
-        let pool = PgPoolOptions::new().connect(&settings.database_url).await?;
-        sqlx::migrate!("./migrations").run(&pool).await?;
-        Ok(Self { pool })
-    }
 }
 pub(super) fn generated_workspace_id() -> String {
     Uuid::new_v4().to_string()
@@ -57,7 +50,7 @@ impl WorkspaceRepository for PostgresWorkspaceRepository {
         queries::get_workspaces(self, ids).await
     }
     async fn list_user_workspaces(&self, u: &str) -> Result<Vec<Workspace>, ServiceError> {
-        sqlx::query_as::<_,queries::WorkspaceRow>("SELECT w.id,w.name,w.created_by,w.archived_at,w.created_at,w.updated_at,w.registry_url FROM workspace_memberships m JOIN workspaces w ON w.id=m.workspace_id WHERE m.user_id=$1 AND w.archived_at IS NULL ORDER BY w.created_at").bind(u).fetch_all(&self.pool).await.map(|r|r.into_iter().map(Workspace::from).collect()).map_err(ServiceError::from)
+        queries::list_user_workspaces(self, u).await
     }
     async fn get_membership(
         &self,
@@ -67,7 +60,7 @@ impl WorkspaceRepository for PostgresWorkspaceRepository {
         memberships::get_membership(&self.pool, w, u).await
     }
     async fn list_memberships(&self, w: &str) -> Result<Vec<WorkspaceMembership>, ServiceError> {
-        sqlx::query_as::<_,(String,String,String)>("SELECT workspace_id,user_id,role FROM workspace_memberships WHERE workspace_id=$1 ORDER BY user_id").bind(w).fetch_all(&self.pool).await.map(|r|r.into_iter().map(membership).collect()).map_err(ServiceError::from)
+        sqlx::query_as::<_,(String,String,String)>("SELECT workspace_id,user_id,role FROM workspace_memberships WHERE workspace_id=$1 ORDER BY user_id").bind(w).fetch_all(&self.pool).await.map(|r|r.into_iter().map(queries::membership).collect()).map_err(ServiceError::from)
     }
     async fn upsert_membership(
         &self,
@@ -89,6 +82,15 @@ impl WorkspaceRepository for PostgresWorkspaceRepository {
         u: &str,
     ) -> Result<Option<WorkspaceMembership>, ServiceError> {
         memberships::delete_membership(&self.pool, w, u).await
+    }
+    async fn sole_owned_workspaces(
+        &self,
+        u: &str,
+    ) -> Result<Vec<SoleOwnedWorkspace>, ServiceError> {
+        memberships::sole_owned_workspaces(&self.pool, u).await
+    }
+    async fn delete_user(&self, u: &str) -> Result<Vec<String>, ServiceError> {
+        memberships::delete_user(&self.pool, u).await
     }
     async fn upsert_invitation(&self, i: WorkspaceInvitation) -> Result<bool, ServiceError> {
         invitations::upsert_invitation(&self.pool, i).await

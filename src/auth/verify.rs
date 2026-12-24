@@ -6,7 +6,7 @@ use serde::Deserialize;
 
 use super::claim_parsing::{lenient_claim_string, lenient_workspace_roles};
 use super::{
-    client_identity::{credential_type, safe_client_id},
+    client_identity::{credential_type, is_service_account, safe_client_id},
     jwks::{auth0_source, decoding_key_for_kid},
     profile_claims::non_empty,
     AccountStatus, AuthenticatedPrincipal, Clearance, JwksCache,
@@ -55,6 +55,10 @@ struct JwtClaims {
     azp: Option<String>,
     #[serde(default, deserialize_with = "lenient_claim_string")]
     gty: Option<String>,
+    #[serde(default, deserialize_with = "lenient_claim_string")]
+    client_id: Option<String>,
+    #[serde(default, deserialize_with = "lenient_claim_string")]
+    preferred_username: Option<String>,
 }
 
 pub async fn verify_bearer(
@@ -80,17 +84,20 @@ pub async fn verify_bearer(
     validation.set_required_spec_claims(&["exp", "iss", "aud", "sub"]);
     validation.validate_nbf = true;
     validation.set_audience(&settings.audiences);
-    let issuers: Vec<&str> = std::iter::once(settings.issuer.as_str())
-        .chain(settings.additional_issuers.iter().map(String::as_str))
-        .collect();
-    validation.set_issuer(&issuers);
+    validation.set_issuer(&settings.accepted_issuers());
     let data = decode::<JwtClaims>(token, &key, &validation).map_err(|error| {
         tracing::warn!(error = %error, "jwt verification failed");
         ServiceError::Unauthorized
     })?;
-    let client_id = safe_client_id(data.claims.azp.as_deref());
+    let claims = &data.claims;
+    let client_id = safe_client_id(claims.azp.as_deref().or(claims.client_id.as_deref()));
     let credential_type = credential_type(
-        data.claims.gty.as_deref(),
+        claims.gty.as_deref(),
+        is_service_account(
+            &claims.sub,
+            claims.client_id.as_deref(),
+            claims.preferred_username.as_deref(),
+        ),
         client_id.as_deref(),
         settings.web_client_id.as_deref(),
     );

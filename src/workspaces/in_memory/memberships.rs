@@ -1,5 +1,8 @@
 use super::InMemoryWorkspaceRepository;
-use crate::authorization::grant_rules::{AgentAccess, MemberAccess, PermissionsMode};
+use crate::authorization::{
+    grant_rules::{AgentAccess, MemberAccess, PermissionsMode},
+    stored_grant::PrincipalKind,
+};
 use crate::error::ServiceError;
 use crate::workspaces::{WorkspaceMembership, WorkspaceRole};
 
@@ -28,12 +31,25 @@ impl InMemoryWorkspaceRepository {
         if !state.memberships.contains_key(&key) {
             return Ok(None);
         }
-        Ok(Some(state.member_access.get(&key).cloned().unwrap_or(
-            MemberAccess {
+        let mut access = state
+            .member_access
+            .get(&key)
+            .cloned()
+            .unwrap_or(MemberAccess {
                 mode: PermissionsMode::DefaultFull,
                 grants: Vec::new(),
-            },
-        )))
+            });
+        let written = state
+            .written_grants
+            .iter()
+            .filter(|(w, stored)| {
+                w == workspace
+                    && stored.kind == PrincipalKind::Person
+                    && stored.principal_id == user
+            })
+            .map(|(_, stored)| stored.grant.clone());
+        access.grants.extend(written);
+        Ok(Some(access))
     }
 
     pub(super) async fn count_memberships(&self, workspace: &str) -> Result<usize, ServiceError> {
@@ -121,11 +137,11 @@ impl InMemoryWorkspaceRepository {
         workspace: &str,
         user: &str,
     ) -> Result<Option<WorkspaceMembership>, ServiceError> {
-        Ok(self
-            .state
-            .write()
-            .unwrap()
-            .memberships
-            .remove(&(workspace.into(), user.into())))
+        let mut state = self.state.write().unwrap();
+        let removed = state.memberships.remove(&(workspace.into(), user.into()));
+        if removed.is_some() {
+            Self::drop_member_rows(&mut state, workspace, user);
+        }
+        Ok(removed)
     }
 }

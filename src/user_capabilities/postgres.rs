@@ -1,6 +1,9 @@
 use async_trait::async_trait;
 use jiff::Timestamp;
+use sqlx::types::time::OffsetDateTime;
 use sqlx::PgPool;
+
+use crate::timestamps::{offset_from, timestamp_from};
 
 use crate::{
     error::ServiceError,
@@ -20,7 +23,7 @@ impl PostgresUserCapabilityRepository {
 #[async_trait]
 impl UserCapabilityRepository for PostgresUserCapabilityRepository {
     async fn get_profile(&self, user_id: &str) -> Result<UserCapabilityProfile, ServiceError> {
-        let rows = sqlx::query_as::<_, (String, jiff_sqlx::Timestamp)>(
+        let rows = sqlx::query_as::<_, (String, OffsetDateTime)>(
             "SELECT capability, profile.updated_at
              FROM user_custom_agent_capabilities capability
              JOIN user_custom_agent_capability_profiles profile ON profile.user_id = capability.user_id
@@ -30,7 +33,10 @@ impl UserCapabilityRepository for PostgresUserCapabilityRepository {
         .bind(user_id)
         .fetch_all(&self.pool)
         .await?;
-        let updated_at = rows.first().map(|(_, updated_at)| updated_at.to_jiff());
+        let updated_at = rows
+            .first()
+            .map(|(_, updated_at)| timestamp_from(*updated_at))
+            .transpose()?;
         let requested_capabilities = rows
             .into_iter()
             .map(|(capability, _)| match capability.as_str() {
@@ -60,7 +66,7 @@ impl UserCapabilityRepository for PostgresUserCapabilityRepository {
              ON CONFLICT (user_id) DO UPDATE SET updated_at = EXCLUDED.updated_at",
         )
         .bind(user_id)
-        .bind(jiff_sqlx::Timestamp::from(updated_at))
+        .bind(offset_from(updated_at)?)
         .execute(&mut *transaction)
         .await?;
         sqlx::query("DELETE FROM user_custom_agent_capabilities WHERE user_id = $1")
@@ -81,5 +87,14 @@ impl UserCapabilityRepository for PostgresUserCapabilityRepository {
             updated_at: Some(updated_at),
             ..profile
         })
+    }
+
+    async fn delete_profile(&self, user_id: &str) -> Result<(), ServiceError> {
+        // The capability rows cascade from the profile row.
+        sqlx::query("DELETE FROM user_custom_agent_capability_profiles WHERE user_id = $1")
+            .bind(user_id)
+            .execute(&self.pool)
+            .await?;
+        Ok(())
     }
 }

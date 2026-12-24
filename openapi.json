@@ -48,7 +48,7 @@
         "operationId": "delete_account",
         "responses": {
           "204": {
-            "description": "Account deleted"
+            "description": "Deletion accepted; the IdP user is deleted only when IDP_USER_DELETION=auth0"
           },
           "401": {
             "description": "Missing or invalid credentials",
@@ -440,6 +440,101 @@
           },
           "400": {
             "description": "Error with an optional hint and trace_id",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid credentials",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Error with an optional hint and trace_id",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Error with an optional hint and trace_id",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Error with an optional hint and trace_id",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error with an optional hint and trace_id",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "service_key": []
+          }
+        ]
+      }
+    },
+    "/v1/service/workspaces/existence": {
+      "post": {
+        "tags": [
+          "workspaces"
+        ],
+        "operationId": "workspace_existence",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WorkspaceExistenceRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkspaceExistenceResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "No ids, or more than 500",
             "content": {
               "application/json": {
                 "schema": {
@@ -1009,6 +1104,203 @@
         ]
       }
     },
+    "/v1/workspaces/{workspace_id}/agents/{agent_id}": {
+      "put": {
+        "tags": [
+          "workspaces"
+        ],
+        "operationId": "put_agent",
+        "parameters": [
+          {
+            "name": "workspace_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "agent_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AgentModeRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Agent mode set",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentModeResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid mode or id",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Caller is not an owner of this workspace",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Workspace or person not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The agent id is a member of the workspace",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Error with an optional hint and trace_id",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Error with an optional hint and trace_id",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Error with an optional hint and trace_id",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error with an optional hint and trace_id",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer_auth": []
+          }
+        ]
+      },
+      "delete": {
+        "tags": [
+          "workspaces"
+        ],
+        "operationId": "delete_agent",
+        "parameters": [
+          {
+            "name": "workspace_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "agent_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Agent mode and rows removed"
+          },
+          "403": {
+            "description": "Caller is not an owner of this workspace",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Requested resource not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error with an optional hint and trace_id",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer_auth": []
+          }
+        ]
+      }
+    },
     "/v1/workspaces/{workspace_id}/archive": {
       "post": {
         "tags": [
@@ -1061,6 +1353,326 @@
           {
             "service_key": []
           },
+          {
+            "bearer_auth": []
+          }
+        ]
+      }
+    },
+    "/v1/workspaces/{workspace_id}/grants": {
+      "get": {
+        "tags": [
+          "workspaces"
+        ],
+        "operationId": "list_grants",
+        "parameters": [
+          {
+            "name": "workspace_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Grant rows and agent modes of the workspace",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GrantListResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Caller is not an owner of this workspace",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Requested resource not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error with an optional hint and trace_id",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer_auth": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "workspaces"
+        ],
+        "operationId": "create_grant",
+        "parameters": [
+          {
+            "name": "workspace_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GrantRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Grant row created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GrantResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid grant",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Caller is not an owner of this workspace",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Workspace or member not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Duplicate row, or the agent is not in custom mode",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Error with an optional hint and trace_id",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Error with an optional hint and trace_id",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Error with an optional hint and trace_id",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error with an optional hint and trace_id",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer_auth": []
+          }
+        ]
+      }
+    },
+    "/v1/workspaces/{workspace_id}/grants/{grant_id}": {
+      "delete": {
+        "tags": [
+          "workspaces"
+        ],
+        "operationId": "delete_grant",
+        "parameters": [
+          {
+            "name": "workspace_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "grant_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Grant row removed"
+          },
+          "403": {
+            "description": "Caller is not an owner of this workspace",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Requested resource not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error with an optional hint and trace_id",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer_auth": []
+          }
+        ]
+      }
+    },
+    "/v1/workspaces/{workspace_id}/members/{user_id}/reset-access": {
+      "post": {
+        "tags": [
+          "workspaces"
+        ],
+        "operationId": "reset_member_access",
+        "parameters": [
+          {
+            "name": "workspace_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "user_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Member set to default_full; its person rows removed"
+          },
+          "403": {
+            "description": "Caller is not an owner of this workspace",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Workspace or member not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error with an optional hint and trace_id",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
           {
             "bearer_auth": []
           }
@@ -1578,6 +2190,52 @@
           "suspended"
         ]
       },
+      "ActionName": {
+        "type": "string",
+        "enum": [
+          "view",
+          "create",
+          "edit",
+          "delete",
+          "approve"
+        ]
+      },
+      "AgentModeRequest": {
+        "type": "object",
+        "required": [
+          "person_user_id",
+          "mode"
+        ],
+        "properties": {
+          "mode": {
+            "type": "string",
+            "description": "`default` follows the person. `custom` uses the rows of the agent."
+          },
+          "person_user_id": {
+            "type": "string",
+            "description": "The member the agent acts for. An agent never exceeds its person."
+          }
+        }
+      },
+      "AgentModeResponse": {
+        "type": "object",
+        "required": [
+          "agent_principal_id",
+          "person_user_id",
+          "mode"
+        ],
+        "properties": {
+          "agent_principal_id": {
+            "type": "string"
+          },
+          "mode": {
+            "type": "string"
+          },
+          "person_user_id": {
+            "type": "string"
+          }
+        }
+      },
       "AuthenticatedPrincipal": {
         "type": "object",
         "required": [
@@ -1908,6 +2566,14 @@
           "preview"
         ]
       },
+      "EnvironmentName": {
+        "type": "string",
+        "enum": [
+          "production",
+          "staging",
+          "preview"
+        ]
+      },
       "ErrorResponse": {
         "type": "object",
         "description": "Body of every `ServiceError` response.",
@@ -1976,6 +2642,115 @@
           }
         }
       },
+      "GrantListResponse": {
+        "type": "object",
+        "required": [
+          "grants",
+          "agents"
+        ],
+        "properties": {
+          "agents": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AgentModeResponse"
+            }
+          },
+          "grants": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GrantResponse"
+            }
+          }
+        }
+      },
+      "GrantRequest": {
+        "type": "object",
+        "description": "One grant row to write. `systems` absent or null covers every System.",
+        "required": [
+          "principal_kind",
+          "principal_id",
+          "action",
+          "resource_type",
+          "environments"
+        ],
+        "properties": {
+          "action": {
+            "$ref": "#/components/schemas/ActionName",
+            "description": "`view`, `create`, `edit`, `delete` or `approve` (`approve` only on `runs`)."
+          },
+          "environments": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/EnvironmentName"
+            },
+            "description": "Some of `production`, `staging` and `preview`."
+          },
+          "principal_id": {
+            "type": "string",
+            "description": "The user id of the member, the agent id, or the key id: the token subject."
+          },
+          "principal_kind": {
+            "$ref": "#/components/schemas/PrincipalKindName",
+            "description": "`person` (a member), `agent` (an agent in `custom` mode) or `key`."
+          },
+          "resource_type": {
+            "$ref": "#/components/schemas/ResourceTypeName",
+            "description": "`runs`, `flows`, `systems`, `reports` or `access`."
+          },
+          "systems": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "GrantResponse": {
+        "type": "object",
+        "required": [
+          "id",
+          "principal_kind",
+          "principal_id",
+          "action",
+          "resource_type",
+          "environments"
+        ],
+        "properties": {
+          "action": {
+            "type": "string"
+          },
+          "environments": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "id": {
+            "type": "string"
+          },
+          "principal_id": {
+            "type": "string"
+          },
+          "principal_kind": {
+            "type": "string"
+          },
+          "resource_type": {
+            "type": "string"
+          },
+          "systems": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
       "HealthResponse": {
         "type": "object",
         "required": [
@@ -2017,6 +2792,14 @@
             "type": "string"
           }
         }
+      },
+      "PrincipalKindName": {
+        "type": "string",
+        "enum": [
+          "person",
+          "agent",
+          "key"
+        ]
       },
       "RegistryTokenResponse": {
         "type": "object",
@@ -2116,6 +2899,16 @@
             "type": "string"
           }
         }
+      },
+      "ResourceTypeName": {
+        "type": "string",
+        "enum": [
+          "runs",
+          "flows",
+          "systems",
+          "reports",
+          "access"
+        ]
       },
       "SetRegistryUrlRequest": {
         "type": "object",
@@ -2277,6 +3070,56 @@
           "allow": {
             "type": "boolean",
             "description": "Whether the subject's membership grants the requested action."
+          }
+        }
+      },
+      "WorkspaceExistence": {
+        "type": "object",
+        "description": "Whether one Workspace id still has a row in this service.",
+        "required": [
+          "workspace_id",
+          "exists"
+        ],
+        "properties": {
+          "exists": {
+            "type": "boolean",
+            "description": "True when the Workspace row exists, archived or not."
+          },
+          "workspace_id": {
+            "type": "string",
+            "description": "The Workspace id that was asked about."
+          }
+        }
+      },
+      "WorkspaceExistenceRequest": {
+        "type": "object",
+        "description": "Asks which of the given Workspace ids still exist.",
+        "required": [
+          "workspace_ids"
+        ],
+        "properties": {
+          "workspace_ids": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Workspace ids to look up: 1 to 500 ids."
+          }
+        }
+      },
+      "WorkspaceExistenceResponse": {
+        "type": "object",
+        "description": "One entry per distinct requested id, in request order.",
+        "required": [
+          "workspaces"
+        ],
+        "properties": {
+          "workspaces": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WorkspaceExistence"
+            },
+            "description": "The answers."
           }
         }
       },
