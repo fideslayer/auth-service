@@ -8,11 +8,10 @@ permissions:
   contents: read
 
 jobs:
-  publish:
+  test:
     runs-on: ubuntu-latest
     permissions:
       contents: read
-      id-token: write  # crates.io trusted publishing (OIDC); no long-lived token
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       # The published version must match the tag, so a release names what it ships.
@@ -38,6 +37,16 @@ jobs:
           ./scripts/check-auth-service-client.sh
       - name: Test client package
         run: cargo test --manifest-path client/Cargo.toml --locked
+
+  publish:
+    # Only this job holds id-token: write. The test job stays read-only.
+    needs: test
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write  # crates.io trusted publishing (OIDC); no long-lived token
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       # Exchanges the job's OIDC token for a short-lived crates.io token.
       # The crate must list this repository as a trusted publisher on crates.io.
       - name: Get crates.io token
