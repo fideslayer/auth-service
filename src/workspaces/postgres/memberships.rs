@@ -99,7 +99,7 @@ pub(super) async fn delete_user(pool: &PgPool, u: &str) -> Result<Vec<String>, S
         .bind(u)
         .execute(&mut *tx)
         .await?;
-    sqlx::query("DELETE FROM workspace_invitations WHERE invited_by=$1")
+    sqlx::query("DELETE FROM workspace_invitation_records WHERE invited_by=$1")
         .bind(u)
         .execute(&mut *tx)
         .await?;
