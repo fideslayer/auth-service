@@ -299,13 +299,21 @@ pub enum ArchiveWorkspaceApiError {
 ///Typed error responses for `authorize`. One variant per declared non-2xx response.
 #[derive(Debug, Clone)]
 pub enum AuthorizeApiError {
+    Status400(ErrorResponse),
     Status401(ErrorResponse),
+    Status413(ErrorResponse),
+    Status415(ErrorResponse),
+    Status422(ErrorResponse),
     Default(ErrorResponse),
 }
 ///Typed error responses for `check_workspace_action`. One variant per declared non-2xx response.
 #[derive(Debug, Clone)]
 pub enum CheckWorkspaceActionApiError {
+    Status400(ErrorResponse),
     Status401(ErrorResponse),
+    Status413(ErrorResponse),
+    Status415(ErrorResponse),
+    Status422(ErrorResponse),
     Default(ErrorResponse),
 }
 ///Typed error responses for `create_grant`. One variant per declared non-2xx response.
@@ -322,6 +330,9 @@ pub enum CreateGrantApiError {
 pub enum CreateMembershipApiError {
     Status400(ErrorResponse),
     Status403(ErrorResponse),
+    Status413(ErrorResponse),
+    Status415(ErrorResponse),
+    Status422(ErrorResponse),
     Default(ErrorResponse),
 }
 ///Typed error responses for `create_workspace`. One variant per declared non-2xx response.
@@ -401,7 +412,11 @@ pub enum ListMembershipsApiError {
 ///Typed error responses for `list_workspace_roles`. One variant per declared non-2xx response.
 #[derive(Debug, Clone)]
 pub enum ListWorkspaceRolesApiError {
+    Status400(ErrorResponse),
     Status401(ErrorResponse),
+    Status413(ErrorResponse),
+    Status415(ErrorResponse),
+    Status422(ErrorResponse),
     Default(ErrorResponse),
 }
 ///Typed error responses for `list_workspaces`. One variant per declared non-2xx response.
@@ -433,6 +448,8 @@ pub enum RegistryTokenJwksApiError {
 pub enum ReplaceProfileApiError {
     Status400(ErrorResponse),
     Status401(ErrorResponse),
+    Status413(ErrorResponse),
+    Status415(ErrorResponse),
     Status422(ErrorResponse),
     Default(ErrorResponse),
 }
@@ -449,16 +466,27 @@ pub enum SetRegistryUrlApiError {
     Status400(ErrorResponse),
     Status403(ErrorResponse),
     Status404(ErrorResponse),
+    Status413(ErrorResponse),
+    Status415(ErrorResponse),
+    Status422(ErrorResponse),
     Default(ErrorResponse),
 }
 ///Typed error responses for `update_membership`. One variant per declared non-2xx response.
 #[derive(Debug, Clone)]
 pub enum UpdateMembershipApiError {
+    Status400(ErrorResponse),
+    Status413(ErrorResponse),
+    Status415(ErrorResponse),
+    Status422(ErrorResponse),
     Default(ErrorResponse),
 }
 ///Typed error responses for `update_workspace`. One variant per declared non-2xx response.
 #[derive(Debug, Clone)]
 pub enum UpdateWorkspaceApiError {
+    Status400(ErrorResponse),
+    Status413(ErrorResponse),
+    Status415(ErrorResponse),
+    Status422(ErrorResponse),
     Default(ErrorResponse),
 }
 ///Typed error responses for `verify`. One variant per declared non-2xx response.
@@ -629,9 +657,49 @@ impl HttpClient {
             let typed: Option<AuthorizeApiError>;
             let parse_error: Option<String>;
             match status_code {
+                400u16 => match serde_json::from_str::<ErrorResponse>(&body_text) {
+                    Ok(v) => {
+                        typed = Some(AuthorizeApiError::Status400(v));
+                        parse_error = None;
+                    }
+                    Err(e) => {
+                        typed = None;
+                        parse_error = Some(e.to_string());
+                    }
+                },
                 401u16 => match serde_json::from_str::<ErrorResponse>(&body_text) {
                     Ok(v) => {
                         typed = Some(AuthorizeApiError::Status401(v));
+                        parse_error = None;
+                    }
+                    Err(e) => {
+                        typed = None;
+                        parse_error = Some(e.to_string());
+                    }
+                },
+                413u16 => match serde_json::from_str::<ErrorResponse>(&body_text) {
+                    Ok(v) => {
+                        typed = Some(AuthorizeApiError::Status413(v));
+                        parse_error = None;
+                    }
+                    Err(e) => {
+                        typed = None;
+                        parse_error = Some(e.to_string());
+                    }
+                },
+                415u16 => match serde_json::from_str::<ErrorResponse>(&body_text) {
+                    Ok(v) => {
+                        typed = Some(AuthorizeApiError::Status415(v));
+                        parse_error = None;
+                    }
+                    Err(e) => {
+                        typed = None;
+                        parse_error = Some(e.to_string());
+                    }
+                },
+                422u16 => match serde_json::from_str::<ErrorResponse>(&body_text) {
+                    Ok(v) => {
+                        typed = Some(AuthorizeApiError::Status422(v));
                         parse_error = None;
                     }
                     Err(e) => {
@@ -715,9 +783,49 @@ impl HttpClient {
             let typed: Option<CheckWorkspaceActionApiError>;
             let parse_error: Option<String>;
             match status_code {
+                400u16 => match serde_json::from_str::<ErrorResponse>(&body_text) {
+                    Ok(v) => {
+                        typed = Some(CheckWorkspaceActionApiError::Status400(v));
+                        parse_error = None;
+                    }
+                    Err(e) => {
+                        typed = None;
+                        parse_error = Some(e.to_string());
+                    }
+                },
                 401u16 => match serde_json::from_str::<ErrorResponse>(&body_text) {
                     Ok(v) => {
                         typed = Some(CheckWorkspaceActionApiError::Status401(v));
+                        parse_error = None;
+                    }
+                    Err(e) => {
+                        typed = None;
+                        parse_error = Some(e.to_string());
+                    }
+                },
+                413u16 => match serde_json::from_str::<ErrorResponse>(&body_text) {
+                    Ok(v) => {
+                        typed = Some(CheckWorkspaceActionApiError::Status413(v));
+                        parse_error = None;
+                    }
+                    Err(e) => {
+                        typed = None;
+                        parse_error = Some(e.to_string());
+                    }
+                },
+                415u16 => match serde_json::from_str::<ErrorResponse>(&body_text) {
+                    Ok(v) => {
+                        typed = Some(CheckWorkspaceActionApiError::Status415(v));
+                        parse_error = None;
+                    }
+                    Err(e) => {
+                        typed = None;
+                        parse_error = Some(e.to_string());
+                    }
+                },
+                422u16 => match serde_json::from_str::<ErrorResponse>(&body_text) {
+                    Ok(v) => {
+                        typed = Some(CheckWorkspaceActionApiError::Status422(v));
                         parse_error = None;
                     }
                     Err(e) => {
@@ -946,6 +1054,36 @@ impl HttpClient {
                 403u16 => match serde_json::from_str::<ErrorResponse>(&body_text) {
                     Ok(v) => {
                         typed = Some(CreateMembershipApiError::Status403(v));
+                        parse_error = None;
+                    }
+                    Err(e) => {
+                        typed = None;
+                        parse_error = Some(e.to_string());
+                    }
+                },
+                413u16 => match serde_json::from_str::<ErrorResponse>(&body_text) {
+                    Ok(v) => {
+                        typed = Some(CreateMembershipApiError::Status413(v));
+                        parse_error = None;
+                    }
+                    Err(e) => {
+                        typed = None;
+                        parse_error = Some(e.to_string());
+                    }
+                },
+                415u16 => match serde_json::from_str::<ErrorResponse>(&body_text) {
+                    Ok(v) => {
+                        typed = Some(CreateMembershipApiError::Status415(v));
+                        parse_error = None;
+                    }
+                    Err(e) => {
+                        typed = None;
+                        parse_error = Some(e.to_string());
+                    }
+                },
+                422u16 => match serde_json::from_str::<ErrorResponse>(&body_text) {
+                    Ok(v) => {
+                        typed = Some(CreateMembershipApiError::Status422(v));
                         parse_error = None;
                     }
                     Err(e) => {
@@ -2046,9 +2184,49 @@ impl HttpClient {
             let typed: Option<ListWorkspaceRolesApiError>;
             let parse_error: Option<String>;
             match status_code {
+                400u16 => match serde_json::from_str::<ErrorResponse>(&body_text) {
+                    Ok(v) => {
+                        typed = Some(ListWorkspaceRolesApiError::Status400(v));
+                        parse_error = None;
+                    }
+                    Err(e) => {
+                        typed = None;
+                        parse_error = Some(e.to_string());
+                    }
+                },
                 401u16 => match serde_json::from_str::<ErrorResponse>(&body_text) {
                     Ok(v) => {
                         typed = Some(ListWorkspaceRolesApiError::Status401(v));
+                        parse_error = None;
+                    }
+                    Err(e) => {
+                        typed = None;
+                        parse_error = Some(e.to_string());
+                    }
+                },
+                413u16 => match serde_json::from_str::<ErrorResponse>(&body_text) {
+                    Ok(v) => {
+                        typed = Some(ListWorkspaceRolesApiError::Status413(v));
+                        parse_error = None;
+                    }
+                    Err(e) => {
+                        typed = None;
+                        parse_error = Some(e.to_string());
+                    }
+                },
+                415u16 => match serde_json::from_str::<ErrorResponse>(&body_text) {
+                    Ok(v) => {
+                        typed = Some(ListWorkspaceRolesApiError::Status415(v));
+                        parse_error = None;
+                    }
+                    Err(e) => {
+                        typed = None;
+                        parse_error = Some(e.to_string());
+                    }
+                },
+                422u16 => match serde_json::from_str::<ErrorResponse>(&body_text) {
+                    Ok(v) => {
+                        typed = Some(ListWorkspaceRolesApiError::Status422(v));
                         parse_error = None;
                     }
                     Err(e) => {
@@ -2487,6 +2665,26 @@ impl HttpClient {
                         parse_error = Some(e.to_string());
                     }
                 },
+                413u16 => match serde_json::from_str::<ErrorResponse>(&body_text) {
+                    Ok(v) => {
+                        typed = Some(ReplaceProfileApiError::Status413(v));
+                        parse_error = None;
+                    }
+                    Err(e) => {
+                        typed = None;
+                        parse_error = Some(e.to_string());
+                    }
+                },
+                415u16 => match serde_json::from_str::<ErrorResponse>(&body_text) {
+                    Ok(v) => {
+                        typed = Some(ReplaceProfileApiError::Status415(v));
+                        parse_error = None;
+                    }
+                    Err(e) => {
+                        typed = None;
+                        parse_error = Some(e.to_string());
+                    }
+                },
                 422u16 => match serde_json::from_str::<ErrorResponse>(&body_text) {
                     Ok(v) => {
                         typed = Some(ReplaceProfileApiError::Status422(v));
@@ -2704,6 +2902,36 @@ impl HttpClient {
                         parse_error = Some(e.to_string());
                     }
                 },
+                413u16 => match serde_json::from_str::<ErrorResponse>(&body_text) {
+                    Ok(v) => {
+                        typed = Some(SetRegistryUrlApiError::Status413(v));
+                        parse_error = None;
+                    }
+                    Err(e) => {
+                        typed = None;
+                        parse_error = Some(e.to_string());
+                    }
+                },
+                415u16 => match serde_json::from_str::<ErrorResponse>(&body_text) {
+                    Ok(v) => {
+                        typed = Some(SetRegistryUrlApiError::Status415(v));
+                        parse_error = None;
+                    }
+                    Err(e) => {
+                        typed = None;
+                        parse_error = Some(e.to_string());
+                    }
+                },
+                422u16 => match serde_json::from_str::<ErrorResponse>(&body_text) {
+                    Ok(v) => {
+                        typed = Some(SetRegistryUrlApiError::Status422(v));
+                        parse_error = None;
+                    }
+                    Err(e) => {
+                        typed = None;
+                        parse_error = Some(e.to_string());
+                    }
+                },
                 _ => match serde_json::from_str::<ErrorResponse>(&body_text) {
                     Ok(v) => {
                         typed = Some(SetRegistryUrlApiError::Default(v));
@@ -2790,6 +3018,46 @@ impl HttpClient {
             let typed: Option<UpdateMembershipApiError>;
             let parse_error: Option<String>;
             match status_code {
+                400u16 => match serde_json::from_str::<ErrorResponse>(&body_text) {
+                    Ok(v) => {
+                        typed = Some(UpdateMembershipApiError::Status400(v));
+                        parse_error = None;
+                    }
+                    Err(e) => {
+                        typed = None;
+                        parse_error = Some(e.to_string());
+                    }
+                },
+                413u16 => match serde_json::from_str::<ErrorResponse>(&body_text) {
+                    Ok(v) => {
+                        typed = Some(UpdateMembershipApiError::Status413(v));
+                        parse_error = None;
+                    }
+                    Err(e) => {
+                        typed = None;
+                        parse_error = Some(e.to_string());
+                    }
+                },
+                415u16 => match serde_json::from_str::<ErrorResponse>(&body_text) {
+                    Ok(v) => {
+                        typed = Some(UpdateMembershipApiError::Status415(v));
+                        parse_error = None;
+                    }
+                    Err(e) => {
+                        typed = None;
+                        parse_error = Some(e.to_string());
+                    }
+                },
+                422u16 => match serde_json::from_str::<ErrorResponse>(&body_text) {
+                    Ok(v) => {
+                        typed = Some(UpdateMembershipApiError::Status422(v));
+                        parse_error = None;
+                    }
+                    Err(e) => {
+                        typed = None;
+                        parse_error = Some(e.to_string());
+                    }
+                },
                 _ => match serde_json::from_str::<ErrorResponse>(&body_text) {
                     Ok(v) => {
                         typed = Some(UpdateMembershipApiError::Default(v));
@@ -2874,6 +3142,46 @@ impl HttpClient {
             let typed: Option<UpdateWorkspaceApiError>;
             let parse_error: Option<String>;
             match status_code {
+                400u16 => match serde_json::from_str::<ErrorResponse>(&body_text) {
+                    Ok(v) => {
+                        typed = Some(UpdateWorkspaceApiError::Status400(v));
+                        parse_error = None;
+                    }
+                    Err(e) => {
+                        typed = None;
+                        parse_error = Some(e.to_string());
+                    }
+                },
+                413u16 => match serde_json::from_str::<ErrorResponse>(&body_text) {
+                    Ok(v) => {
+                        typed = Some(UpdateWorkspaceApiError::Status413(v));
+                        parse_error = None;
+                    }
+                    Err(e) => {
+                        typed = None;
+                        parse_error = Some(e.to_string());
+                    }
+                },
+                415u16 => match serde_json::from_str::<ErrorResponse>(&body_text) {
+                    Ok(v) => {
+                        typed = Some(UpdateWorkspaceApiError::Status415(v));
+                        parse_error = None;
+                    }
+                    Err(e) => {
+                        typed = None;
+                        parse_error = Some(e.to_string());
+                    }
+                },
+                422u16 => match serde_json::from_str::<ErrorResponse>(&body_text) {
+                    Ok(v) => {
+                        typed = Some(UpdateWorkspaceApiError::Status422(v));
+                        parse_error = None;
+                    }
+                    Err(e) => {
+                        typed = None;
+                        parse_error = Some(e.to_string());
+                    }
+                },
                 _ => match serde_json::from_str::<ErrorResponse>(&body_text) {
                     Ok(v) => {
                         typed = Some(UpdateWorkspaceApiError::Default(v));
