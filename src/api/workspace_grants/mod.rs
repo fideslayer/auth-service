@@ -10,9 +10,9 @@ mod tests;
 #[cfg(test)]
 mod tests_support;
 
-use crate::api::json_body::JsonBody;
+use crate::api::json_body::{JsonBody, PathParam};
 use axum::{
-    extract::{Path, State},
+    extract::State,
     http::{HeaderMap, StatusCode},
     Json,
 };
@@ -53,7 +53,7 @@ async fn owner(s: &AppState, h: &HeaderMap, workspace_id: &str) -> Result<String
 #[utoipa::path(get,path="/v1/workspaces/{workspace_id}/grants",tag="workspaces",params(("workspace_id"=String,Path)),security(("bearer_auth"=[])),responses((status=200, description = "Grant rows and agent modes of the workspace", body=GrantListResponse),(status=403, description = "Caller is not an owner of this workspace"),(status=404, description = "Requested resource not found")))]
 pub(crate) async fn list_grants(
     State(s): State<AppState>,
-    Path(workspace_id): Path<String>,
+    PathParam(workspace_id): PathParam<String>,
     h: HeaderMap,
 ) -> Result<Json<GrantListResponse>, ServiceError> {
     owner(&s, &h, &workspace_id).await?;
@@ -71,7 +71,7 @@ pub(crate) async fn list_grants(
 #[utoipa::path(post,path="/v1/workspaces/{workspace_id}/grants",tag="workspaces",params(("workspace_id"=String,Path)),request_body=GrantRequest,security(("bearer_auth"=[])),responses((status=201, description = "Grant row created", body=GrantResponse),(status=400, description = "Invalid grant"),(status=403, description = "Caller is not an owner of this workspace"),(status=404, description = "Workspace or member not found"),(status=409, description = "Duplicate row, or the agent is not in custom mode")))]
 pub(crate) async fn create_grant(
     State(s): State<AppState>,
-    Path(workspace_id): Path<String>,
+    PathParam(workspace_id): PathParam<String>,
     h: HeaderMap,
     JsonBody(request): JsonBody<GrantRequest>,
 ) -> Result<(StatusCode, Json<GrantResponse>), ServiceError> {
@@ -89,7 +89,7 @@ pub(crate) async fn create_grant(
 #[utoipa::path(delete,path="/v1/workspaces/{workspace_id}/grants/{grant_id}",tag="workspaces",params(("workspace_id"=String,Path),("grant_id"=String,Path)),security(("bearer_auth"=[])),responses((status=204, description = "Grant row removed"),(status=403, description = "Caller is not an owner of this workspace"),(status=404, description = "Requested resource not found")))]
 pub(crate) async fn delete_grant(
     State(s): State<AppState>,
-    Path((workspace_id, grant_id)): Path<(String, String)>,
+    PathParam((workspace_id, grant_id)): PathParam<(String, String)>,
     h: HeaderMap,
 ) -> Result<StatusCode, ServiceError> {
     let actor = owner(&s, &h, &workspace_id).await?;
@@ -107,7 +107,7 @@ pub(crate) async fn delete_grant(
 #[utoipa::path(put,path="/v1/workspaces/{workspace_id}/agents/{agent_id}",tag="workspaces",params(("workspace_id"=String,Path),("agent_id"=String,Path)),request_body=AgentModeRequest,security(("bearer_auth"=[])),responses((status=200, description = "Agent mode set", body=AgentModeResponse),(status=400, description = "Invalid mode or id"),(status=403, description = "Caller is not an owner of this workspace"),(status=404, description = "Workspace or person not found"),(status=409, description = "The agent id is a member of the workspace")))]
 pub(crate) async fn put_agent(
     State(s): State<AppState>,
-    Path((workspace_id, agent_id)): Path<(String, String)>,
+    PathParam((workspace_id, agent_id)): PathParam<(String, String)>,
     h: HeaderMap,
     JsonBody(request): JsonBody<AgentModeRequest>,
 ) -> Result<Json<AgentModeResponse>, ServiceError> {
@@ -126,7 +126,7 @@ pub(crate) async fn put_agent(
 #[utoipa::path(delete,path="/v1/workspaces/{workspace_id}/agents/{agent_id}",tag="workspaces",params(("workspace_id"=String,Path),("agent_id"=String,Path)),security(("bearer_auth"=[])),responses((status=204, description = "Agent mode and rows removed"),(status=403, description = "Caller is not an owner of this workspace"),(status=404, description = "Requested resource not found")))]
 pub(crate) async fn delete_agent(
     State(s): State<AppState>,
-    Path((workspace_id, agent_id)): Path<(String, String)>,
+    PathParam((workspace_id, agent_id)): PathParam<(String, String)>,
     h: HeaderMap,
 ) -> Result<StatusCode, ServiceError> {
     let actor = owner(&s, &h, &workspace_id).await?;

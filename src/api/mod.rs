@@ -62,6 +62,9 @@ mod browser_access_tests;
 #[path = "browser_create_workspace_tests.rs"]
 mod browser_create_workspace_tests;
 #[cfg(test)]
+#[path = "fallback_tests.rs"]
+mod fallback_tests;
+#[cfg(test)]
 #[path = "github_actions_tests.rs"]
 mod github_actions_tests;
 #[cfg(test)]
@@ -82,6 +85,9 @@ mod user_capabilities_tests;
 #[cfg(test)]
 #[path = "verify_credential_type_tests.rs"]
 mod verify_credential_type_tests;
+#[cfg(test)]
+#[path = "verify_error_body_tests.rs"]
+mod verify_error_body_tests;
 #[cfg(test)]
 #[path = "verify_tests.rs"]
 mod verify_tests;

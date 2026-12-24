@@ -59,6 +59,7 @@ async fn each_forbidden_cause_has_its_own_message_and_hint() {
         let body: serde_json::Value =
             serde_json::from_slice(&to_bytes(response.into_body(), usize::MAX).await.unwrap())
                 .unwrap();
-        assert_eq!(body, serde_json::json!({"error": message, "hint": hint}));
+        assert_eq!(body["error"], message);
+        assert_eq!(body["hint"], hint);
     }
 }

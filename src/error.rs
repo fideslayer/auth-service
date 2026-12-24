@@ -29,6 +29,11 @@ pub enum ServiceError {
     /// A request body that is not the JSON the route expects; keeps axum's status (400, 413, 415 or 422).
     #[error("invalid body: {0}")]
     InvalidBody(#[from] axum::extract::rejection::JsonRejection),
+    /// A path parameter that does not parse; keeps axum's status.
+    #[error("invalid path: {0}")]
+    InvalidPath(#[from] axum::extract::rejection::PathRejection),
+    #[error("method not allowed")]
+    MethodNotAllowed,
     #[error("conflict: {0}")]
     Conflict(String),
 
@@ -49,9 +54,8 @@ pub struct ErrorResponse {
     /// Next step for the caller. Only the errors a person can act on carry one.
     #[serde(skip_serializing_if = "Option::is_none")]
     hint: Option<&'static str>,
-    /// Finds the trace and logs of this request. Absent when no trace is recording.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    trace_id: Option<String>,
+    /// Finds the trace and logs of this request: the trace id, or a random code logged with the error.
+    trace_id: String,
 }
 
 fn current_trace_id() -> Option<String> {
@@ -69,14 +73,20 @@ impl IntoResponse for ServiceError {
             &self,
             Self::Forbidden | Self::AccountSuspended | Self::ServiceKeyRequired
         );
-        let not_found = matches!(&self, Self::NotFound);
-        let bad_request = matches!(&self, Self::BadRequest(_) | Self::InvalidBody(_));
+        let not_found = matches!(&self, Self::NotFound | Self::MethodNotAllowed);
+        let bad_request = matches!(
+            &self,
+            Self::BadRequest(_) | Self::InvalidBody(_) | Self::InvalidPath(_)
+        );
         let conflict = matches!(&self, Self::Conflict(_));
+        // Without a recording trace, a random code still ties the body to this log line.
+        let trace_id =
+            current_trace_id().unwrap_or_else(|| uuid::Uuid::new_v4().simple().to_string());
         if !unauthorized && !forbidden && !not_found && !bad_request && !conflict {
-            error!(error = %self, "auth service request failed");
+            error!(error = %self, trace_id = %trace_id, "auth service request failed");
         }
         if forbidden {
-            warn!(error = %self, "auth service request denied");
+            warn!(error = %self, trace_id = %trace_id, "auth service request denied");
         }
         let (status, message, hint) = match self {
             Self::Unauthorized => (
@@ -96,6 +106,16 @@ impl IntoResponse for ServiceError {
                 Some("Send the x-auth-service-key header with a machine token, or sign in as a person."),
             ),
             Self::NotFound => (StatusCode::NOT_FOUND, "not found".to_string(), None),
+            Self::MethodNotAllowed => (
+                StatusCode::METHOD_NOT_ALLOWED,
+                "method not allowed".to_string(),
+                Some("Use a method that the API contract lists for this path."),
+            ),
+            Self::InvalidPath(rejection) => (
+                rejection.status(),
+                rejection.body_text(),
+                Some("Check the ids in the URL, then retry."),
+            ),
             Self::BadRequest(message) => (
                 StatusCode::BAD_REQUEST,
                 message,
@@ -110,10 +130,9 @@ impl IntoResponse for ServiceError {
             _ => (
                 StatusCode::INTERNAL_SERVER_ERROR,
                 "internal server error".to_string(),
-                Some("Retry later. If it repeats, contact support and quote the trace_id when the response has one."),
+                Some("Retry later. If it repeats, contact support with the trace_id."),
             ),
         };
-        let trace_id = current_trace_id();
         (
             status,
             Json(ErrorResponse {

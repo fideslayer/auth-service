@@ -3,8 +3,7 @@ use axum::{body::to_bytes, response::IntoResponse};
 use super::error::ServiceError;
 
 const UNAUTHORIZED_HINT: &str = "Sign in again, or check the credentials you send, then retry.";
-const INTERNAL_HINT: &str =
-    "Retry later. If it repeats, contact support and quote the trace_id when the response has one.";
+const INTERNAL_HINT: &str = "Retry later. If it repeats, contact support with the trace_id.";
 
 async fn error_response(error: ServiceError) -> (axum::http::StatusCode, serde_json::Value) {
     let label = format!("{error:?}");
@@ -16,7 +15,11 @@ async fn error_response(error: ServiceError) -> (axum::http::StatusCode, serde_j
     );
     let status = response.status();
     let body = to_bytes(response.into_body(), usize::MAX).await.unwrap();
-    (status, serde_json::from_slice(&body).unwrap())
+    let mut body: serde_json::Value = serde_json::from_slice(&body).unwrap();
+    // With no recording trace, every error still carries a random trace code.
+    let trace_id = body.as_object_mut().unwrap().remove("trace_id");
+    assert!(trace_id.and_then(|id| id.as_str().map(|id| id.len() == 32)) == Some(true));
+    (status, body)
 }
 
 #[tokio::test]
