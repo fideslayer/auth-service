@@ -6,6 +6,7 @@ use crate::{
             models::{CreateWorkspaceRequest, SetRegistryUrlRequest, UpdateWorkspaceRequest},
         },
     },
+    auth::AccountStatus,
     error::ServiceError,
     workspaces::{
         ensure_workspace_membership::active_workspace_ids, CreateWorkspaceInput,
@@ -31,6 +32,10 @@ pub(crate) async fn create_workspace(
     Json(r): Json<CreateWorkspaceRequest>,
 ) -> Result<Json<Workspace>, ServiceError> {
     let p = user_principal(&s, &h).await?;
+    // The service key no longer gates this route, so refuse a suspended account here.
+    if p.account_status != AccountStatus::Active {
+        return Err(ServiceError::Forbidden);
+    }
     Ok(Json(
         s.workspace_repository
             .create_workspace(CreateWorkspaceInput {

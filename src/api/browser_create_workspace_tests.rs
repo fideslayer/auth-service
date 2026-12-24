@@ -9,7 +9,8 @@ use tower::ServiceExt;
 
 use super::{
     browser_access_tests::{app, browser},
-    support_tests::response_body,
+    support_tests::{response_body, valid_claims},
+    tokens_tests::token,
 };
 
 #[tokio::test]
@@ -61,5 +62,22 @@ async fn signed_in_user_creates_a_workspace_with_only_a_bearer_token() {
     assert_eq!(
         app.oneshot(anonymous).await.unwrap().status(),
         StatusCode::UNAUTHORIZED
+    );
+}
+
+#[tokio::test]
+async fn suspended_user_cannot_create_a_workspace() {
+    let mut claims = valid_claims();
+    claims["https://fideslayer.com/account_status"] = json!("suspended");
+    let request = Request::builder()
+        .method(Method::POST)
+        .uri("/v1/workspaces")
+        .header(header::AUTHORIZATION, format!("Bearer {}", token(claims)))
+        .header(header::CONTENT_TYPE, "application/json")
+        .body(Body::from(json!({ "name": "New workspace" }).to_string()))
+        .unwrap();
+    assert_eq!(
+        app().oneshot(request).await.unwrap().status(),
+        StatusCode::FORBIDDEN
     );
 }
