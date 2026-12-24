@@ -10,6 +10,7 @@ mod tests;
 #[cfg(test)]
 mod tests_support;
 
+use crate::api::json_body::JsonBody;
 use axum::{
     extract::{Path, State},
     http::{HeaderMap, StatusCode},
@@ -72,7 +73,7 @@ pub(crate) async fn create_grant(
     State(s): State<AppState>,
     Path(workspace_id): Path<String>,
     h: HeaderMap,
-    Json(request): Json<GrantRequest>,
+    JsonBody(request): JsonBody<GrantRequest>,
 ) -> Result<(StatusCode, Json<GrantResponse>), ServiceError> {
     let created_by = owner(&s, &h, &workspace_id).await?;
     let new = NewGrant {
@@ -108,7 +109,7 @@ pub(crate) async fn put_agent(
     State(s): State<AppState>,
     Path((workspace_id, agent_id)): Path<(String, String)>,
     h: HeaderMap,
-    Json(request): Json<AgentModeRequest>,
+    JsonBody(request): JsonBody<AgentModeRequest>,
 ) -> Result<Json<AgentModeResponse>, ServiceError> {
     owner(&s, &h, &workspace_id).await?;
     let agent = AgentMode {

@@ -4,6 +4,7 @@
 //! to find the data of Workspaces that were deleted here: an id with `exists: false` has no row
 //! in this service. An archived Workspace still has its row, so it reports `exists: true`.
 
+use crate::api::json_body::JsonBody;
 use std::collections::HashSet;
 
 use axum::{extract::State, http::HeaderMap, Json};
@@ -42,7 +43,7 @@ pub(crate) struct WorkspaceExistenceResponse {
 pub(super) async fn workspace_existence(
     State(state): State<AppState>,
     headers: HeaderMap,
-    Json(request): Json<WorkspaceExistenceRequest>,
+    JsonBody(request): JsonBody<WorkspaceExistenceRequest>,
 ) -> Result<Json<WorkspaceExistenceResponse>, ServiceError> {
     auth::require_service_key(&headers, &state.settings)?;
     if request.workspace_ids.is_empty() || request.workspace_ids.len() > MAX_WORKSPACE_IDS {
