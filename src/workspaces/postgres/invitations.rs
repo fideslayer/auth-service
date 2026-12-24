@@ -9,7 +9,7 @@ pub(super) async fn upsert_invitation(
     invitation: WorkspaceInvitation,
 ) -> Result<bool, ServiceError> {
     let inserted = sqlx::query_scalar::<_, bool>(
-        "INSERT INTO workspace_invitations (workspace_id, email, role, invited_by, expires_at) VALUES ($1, $2, $3, $4, $5) ON CONFLICT (workspace_id, email) DO UPDATE SET role = EXCLUDED.role, invited_by = EXCLUDED.invited_by, created_at = NOW(), expires_at = EXCLUDED.expires_at, state = 'pending', accepted_at = NULL, revoked_at = NULL RETURNING (xmax = 0) AS inserted",
+        "INSERT INTO workspace_invitation_records (workspace_id, email, role, invited_by, expires_at) VALUES ($1, $2, $3, $4, $5) ON CONFLICT (workspace_id, email) DO UPDATE SET role = EXCLUDED.role, invited_by = EXCLUDED.invited_by, created_at = NOW(), expires_at = EXCLUDED.expires_at, state = 'pending', accepted_at = NULL, revoked_at = NULL RETURNING (xmax = 0) AS inserted",
     )
     .bind(&invitation.workspace_id)
     .bind(&invitation.email)
@@ -31,7 +31,7 @@ pub(super) async fn claim_invitations(
 ) -> Result<Vec<String>, ServiceError> {
     sqlx::query_scalar::<_, String>(
         "WITH claimed AS (
-             DELETE FROM workspace_invitations AS i
+             DELETE FROM workspace_invitation_records AS i
              USING workspaces AS w
              WHERE w.id = i.workspace_id AND w.archived_at IS NULL AND i.email = $1
                AND i.state = 'pending' AND i.expires_at > NOW()
@@ -50,3 +50,6 @@ pub(super) async fn claim_invitations(
     .await
     .map_err(ServiceError::from)
 }
+
+#[cfg(test)]
+mod rollout_tests;
