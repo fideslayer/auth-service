@@ -74,9 +74,10 @@ pub(crate) async fn get_profile(
 pub(crate) async fn replace_profile(
     State(state): State<AppState>,
     headers: HeaderMap,
-    JsonBody(request): JsonBody<ReplaceUserCapabilityProfileRequest>,
+    body: Result<JsonBody<ReplaceUserCapabilityProfileRequest>, ServiceError>,
 ) -> Result<Json<UserCapabilityProfileResponse>, ServiceError> {
     let principal = state.authenticate(&headers).await?;
+    let JsonBody(request) = body?;
     let profile = UserCapabilityProfile {
         requested_capabilities: request.requested_capabilities,
         updated_at: None,

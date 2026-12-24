@@ -28,9 +28,10 @@ pub(crate) async fn create_membership(
     State(s): State<AppState>,
     PathParam(w): PathParam<String>,
     h: HeaderMap,
-    JsonBody(r): JsonBody<CreateMembershipRequest>,
+    body: Result<JsonBody<CreateMembershipRequest>, ServiceError>,
 ) -> Result<Json<CreateMembershipResponse>, ServiceError> {
     let p = principal(&s, &h).await?;
+    let JsonBody(r) = body?;
     let workspace = require_relation(&s, &p.user_id, &w, "owner").await?;
     let user_id = r.user_id.filter(|id| !id.trim().is_empty());
     let email = r.email.filter(|email| !email.trim().is_empty());
@@ -90,9 +91,10 @@ pub(crate) async fn update_membership(
     State(s): State<AppState>,
     PathParam((w, u)): PathParam<(String, String)>,
     h: HeaderMap,
-    JsonBody(r): JsonBody<UpdateMembershipRequest>,
+    body: Result<JsonBody<UpdateMembershipRequest>, ServiceError>,
 ) -> Result<Json<WorkspaceMembership>, ServiceError> {
     let p = principal(&s, &h).await?;
+    let JsonBody(r) = body?;
     require_relation(&s, &p.user_id, &w, "owner").await?;
     let c = s
         .workspace_repository
