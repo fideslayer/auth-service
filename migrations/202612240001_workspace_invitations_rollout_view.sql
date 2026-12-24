@@ -3,7 +3,7 @@
 -- still runs (rollout or rollback), it must never claim a revoked, accepted or expired
 -- invite. So the rows move to `workspace_invitation_records`, and
 -- `workspace_invitations` becomes a view that version can still use:
--- - Its claim is a DELETE. A rule turns it into a delete of usable rows only.
+-- - Its claim is its only DELETE. A rule turns it into a delete of usable rows only.
 -- - Its re-invite is an upsert. A trigger renews the row, as the current version does.
 -- The view shows every row, because PostgreSQL 17 refuses an upsert whose conflicting
 -- row the view hides. It keeps `xmax` because that version's upsert returns `xmax = 0`.

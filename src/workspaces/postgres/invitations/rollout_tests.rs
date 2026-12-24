@@ -19,14 +19,19 @@ const OLD_CLAIM: &str = "WITH claimed AS (
      SELECT workspace_id FROM claimed";
 
 // shortcut: skips without TEST_DATABASE_URL on a laptop; CI sets it and fails without it.
-async fn migrated_schema() -> Option<(PgPool, String)> {
+// The test runs in its own task, so a failed assert still drops its schema.
+async fn in_migrated_schema<F, Fut>(test: F)
+where
+    F: FnOnce(PgPool) -> Fut + Send + 'static,
+    Fut: std::future::Future<Output = ()> + Send,
+{
     let Ok(url) = std::env::var("TEST_DATABASE_URL") else {
         assert!(
             std::env::var("CI").is_err(),
             "CI must set TEST_DATABASE_URL"
         );
         eprintln!("skipped: TEST_DATABASE_URL is not set");
-        return None;
+        return;
     };
     let schema = format!("rollout_{}", uuid::Uuid::new_v4().simple());
     let admin = PgPool::connect(&url).await.unwrap();
@@ -37,6 +42,17 @@ async fn migrated_schema() -> Option<(PgPool, String)> {
     let options = PgConnectOptions::from_str(&url)
         .unwrap()
         .options([("search_path", schema.as_str())]);
+    let outcome = tokio::spawn(async move { test(seeded(options).await).await }).await;
+    sqlx::query(&format!("DROP SCHEMA {schema} CASCADE"))
+        .execute(&admin)
+        .await
+        .unwrap();
+    if let Err(failure) = outcome {
+        std::panic::resume_unwind(failure.into_panic());
+    }
+}
+
+async fn seeded(options: PgConnectOptions) -> PgPool {
     let pool = PgPool::connect_with(options).await.unwrap();
     sqlx::migrate!("./migrations").run(&pool).await.unwrap();
     sqlx::query("INSERT INTO workspaces (id, name, created_by) VALUES ('revoked', 'R', 'u0'), ('expired', 'E', 'u0'), ('pending', 'P', 'u0')")
@@ -50,14 +66,7 @@ async fn migrated_schema() -> Option<(PgPool, String)> {
         .execute(&pool)
         .await
         .unwrap();
-    Some((pool, schema))
-}
-
-async fn drop_schema(pool: PgPool, schema: String) {
-    sqlx::query(&format!("DROP SCHEMA {schema} CASCADE"))
-        .execute(&pool)
-        .await
-        .unwrap();
+    pool
 }
 
 async fn old_claim(pool: &PgPool, email: &str, user: &str) -> Vec<String> {
@@ -82,29 +91,27 @@ async fn old_upsert(pool: &PgPool, workspace: &str, email: &str) -> bool {
 
 #[tokio::test]
 async fn the_old_version_never_claims_a_revoked_or_expired_invite() {
-    let Some((pool, schema)) = migrated_schema().await else {
-        return;
-    };
-    assert_eq!(old_claim(&pool, "a@x.io", "ua").await, vec!["pending"]);
-    let memberships: Vec<String> =
-        sqlx::query_scalar("SELECT workspace_id FROM workspace_memberships WHERE user_id = 'ua'")
-            .fetch_all(&pool)
-            .await
-            .unwrap();
-    assert_eq!(memberships, vec!["pending"]);
-    let kept: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM workspace_invitation_records")
-        .fetch_one(&pool)
+    in_migrated_schema(|pool| async move {
+        assert_eq!(old_claim(&pool, "a@x.io", "ua").await, vec!["pending"]);
+        let memberships: Vec<String> = sqlx::query_scalar(
+            "SELECT workspace_id FROM workspace_memberships WHERE user_id = 'ua'",
+        )
+        .fetch_all(&pool)
         .await
         .unwrap();
-    assert_eq!(kept, 2, "the revoked and the expired rows stay");
-    drop_schema(pool, schema).await;
+        assert_eq!(memberships, vec!["pending"]);
+        let kept: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM workspace_invitation_records")
+            .fetch_one(&pool)
+            .await
+            .unwrap();
+        assert_eq!(kept, 2, "the revoked and the expired rows stay");
+    })
+    .await;
 }
 
 #[tokio::test]
 async fn an_old_version_reinvite_renews_a_revoked_or_expired_invite() {
-    let Some((pool, schema)) = migrated_schema().await else {
-        return;
-    };
+    in_migrated_schema(|pool| async move {
     assert!(old_upsert(&pool, "pending", "new@x.io").await, "a new row");
     assert!(!old_upsert(&pool, "revoked", "a@x.io").await);
     assert!(!old_upsert(&pool, "expired", "a@x.io").await);
@@ -120,5 +127,6 @@ async fn an_old_version_reinvite_renews_a_revoked_or_expired_invite() {
         .unwrap();
     claimed.sort();
     assert_eq!(claimed, vec!["expired", "pending", "revoked"]);
-    drop_schema(pool, schema).await;
+    })
+    .await;
 }
