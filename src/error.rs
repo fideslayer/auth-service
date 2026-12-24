@@ -12,6 +12,9 @@ pub enum ServiceError {
     Configuration(String),
     #[error("unauthorized")]
     Unauthorized,
+    /// A 401 for a token we refuse: the reason goes to the log with the trace code, never to the caller.
+    #[error("unauthorized")]
+    TokenRejected(&'static str),
     #[error("forbidden")]
     Forbidden,
     #[error("account suspended")]
@@ -47,16 +50,15 @@ use crate::error_body::current_trace_id;
 pub use crate::error_body::ErrorResponse;
 
 impl ServiceError {
-    /// A 401 for a token that we refuse. Logs why; the caller does not learn it.
+    /// A 401 for a token that we refuse: the reason rides the error to the trace-carrying log line.
     pub(crate) fn rejected(reason: &'static str) -> Self {
-        tracing::warn!(reason, "bearer token rejected");
-        Self::Unauthorized
+        Self::TokenRejected(reason)
     }
 }
 
 impl IntoResponse for ServiceError {
     fn into_response(self) -> Response {
-        let unauthorized = matches!(&self, Self::Unauthorized);
+        let unauthorized = matches!(&self, Self::Unauthorized | Self::TokenRejected(_));
         let forbidden = matches!(
             &self,
             Self::Forbidden | Self::AccountSuspended | Self::ServiceKeyRequired
@@ -74,14 +76,16 @@ impl IntoResponse for ServiceError {
             current_trace_id().unwrap_or_else(|| uuid::Uuid::new_v4().simple().to_string());
         if !unauthorized && !forbidden && !not_found && !bad_request && !conflict {
             error!(error = %self, trace_id = %trace_id, "auth service request failed");
-        }
-        if forbidden {
+        } else if let Self::TokenRejected(reason) = &self {
+            // The reason rides the line that carries the trace code the 401 body sends.
+            warn!(reason, error = %self, trace_id = %trace_id, "bearer token rejected");
+        } else if forbidden {
             warn!(error = %self, trace_id = %trace_id, "auth service request denied");
         } else if unauthorized || not_found || bad_request || conflict {
             info!(error = %self, trace_id = %trace_id, "auth service request rejected");
         }
         let (status, message, hint) = match self {
-            Self::Unauthorized => (
+            Self::Unauthorized | Self::TokenRejected(_) => (
                 StatusCode::UNAUTHORIZED,
                 "unauthorized".to_string(),
                 Some("Sign in again, or check the credentials you send, then retry."),
