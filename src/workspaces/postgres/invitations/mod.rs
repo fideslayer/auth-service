@@ -48,3 +48,6 @@ pub(super) async fn claim_invitations(
     .await
     .map_err(ServiceError::from)
 }
+
+#[cfg(test)]
+pub(in crate::workspaces::postgres) mod tests;

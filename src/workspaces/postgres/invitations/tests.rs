@@ -1,5 +1,5 @@
 //! The invitation store on both schemas, and the test schema helpers that connect.rs also uses.
-use super::{connect::run_migrations, PostgresWorkspaceRepository};
+use crate::workspaces::postgres::{connect::run_migrations, PostgresWorkspaceRepository};
 use crate::workspaces::{WorkspaceInvitation, WorkspaceRepository, WorkspaceRole};
 use jiff::Timestamp;
 use sqlx::{postgres::PgConnectOptions, PgPool};
@@ -7,7 +7,7 @@ use std::{future::Future, str::FromStr};
 
 // shortcut: skips without TEST_DATABASE_URL on a laptop; CI sets it and fails without it.
 // The test runs in its own task, so a failed assert still drops its schema.
-pub(super) async fn in_fresh_schema<F, Fut>(test: F)
+pub(in crate::workspaces::postgres) async fn in_fresh_schema<F, Fut>(test: F)
 where
     F: FnOnce(PgPool) -> Fut + Send + 'static,
     Fut: Future<Output = ()> + Send + 'static,
@@ -44,7 +44,11 @@ where
 
 // Writes the row that sqlx writes when a build applies a migration, so the database looks
 // like one a later release migrated. The checksum is never read for an unknown version.
-pub(super) async fn record_applied_migration(pool: &PgPool, version: i64, description: &str) {
+pub(in crate::workspaces::postgres) async fn record_applied_migration(
+    pool: &PgPool,
+    version: i64,
+    description: &str,
+) {
     sqlx::query(
         "INSERT INTO _sqlx_migrations (version, description, success, checksum, execution_time) VALUES ($1, $2, true, '\\x00'::bytea, 0)",
     )

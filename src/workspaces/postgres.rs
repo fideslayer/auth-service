@@ -2,8 +2,6 @@ mod connect;
 mod create;
 mod defaults;
 mod invitations;
-#[cfg(test)]
-mod invitations_tests;
 pub(in crate::workspaces) mod member_access;
 mod memberships;
 mod queries;
