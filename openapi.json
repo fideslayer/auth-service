@@ -385,13 +385,34 @@
             }
           },
           "400": {
-            "description": "workspace name is required"
+            "description": "workspace name is required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
           },
           "401": {
-            "description": "Missing, expired or invalid bearer token"
+            "description": "Missing, expired or invalid bearer token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
           },
           "403": {
-            "description": "Account is suspended, or a machine token without the service key"
+            "description": "account suspended, or service key required for a machine token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -1191,6 +1212,32 @@
           "staging",
           "preview"
         ]
+      },
+      "ErrorResponse": {
+        "type": "object",
+        "description": "Body of every error response.",
+        "required": [
+          "error"
+        ],
+        "properties": {
+          "error": {
+            "type": "string"
+          },
+          "hint": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Next step for the caller. Only the errors a person can act on carry one."
+          },
+          "trace_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Finds the trace and logs of this request. Absent when no trace is recording."
+          }
+        }
       },
       "GithubActionsClaims": {
         "type": "object",

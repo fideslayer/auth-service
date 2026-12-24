@@ -290,6 +290,13 @@ fn __pct_encode_path_segment(s: &str) -> String {
     }
     out
 }
+///Typed error responses for `create_workspace`. One variant per declared non-2xx response.
+#[derive(Debug, Clone)]
+pub enum CreateWorkspaceApiError {
+    Status400(ErrorResponse),
+    Status401(ErrorResponse),
+    Status403(ErrorResponse),
+}
 impl HttpClient {
     /// `POST /v1/workspaces/{workspace_id}/archive`
     pub async fn archive_workspace(
@@ -612,7 +619,7 @@ impl HttpClient {
     pub async fn create_workspace(
         &self,
         request: CreateWorkspaceRequest,
-    ) -> Result<Workspace, ApiOpError<serde_json::Value>> {
+    ) -> Result<Workspace, ApiOpError<CreateWorkspaceApiError>> {
         let request_url = format!("{}{}", self.base_url, "/v1/workspaces");
         let mut req = self.http_client.post(request_url);
         req = req
@@ -660,12 +667,12 @@ impl HttpClient {
                 )),
             }))
         } else {
-            let typed: Option<serde_json::Value>;
+            let typed: Option<CreateWorkspaceApiError>;
             let parse_error: Option<String>;
             match status_code {
-                _ => match serde_json::from_str::<serde_json::Value>(&body_text) {
+                400u16 => match serde_json::from_str::<ErrorResponse>(&body_text) {
                     Ok(v) => {
-                        typed = Some(v);
+                        typed = Some(CreateWorkspaceApiError::Status400(v));
                         parse_error = None;
                     }
                     Err(e) => {
@@ -673,6 +680,30 @@ impl HttpClient {
                         parse_error = Some(e.to_string());
                     }
                 },
+                401u16 => match serde_json::from_str::<ErrorResponse>(&body_text) {
+                    Ok(v) => {
+                        typed = Some(CreateWorkspaceApiError::Status401(v));
+                        parse_error = None;
+                    }
+                    Err(e) => {
+                        typed = None;
+                        parse_error = Some(e.to_string());
+                    }
+                },
+                403u16 => match serde_json::from_str::<ErrorResponse>(&body_text) {
+                    Ok(v) => {
+                        typed = Some(CreateWorkspaceApiError::Status403(v));
+                        parse_error = None;
+                    }
+                    Err(e) => {
+                        typed = None;
+                        parse_error = Some(e.to_string());
+                    }
+                },
+                _ => {
+                    typed = None;
+                    parse_error = None;
+                }
             }
             Err(ApiOpError::Api(ApiError {
                 status: status_code,

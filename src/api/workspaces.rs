@@ -14,7 +14,7 @@ use axum::{
 
 use super::state::AppState;
 use crate::{
-    error::ServiceError,
+    error::{ErrorResponse, ServiceError},
     workspaces::{Workspace, WorkspaceMembership},
 };
 
@@ -42,7 +42,7 @@ pub(crate) async fn get_workspace(
     handlers::get_workspace(state, workspace_id, headers).await
 }
 
-#[utoipa::path(post,path="/v1/workspaces",tag="workspaces",request_body=CreateWorkspaceRequest,security(("bearer_auth"=[])),responses((status=200, description = "Successful response", body=Workspace),(status=400, description = "workspace name is required"),(status=401, description = "Missing, expired or invalid bearer token"),(status=403, description = "Account is suspended, or a machine token without the service key")))]
+#[utoipa::path(post,path="/v1/workspaces",tag="workspaces",request_body=CreateWorkspaceRequest,security(("bearer_auth"=[])),responses((status=200, description = "Successful response", body=Workspace),(status=400, description = "workspace name is required", body=ErrorResponse),(status=401, description = "Missing, expired or invalid bearer token", body=ErrorResponse),(status=403, description = "account suspended, or service key required for a machine token", body=ErrorResponse)))]
 pub(crate) async fn create_workspace(
     state: State<AppState>,
     headers: HeaderMap,
