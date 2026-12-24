@@ -424,12 +424,18 @@
                 }
               }
             }
+          },
+          "400": {
+            "description": "workspace name is required"
+          },
+          "401": {
+            "description": "Missing, expired or invalid bearer token"
+          },
+          "403": {
+            "description": "Account is suspended, or a machine token without the service key"
           }
         },
         "security": [
-          {
-            "service_key": []
-          },
           {
             "bearer_auth": []
           }

@@ -3,9 +3,11 @@ use axum::{
     response::{IntoResponse, Response},
     Json,
 };
+use opentelemetry::trace::TraceContextExt;
 use serde::Serialize;
 use thiserror::Error;
 use tracing::error;
+use tracing_opentelemetry::OpenTelemetrySpanExt;
 
 #[derive(Debug, Error)]
 pub enum ServiceError {
@@ -35,6 +37,20 @@ pub enum ServiceError {
 #[derive(Debug, Serialize)]
 struct ErrorResponse {
     error: String,
+    /// Next step for the caller. Only the errors a person can act on carry one.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    hint: Option<&'static str>,
+    /// Finds the trace and logs of this request. Absent when no trace is recording.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    trace_id: Option<String>,
+}
+
+fn current_trace_id() -> Option<String> {
+    let context = tracing::Span::current().context();
+    let span_context = context.span().span_context().clone();
+    span_context
+        .is_valid()
+        .then(|| span_context.trace_id().to_string())
 }
 
 impl IntoResponse for ServiceError {
@@ -47,17 +63,31 @@ impl IntoResponse for ServiceError {
         if !unauthorized && !forbidden && !not_found && !bad_request && !conflict {
             error!(error = %self, "auth service request failed");
         }
-        let (status, message) = match self {
-            Self::Unauthorized => (StatusCode::UNAUTHORIZED, "unauthorized".to_string()),
-            Self::Forbidden => (StatusCode::FORBIDDEN, "forbidden".to_string()),
-            Self::NotFound => (StatusCode::NOT_FOUND, "not found".to_string()),
-            Self::BadRequest(message) => (StatusCode::BAD_REQUEST, message),
-            Self::Conflict(message) => (StatusCode::CONFLICT, message),
+        let (status, message, hint) = match self {
+            Self::Unauthorized => (
+                StatusCode::UNAUTHORIZED,
+                "unauthorized".to_string(),
+                Some("Sign in again, or check the credentials you send, then retry."),
+            ),
+            Self::Forbidden => (StatusCode::FORBIDDEN, "forbidden".to_string(), None),
+            Self::NotFound => (StatusCode::NOT_FOUND, "not found".to_string(), None),
+            Self::BadRequest(message) => (StatusCode::BAD_REQUEST, message, None),
+            Self::Conflict(message) => (StatusCode::CONFLICT, message, None),
             _ => (
                 StatusCode::INTERNAL_SERVER_ERROR,
                 "internal server error".to_string(),
+                Some("Retry later. If it repeats, contact support with the trace_id."),
             ),
         };
-        (status, Json(ErrorResponse { error: message })).into_response()
+        let trace_id = current_trace_id();
+        (
+            status,
+            Json(ErrorResponse {
+                error: message,
+                hint,
+                trace_id,
+            }),
+        )
+            .into_response()
     }
 }
