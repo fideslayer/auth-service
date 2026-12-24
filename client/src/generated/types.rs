@@ -816,7 +816,7 @@ pub struct AgentModeRequest {
 pub struct CreateWorkspaceRequest {
     pub name: String,
 }
-///Body of every error response.
+///Body of every `ServiceError` response.
 #[derive(Debug, Clone, Deserialize, Serialize)]
 pub struct ErrorResponse {
     pub error: String,

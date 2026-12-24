@@ -14,7 +14,7 @@ use crate::{
     },
 };
 use axum::{
-    extract::{Path, State},
+    extract::{rejection::JsonRejection, Path, State},
     http::HeaderMap,
     Json,
 };
@@ -29,9 +29,11 @@ pub(crate) async fn get_workspace(
 pub(crate) async fn create_workspace(
     State(s): State<AppState>,
     h: HeaderMap,
-    Json(r): Json<CreateWorkspaceRequest>,
+    body: Result<Json<CreateWorkspaceRequest>, JsonRejection>,
 ) -> Result<Json<Workspace>, ServiceError> {
     let p = user_principal(&s, &h).await?;
+    // A bad body gets the JSON error body too, not axum's plain-text rejection.
+    let Json(r) = body.map_err(|e| ServiceError::BadRequest(e.body_text()))?;
     // The service key no longer gates this route, so refuse a suspended account here.
     if p.account_status != AccountStatus::Active {
         return Err(ServiceError::AccountSuspended);

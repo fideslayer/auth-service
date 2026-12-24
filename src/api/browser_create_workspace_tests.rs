@@ -99,3 +99,15 @@ async fn machine_token_cannot_create_a_workspace_without_the_service_key() {
         StatusCode::FORBIDDEN
     );
 }
+
+#[tokio::test]
+async fn malformed_body_gets_a_json_error_body() {
+    let mut request = browser(Method::POST, "/v1/workspaces", "auth0|stranger", None);
+    request
+        .headers_mut()
+        .insert(header::CONTENT_TYPE, "application/json".parse().unwrap());
+    *request.body_mut() = Body::from("{");
+    let response = app().oneshot(request).await.unwrap();
+    assert_eq!(response.status(), StatusCode::BAD_REQUEST);
+    assert!(response_body(response).await["error"].is_string());
+}
