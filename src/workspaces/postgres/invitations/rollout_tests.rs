@@ -7,7 +7,7 @@ use std::str::FromStr;
 
 // shortcut: skips without TEST_DATABASE_URL on a laptop; CI sets it and fails without it.
 // The test runs in its own task, so a failed assert still drops its schema.
-async fn in_migrated_schema<F, Fut>(test: F)
+pub(super) async fn in_migrated_schema<F, Fut>(test: F)
 where
     F: FnOnce(PgPool) -> Fut + Send + 'static,
     Fut: std::future::Future<Output = ()> + Send,
@@ -56,7 +56,7 @@ async fn seeded(options: PgConnectOptions) -> PgPool {
     pool
 }
 
-async fn claim(sql: &str, pool: &PgPool, email: &str, user: &str) -> Vec<String> {
+pub(super) async fn claim(sql: &str, pool: &PgPool, email: &str, user: &str) -> Vec<String> {
     sqlx::query_scalar(sql)
         .bind(email)
         .bind(user)
