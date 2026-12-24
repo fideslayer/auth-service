@@ -1,4 +1,4 @@
-use std::time::Duration;
+use std::{sync::Arc, time::Duration};
 
 use axum::http::StatusCode;
 
@@ -44,7 +44,7 @@ async fn a_failed_workspace_does_not_stop_the_next_one() {
 
     delete_with_settings(
         &reqwest::Client::new(),
-        &settings,
+        Arc::new(settings),
         USER,
         &[&first, &second],
         Duration::ZERO,
@@ -67,7 +67,7 @@ async fn a_failed_cleanup_logs_the_workspace_and_registry_delete_failed_without_
 
     delete_with_settings(
         &reqwest::Client::new(),
-        &settings,
+        Arc::new(settings),
         USER,
         &[&workspace],
         Duration::ZERO,
@@ -97,7 +97,7 @@ async fn an_unreachable_registry_logs_the_cause_and_upstream_without_the_url() {
 
     delete_with_settings(
         &reqwest::Client::new(),
-        &settings,
+        Arc::new(settings),
         USER,
         &[&workspace],
         Duration::ZERO,
