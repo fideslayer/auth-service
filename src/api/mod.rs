@@ -2,6 +2,7 @@ mod account;
 mod authorize;
 mod github_actions;
 mod health;
+mod json_body;
 #[cfg(test)]
 mod mcp_capability_tests;
 #[cfg(test)]

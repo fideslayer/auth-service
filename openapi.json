@@ -26,6 +26,16 @@
                 }
               }
             }
+          },
+          "default": {
+            "description": "Error with an optional hint and trace_id",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
           }
         }
       }
@@ -45,6 +55,16 @@
           },
           "500": {
             "description": "Account deletion service failure"
+          },
+          "default": {
+            "description": "Error with an optional hint and trace_id",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -86,6 +106,16 @@
           },
           "401": {
             "description": "Missing or invalid credentials"
+          },
+          "default": {
+            "description": "Error with an optional hint and trace_id",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -120,6 +150,16 @@
           },
           "500": {
             "description": "Verification service failure"
+          },
+          "default": {
+            "description": "Error with an optional hint and trace_id",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -152,6 +192,16 @@
           },
           "401": {
             "description": "Missing or invalid credentials"
+          },
+          "default": {
+            "description": "Error with an optional hint and trace_id",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -195,6 +245,16 @@
           },
           "422": {
             "description": "Request failed validation"
+          },
+          "default": {
+            "description": "Error with an optional hint and trace_id",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -214,6 +274,16 @@
         "responses": {
           "200": {
             "description": "Public keys that verify registry tokens (JWK set)"
+          },
+          "default": {
+            "description": "Error with an optional hint and trace_id",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
           }
         }
       }
@@ -247,6 +317,16 @@
           },
           "401": {
             "description": "Missing or invalid credentials"
+          },
+          "default": {
+            "description": "Error with an optional hint and trace_id",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -278,6 +358,16 @@
           },
           "500": {
             "description": "Verification service failure"
+          },
+          "default": {
+            "description": "Error with an optional hint and trace_id",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -319,6 +409,16 @@
           },
           "401": {
             "description": "Missing or invalid service key"
+          },
+          "default": {
+            "description": "Error with an optional hint and trace_id",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -344,6 +444,16 @@
                   "items": {
                     "$ref": "#/components/schemas/Workspace"
                   }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error with an optional hint and trace_id",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
             }
@@ -413,6 +523,16 @@
                 }
               }
             }
+          },
+          "default": {
+            "description": "Error with an optional hint and trace_id",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -435,6 +555,16 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/DefaultWorkspaceResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error with an optional hint and trace_id",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
             }
@@ -482,6 +612,16 @@
           },
           "404": {
             "description": "Requested resource not found"
+          },
+          "default": {
+            "description": "Error with an optional hint and trace_id",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -528,6 +668,16 @@
                 }
               }
             }
+          },
+          "default": {
+            "description": "Error with an optional hint and trace_id",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -569,6 +719,16 @@
           },
           "409": {
             "description": "The caller would have no active Workspace remaining"
+          },
+          "default": {
+            "description": "Error with an optional hint and trace_id",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -607,6 +767,16 @@
                   "items": {
                     "$ref": "#/components/schemas/WorkspaceMembership"
                   }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error with an optional hint and trace_id",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
             }
@@ -662,6 +832,16 @@
           },
           "403": {
             "description": "Caller is not an owner of this workspace"
+          },
+          "default": {
+            "description": "Error with an optional hint and trace_id",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -705,6 +885,16 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/WorkspaceMembership"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error with an optional hint and trace_id",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
             }
@@ -762,6 +952,16 @@
                 }
               }
             }
+          },
+          "default": {
+            "description": "Error with an optional hint and trace_id",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -806,6 +1006,16 @@
           },
           "404": {
             "description": "Requested resource not found"
+          },
+          "default": {
+            "description": "Error with an optional hint and trace_id",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -860,6 +1070,16 @@
           },
           "404": {
             "description": "Requested resource not found"
+          },
+          "default": {
+            "description": "Error with an optional hint and trace_id",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
           }
         },
         "security": [

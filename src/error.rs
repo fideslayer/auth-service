@@ -26,6 +26,9 @@ pub enum ServiceError {
     NotFound,
     #[error("bad request: {0}")]
     BadRequest(String),
+    /// A request body that is not the JSON the route expects; keeps axum's status (400, 413, 415 or 422).
+    #[error("invalid body: {0}")]
+    InvalidBody(#[from] axum::extract::rejection::JsonRejection),
     #[error("conflict: {0}")]
     Conflict(String),
 
@@ -67,7 +70,7 @@ impl IntoResponse for ServiceError {
             Self::Forbidden | Self::AccountSuspended | Self::ServiceKeyRequired
         );
         let not_found = matches!(&self, Self::NotFound);
-        let bad_request = matches!(&self, Self::BadRequest(_));
+        let bad_request = matches!(&self, Self::BadRequest(_) | Self::InvalidBody(_));
         let conflict = matches!(&self, Self::Conflict(_));
         if !unauthorized && !forbidden && !not_found && !bad_request && !conflict {
             error!(error = %self, "auth service request failed");
@@ -93,7 +96,16 @@ impl IntoResponse for ServiceError {
                 Some("Send the x-auth-service-key header with a machine token, or sign in as a person."),
             ),
             Self::NotFound => (StatusCode::NOT_FOUND, "not found".to_string(), None),
-            Self::BadRequest(message) => (StatusCode::BAD_REQUEST, message, None),
+            Self::BadRequest(message) => (
+                StatusCode::BAD_REQUEST,
+                message,
+                Some("Fix the request as the error says, then retry."),
+            ),
+            Self::InvalidBody(rejection) => (
+                rejection.status(),
+                rejection.body_text(),
+                Some("Send a JSON body with Content-Type: application/json that matches the API contract."),
+            ),
             Self::Conflict(message) => (StatusCode::CONFLICT, message, None),
             _ => (
                 StatusCode::INTERNAL_SERVER_ERROR,
