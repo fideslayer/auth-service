@@ -52,4 +52,6 @@ pub(super) async fn claim_invitations(
 }
 
 #[cfg(test)]
+mod rollout_sql;
+#[cfg(test)]
 mod rollout_tests;

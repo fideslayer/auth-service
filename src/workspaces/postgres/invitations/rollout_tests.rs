@@ -1,22 +1,9 @@
-//! The version before invitation state and expiry still runs during a rollout or a
-//! rollback. These tests run its SQL, copied verbatim, against the current schema.
+//! Earlier versions still run during a rollout or a rollback. These tests run their SQL,
+//! copied verbatim, against the current schema.
+use super::rollout_sql::{DEVELOP_CLAIM, DEVELOP_UPSERT, OLD_CLAIM, OLD_UPSERT};
+use crate::{timestamps::offset_from, workspaces::invitations::invitation_expiry};
 use sqlx::{postgres::PgConnectOptions, PgPool};
 use std::str::FromStr;
-
-const OLD_UPSERT: &str = "INSERT INTO workspace_invitations (workspace_id, email, role, invited_by) VALUES ($1, $2, $3, $4) ON CONFLICT (workspace_id, email) DO UPDATE SET role = EXCLUDED.role, invited_by = EXCLUDED.invited_by, created_at = NOW() RETURNING (xmax = 0) AS inserted";
-
-const OLD_CLAIM: &str = "WITH claimed AS (
-         DELETE FROM workspace_invitations AS i
-         USING workspaces AS w
-         WHERE w.id = i.workspace_id AND w.archived_at IS NULL AND i.email = $1
-         RETURNING i.workspace_id, i.role
-     ),
-     added AS (
-         INSERT INTO workspace_memberships (workspace_id, user_id, role)
-         SELECT workspace_id, $2::text, role FROM claimed
-         ON CONFLICT (workspace_id, user_id) DO NOTHING
-     )
-     SELECT workspace_id FROM claimed";
 
 // shortcut: skips without TEST_DATABASE_URL on a laptop; CI sets it and fails without it.
 // The test runs in its own task, so a failed assert still drops its schema.
@@ -69,8 +56,8 @@ async fn seeded(options: PgConnectOptions) -> PgPool {
     pool
 }
 
-async fn old_claim(pool: &PgPool, email: &str, user: &str) -> Vec<String> {
-    sqlx::query_scalar(OLD_CLAIM)
+async fn claim(sql: &str, pool: &PgPool, email: &str, user: &str) -> Vec<String> {
+    sqlx::query_scalar(sql)
         .bind(email)
         .bind(user)
         .fetch_all(pool)
@@ -92,7 +79,10 @@ async fn old_upsert(pool: &PgPool, workspace: &str, email: &str) -> bool {
 #[tokio::test]
 async fn the_old_version_never_claims_a_revoked_or_expired_invite() {
     in_migrated_schema(|pool| async move {
-        assert_eq!(old_claim(&pool, "a@x.io", "ua").await, vec!["pending"]);
+        assert_eq!(
+            claim(OLD_CLAIM, &pool, "a@x.io", "ua").await,
+            vec!["pending"]
+        );
         let memberships: Vec<String> = sqlx::query_scalar(
             "SELECT workspace_id FROM workspace_memberships WHERE user_id = 'ua'",
         )
@@ -127,6 +117,25 @@ async fn an_old_version_reinvite_renews_a_revoked_or_expired_invite() {
         .unwrap();
     claimed.sort();
     assert_eq!(claimed, vec!["expired", "pending", "revoked"]);
+    })
+    .await;
+}
+
+#[tokio::test]
+async fn the_version_with_expiry_still_invites_and_claims_through_the_view() {
+    in_migrated_schema(|pool| async move {
+        let inserted: bool = sqlx::query_scalar(DEVELOP_UPSERT)
+            .bind("pending")
+            .bind("new@x.io")
+            .bind("member")
+            .bind("u1")
+            .bind(offset_from(invitation_expiry(jiff::Timestamp::now())).unwrap())
+            .fetch_one(&pool)
+            .await
+            .unwrap();
+        assert!(inserted);
+        let claimed = claim(DEVELOP_CLAIM, &pool, "a@x.io", "ua").await;
+        assert_eq!(claimed, vec!["pending"]);
     })
     .await;
 }
