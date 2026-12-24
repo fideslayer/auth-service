@@ -434,10 +434,24 @@
             }
           },
           "400": {
-            "description": "No ids, or more than 500"
+            "description": "No ids, or more than 500",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
           },
           "401": {
-            "description": "Missing or invalid credentials"
+            "description": "Missing or invalid credentials",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
           },
           "default": {
             "description": "Error with an optional hint and trace_id",
@@ -896,16 +910,44 @@
             }
           },
           "400": {
-            "description": "Invalid mode or id"
+            "description": "Invalid mode or id",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
           },
           "403": {
-            "description": "Caller is not an owner of this workspace"
+            "description": "Caller is not an owner of this workspace",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
           },
           "404": {
-            "description": "Workspace or person not found"
+            "description": "Workspace or person not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
           },
           "409": {
-            "description": "The agent id is a member of the workspace"
+            "description": "The agent id is a member of the workspace",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
           },
           "default": {
             "description": "Error with an optional hint and trace_id",
@@ -952,10 +994,24 @@
             "description": "Agent mode and rows removed"
           },
           "403": {
-            "description": "Caller is not an owner of this workspace"
+            "description": "Caller is not an owner of this workspace",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
           },
           "404": {
-            "description": "Requested resource not found"
+            "description": "Requested resource not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
           },
           "default": {
             "description": "Error with an optional hint and trace_id",
@@ -1061,10 +1117,24 @@
             }
           },
           "403": {
-            "description": "Caller is not an owner of this workspace"
+            "description": "Caller is not an owner of this workspace",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
           },
           "404": {
-            "description": "Requested resource not found"
+            "description": "Requested resource not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
           },
           "default": {
             "description": "Error with an optional hint and trace_id",
@@ -1120,16 +1190,44 @@
             }
           },
           "400": {
-            "description": "Invalid grant"
+            "description": "Invalid grant",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
           },
           "403": {
-            "description": "Caller is not an owner of this workspace"
+            "description": "Caller is not an owner of this workspace",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
           },
           "404": {
-            "description": "Workspace or member not found"
+            "description": "Workspace or member not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
           },
           "409": {
-            "description": "Duplicate row, or the agent is not in custom mode"
+            "description": "Duplicate row, or the agent is not in custom mode",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
           },
           "default": {
             "description": "Error with an optional hint and trace_id",
@@ -1178,10 +1276,24 @@
             "description": "Grant row removed"
           },
           "403": {
-            "description": "Caller is not an owner of this workspace"
+            "description": "Caller is not an owner of this workspace",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
           },
           "404": {
-            "description": "Requested resource not found"
+            "description": "Requested resource not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
           },
           "default": {
             "description": "Error with an optional hint and trace_id",
@@ -1230,10 +1342,24 @@
             "description": "Member set to default_full; its person rows removed"
           },
           "403": {
-            "description": "Caller is not an owner of this workspace"
+            "description": "Caller is not an owner of this workspace",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
           },
           "404": {
-            "description": "Workspace or member not found"
+            "description": "Workspace or member not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
           },
           "default": {
             "description": "Error with an optional hint and trace_id",
