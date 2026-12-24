@@ -363,8 +363,6 @@ pub struct WorkspaceMembership {
 pub struct InvitationResponse {
     pub email: String,
     pub email_delivery: EmailDelivery,
-    ///When the invitation expires (7 days after it was made).
-    pub expires_at: chrono::DateTime<chrono::Utc>,
     pub role: WorkspaceRole,
     pub status: String,
     pub workspace_id: String,
@@ -815,6 +813,16 @@ pub struct AgentModeRequest {
 #[derive(Debug, Clone, Deserialize, Serialize)]
 pub struct CreateWorkspaceRequest {
     pub name: String,
+}
+///Body of every `ServiceError` response.
+#[derive(Debug, Clone, Deserialize, Serialize)]
+pub struct ErrorResponse {
+    pub error: String,
+    ///Next step for the caller. Only the errors a person can act on carry one.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub hint: Option<String>,
+    ///Finds the trace and logs of this request: the trace id, or a random code logged with the error.
+    pub trace_id: String,
 }
 ///Verified claims of a GitHub Actions OIDC ID token.
 #[derive(Debug, Clone, Deserialize, Serialize)]

@@ -6,6 +6,7 @@ mod agent_key_api_fixtures;
 mod authorize;
 mod github_actions;
 mod health;
+mod json_body;
 #[cfg(test)]
 mod mcp_agent_key_tests;
 #[cfg(test)]
@@ -58,6 +59,12 @@ mod authorize_tests;
 #[cfg(test)]
 mod browser_access_tests;
 #[cfg(test)]
+#[path = "browser_create_workspace_tests.rs"]
+mod browser_create_workspace_tests;
+#[cfg(test)]
+#[path = "fallback_tests.rs"]
+mod fallback_tests;
+#[cfg(test)]
 #[path = "github_actions_tests.rs"]
 mod github_actions_tests;
 #[cfg(test)]
@@ -66,6 +73,9 @@ mod health_tests;
 #[cfg(test)]
 #[path = "mcp_revoked_machine_tests.rs"]
 mod mcp_revoked_machine_tests;
+#[cfg(test)]
+#[path = "json_body_order_tests.rs"]
+mod json_body_order_tests;
 #[cfg(test)]
 #[path = "openapi_tests.rs"]
 mod openapi_tests;
@@ -81,6 +91,9 @@ mod user_capabilities_tests;
 #[cfg(test)]
 #[path = "verify_credential_type_tests.rs"]
 mod verify_credential_type_tests;
+#[cfg(test)]
+#[path = "verify_error_body_tests.rs"]
+mod verify_error_body_tests;
 #[cfg(test)]
 #[path = "verify_tests.rs"]
 mod verify_tests;
