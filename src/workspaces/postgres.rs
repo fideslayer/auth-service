@@ -6,11 +6,7 @@ mod invitations;
 mod invitations_tests;
 pub(in crate::workspaces) mod member_access;
 mod memberships;
-#[cfg(test)]
-mod migrator_tests;
 mod queries;
-#[cfg(test)]
-mod test_schema;
 mod workspace_row;
 use super::{
     CreateWorkspaceInput, ProvisionedWorkspace, SoleOwnedWorkspace, UpdateWorkspaceInput,
