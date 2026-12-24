@@ -41,7 +41,7 @@ pub(crate) async fn get_workspace(
     core::handlers::get_workspace(state, workspace_id, headers).await
 }
 
-#[utoipa::path(post,path="/v1/workspaces",tag="workspaces",request_body=CreateWorkspaceRequest,security(("bearer_auth"=[])),responses((status=200, description = "Successful response", body=Workspace),(status=400, description = "Malformed body, or workspace name is required", body=ErrorResponse),(status=401, description = "Missing, expired or invalid bearer token", body=ErrorResponse),(status=403, description = "account suspended, or service key required for a machine token", body=ErrorResponse)))]
+#[utoipa::path(post,path="/v1/workspaces",tag="workspaces",request_body=CreateWorkspaceRequest,security(("bearer_auth"=[]),("bearer_auth"=[],"service_key"=[])),responses((status=200, description = "Successful response", body=Workspace),(status=400, description = "Malformed body, or workspace name is required", body=ErrorResponse),(status=401, description = "Missing, expired or invalid bearer token", body=ErrorResponse),(status=403, description = "account suspended, or service key required for a machine token", body=ErrorResponse)))]
 pub(crate) async fn create_workspace(
     state: State<AppState>,
     headers: HeaderMap,
@@ -55,7 +55,7 @@ pub(crate) async fn update_workspace(
     state: State<AppState>,
     workspace_id: PathParam<String>,
     headers: HeaderMap,
-    request: JsonBody<UpdateWorkspaceRequest>,
+    request: Result<JsonBody<UpdateWorkspaceRequest>, ServiceError>,
 ) -> Result<Json<Workspace>, ServiceError> {
     core::handlers::update_workspace(state, workspace_id, headers, request).await
 }
@@ -65,7 +65,7 @@ pub(crate) async fn set_registry_url(
     state: State<AppState>,
     workspace_id: PathParam<String>,
     headers: HeaderMap,
-    request: JsonBody<SetRegistryUrlRequest>,
+    request: Result<JsonBody<SetRegistryUrlRequest>, ServiceError>,
 ) -> Result<Json<Workspace>, ServiceError> {
     core::handlers::set_registry_url(state, workspace_id, headers, request).await
 }
@@ -101,7 +101,7 @@ pub(crate) async fn create_membership(
     state: State<AppState>,
     workspace_id: PathParam<String>,
     headers: HeaderMap,
-    request: JsonBody<CreateMembershipRequest>,
+    request: Result<JsonBody<CreateMembershipRequest>, ServiceError>,
 ) -> Result<Json<CreateMembershipResponse>, ServiceError> {
     memberships::create_membership(state, workspace_id, headers, request).await
 }
@@ -111,7 +111,7 @@ pub(crate) async fn update_membership(
     state: State<AppState>,
     ids: PathParam<(String, String)>,
     headers: HeaderMap,
-    request: JsonBody<UpdateMembershipRequest>,
+    request: Result<JsonBody<UpdateMembershipRequest>, ServiceError>,
 ) -> Result<Json<WorkspaceMembership>, ServiceError> {
     memberships::update_membership(state, ids, headers, request).await
 }
@@ -129,7 +129,7 @@ pub(crate) async fn delete_membership(
 pub(crate) async fn check_workspace_action(
     state: State<AppState>,
     headers: HeaderMap,
-    request: JsonBody<CheckWorkspaceActionRequest>,
+    request: Result<JsonBody<CheckWorkspaceActionRequest>, ServiceError>,
 ) -> Result<Json<WorkspaceActionDecision>, ServiceError> {
     service_action::check_workspace_action(state, headers, request).await
 }

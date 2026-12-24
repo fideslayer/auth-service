@@ -45,9 +45,10 @@ pub(crate) struct WorkspaceActionDecision {
 pub(super) async fn check_workspace_action(
     State(state): State<AppState>,
     headers: HeaderMap,
-    JsonBody(request): JsonBody<CheckWorkspaceActionRequest>,
+    body: Result<JsonBody<CheckWorkspaceActionRequest>, ServiceError>,
 ) -> Result<Json<WorkspaceActionDecision>, ServiceError> {
     auth::require_service_key(&headers, &state.settings)?;
+    let JsonBody(request) = body?;
     let workspace = state
         .workspace_repository
         .get_workspace(&request.workspace_id)

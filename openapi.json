@@ -589,6 +589,10 @@
         "security": [
           {
             "bearer_auth": []
+          },
+          {
+            "bearer_auth": [],
+            "service_key": []
           }
         ]
       }

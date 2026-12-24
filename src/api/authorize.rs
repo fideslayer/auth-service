@@ -6,10 +6,11 @@ use axum::{extract::State, http::HeaderMap, Json};
 pub(crate) async fn authorize(
     State(state): State<AppState>,
     headers: HeaderMap,
-    JsonBody(request): JsonBody<authorization::AuthorizationRequest>,
+    body: Result<JsonBody<authorization::AuthorizationRequest>, ServiceError>,
 ) -> Result<Json<authorization::AuthorizationDecision>, ServiceError> {
     auth::require_service_key(&headers, &state.settings)?;
     let subject = state.authenticate(&headers).await?;
+    let JsonBody(request) = body?;
     let mut decision = authorization::evaluate(&subject, &request);
     if decision.allow {
         let allowed = match authorization::resolve(

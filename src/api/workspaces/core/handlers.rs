@@ -54,9 +54,10 @@ pub(crate) async fn update_workspace(
     State(s): State<AppState>,
     PathParam(id): PathParam<String>,
     h: HeaderMap,
-    JsonBody(r): JsonBody<UpdateWorkspaceRequest>,
+    body: Result<JsonBody<UpdateWorkspaceRequest>, ServiceError>,
 ) -> Result<Json<Workspace>, ServiceError> {
     let p = principal(&s, &h).await?;
+    let JsonBody(r) = body?;
     require_relation(&s, &p.user_id, &id, "owner").await?;
     Ok(Json(
         s.workspace_repository
@@ -74,9 +75,10 @@ pub(crate) async fn set_registry_url(
     State(s): State<AppState>,
     PathParam(id): PathParam<String>,
     h: HeaderMap,
-    JsonBody(r): JsonBody<SetRegistryUrlRequest>,
+    body: Result<JsonBody<SetRegistryUrlRequest>, ServiceError>,
 ) -> Result<Json<Workspace>, ServiceError> {
     let p = user_principal(&s, &h).await?;
+    let JsonBody(r) = body?;
     require_relation(&s, &p.user_id, &id, "owner").await?;
     Ok(Json(
         s.workspace_repository
