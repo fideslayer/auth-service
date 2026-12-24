@@ -69,3 +69,5 @@ mod github_oidc_rejection_tests;
 
 #[cfg(test)]
 mod keycloak_tests;
+#[cfg(test)]
+mod log_privacy_tests;

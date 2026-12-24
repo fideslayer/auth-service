@@ -9,7 +9,10 @@ use reqwest::{Client, StatusCode};
 use tracing::{info, warn};
 use tracing_opentelemetry::OpenTelemetrySpanExt;
 
-use crate::api::registry_token::signing::{sign, RegistryTokenSettings};
+use crate::{
+    api::registry_token::signing::{sign, RegistryTokenSettings},
+    outbound::{upstream, OutboundError},
+};
 
 const ATTEMPTS: u32 = 3;
 const REQUEST_TIMEOUT: Duration = Duration::from_secs(5);
@@ -52,7 +55,13 @@ pub(super) async fn delete_hosted(
                 return Ok(());
             }
             Err(failure) => {
-                warn!(workspace_id, attempt, reason = %failure.reason, "hosted registry delete attempt failed");
+                warn!(
+                    workspace_id,
+                    attempt,
+                    upstream = upstream::REGISTRY_DELETE,
+                    reason = %failure.reason,
+                    "hosted registry delete attempt failed"
+                );
                 last = failure.reason;
                 if !failure.retryable {
                     break;
@@ -94,7 +103,10 @@ async fn attempt_delete(
         .send()
         .await
         .map_err(|err| Failure {
-            reason: format!("request failed: {err}"),
+            reason: format!(
+                "request failed: {}",
+                OutboundError::new(upstream::REGISTRY_DELETE, err)
+            ),
             retryable: true,
         })?;
     let status = response.status();

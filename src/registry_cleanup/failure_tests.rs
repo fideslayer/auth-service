@@ -1,6 +1,8 @@
-use std::time::Duration;
+use std::{sync::Arc, time::Duration};
 
 use axum::http::StatusCode;
+
+use crate::{log_buffer::LogBuffer, outbound::upstream};
 
 use super::{
     delete_with_settings,
@@ -42,7 +44,7 @@ async fn a_failed_workspace_does_not_stop_the_next_one() {
 
     delete_with_settings(
         &reqwest::Client::new(),
-        &settings,
+        Arc::new(settings),
         USER,
         &[&first, &second],
         Duration::ZERO,
@@ -55,36 +57,9 @@ async fn a_failed_workspace_does_not_stop_the_next_one() {
     assert_eq!(requests[1].path, "/api/v1/workspaces/workspace_b");
 }
 
-/// Collects formatted log lines so a test can read them.
-#[derive(Clone, Default)]
-struct LogBuffer(std::sync::Arc<std::sync::Mutex<Vec<u8>>>);
-
-impl std::io::Write for LogBuffer {
-    fn write(&mut self, bytes: &[u8]) -> std::io::Result<usize> {
-        self.0.lock().unwrap().extend_from_slice(bytes);
-        Ok(bytes.len())
-    }
-    fn flush(&mut self) -> std::io::Result<()> {
-        Ok(())
-    }
-}
-
-impl<'a> tracing_subscriber::fmt::MakeWriter<'a> for LogBuffer {
-    type Writer = LogBuffer;
-    fn make_writer(&'a self) -> Self::Writer {
-        self.clone()
-    }
-}
-
 #[tokio::test]
 async fn a_failed_cleanup_logs_the_workspace_and_registry_delete_failed_without_the_token() {
-    let logs = LogBuffer::default();
-    let subscriber = tracing_subscriber::fmt()
-        .with_writer(logs.clone())
-        .with_ansi(false)
-        .finish();
-    let _guard = tracing::subscriber::set_default(subscriber);
-    tracing::callsite::rebuild_interest_cache();
+    let (logs, _guard) = LogBuffer::capture();
     let failing = StatusCode::INTERNAL_SERVER_ERROR;
     let (base_url, registry) = start_registry(&[failing, failing, failing]).await;
     let (settings, _) = settings(&base_url);
@@ -92,7 +67,7 @@ async fn a_failed_cleanup_logs_the_workspace_and_registry_delete_failed_without_
 
     delete_with_settings(
         &reqwest::Client::new(),
-        &settings,
+        Arc::new(settings),
         USER,
         &[&workspace],
         Duration::ZERO,
@@ -100,7 +75,7 @@ async fn a_failed_cleanup_logs_the_workspace_and_registry_delete_failed_without_
     .await;
 
     assert_eq!(registry.requests.lock().unwrap().len(), 3, "3 attempts");
-    let text = String::from_utf8(logs.0.lock().unwrap().clone()).unwrap();
+    let text = logs.text();
     let error_line = text
         .lines()
         .find(|line| line.contains("registry_delete_failed"))
@@ -112,4 +87,25 @@ async fn a_failed_cleanup_logs_the_workspace_and_registry_delete_failed_without_
         .clone()
         .unwrap();
     assert!(!text.contains(token.trim_start_matches("Bearer ")));
+}
+
+#[tokio::test]
+async fn an_unreachable_registry_logs_the_cause_and_upstream_without_the_url() {
+    let (logs, _guard) = LogBuffer::capture();
+    let (settings, _) = settings("http://127.0.0.1:1");
+    let workspace = hosted("workspace_1");
+
+    delete_with_settings(
+        &reqwest::Client::new(),
+        Arc::new(settings),
+        USER,
+        &[&workspace],
+        Duration::ZERO,
+    )
+    .await;
+
+    let text = logs.text();
+    assert!(text.contains(upstream::REGISTRY_DELETE), "{text}");
+    assert!(text.contains("Connection refused"), "{text}");
+    assert!(!text.contains("127.0.0.1"), "{text}");
 }

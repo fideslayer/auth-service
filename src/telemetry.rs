@@ -2,18 +2,10 @@
 
 use std::time::Duration;
 
-use axum::{
-    extract::MatchedPath,
-    http::{Request, Response},
-};
 use opentelemetry::{global, trace::TracerProvider as _};
 use opentelemetry_appender_tracing::layer::OpenTelemetryTracingBridge;
-use opentelemetry_http::HeaderExtractor;
 use opentelemetry_otlp::{Protocol, WithExportConfig};
 use opentelemetry_sdk::{logs::SdkLoggerProvider, trace::SdkTracerProvider, Resource};
-use tower_http::trace::{DefaultOnResponse, OnResponse};
-use tracing::{debug, field::Empty, info_span, Span};
-use tracing_opentelemetry::OpenTelemetrySpanExt;
 use tracing_subscriber::{layer::SubscriberExt, util::SubscriberInitExt, EnvFilter, Layer};
 
 /// Owns the process-wide providers and flushes pending spans and logs on drop.
@@ -35,41 +27,6 @@ impl Drop for TelemetryGuard {
             }
         }
     }
-}
-
-/// Builds an inbound server span whose parent is the W3C context sent by the caller.
-pub(crate) fn request_span<B>(request: &Request<B>) -> Span {
-    let span = info_span!(
-        "request",
-        method = %request.method(),
-        uri = %request.uri(),
-        version = ?request.version(),
-        http.route = request.extensions().get::<MatchedPath>().map_or("unmatched", MatchedPath::as_str),
-        http.response.status_code = Empty,
-        otel.status_code = Empty,
-    );
-    global::get_text_map_propagator(|propagator| {
-        if span
-            .set_parent(propagator.extract(&HeaderExtractor(request.headers())))
-            .is_err()
-        {
-            debug!("request span already had an OpenTelemetry parent");
-        }
-    });
-    span
-}
-
-/// Records the response status on the request span; 5xx marks the span as an error.
-///
-/// 4xx stays unset, following the OpenTelemetry HTTP server convention.
-pub(crate) fn record_response<B>(response: &Response<B>, latency: Duration, span: &Span) {
-    let status = response.status();
-    // i64, because tracing-opentelemetry exports u64 fields as strings.
-    span.record("http.response.status_code", i64::from(status.as_u16()));
-    if status.is_server_error() {
-        span.record("otel.status_code", "ERROR");
-    }
-    DefaultOnResponse::default().on_response(response, latency, span);
 }
 
 /// Initializes structured logs and optional OTLP tracing and log export.

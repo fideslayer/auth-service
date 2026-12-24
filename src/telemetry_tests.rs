@@ -1,16 +1,16 @@
-use axum::{body::Body, http::Request, http::StatusCode, routing::get, Router};
-use opentelemetry::{
-    global, trace::noop::NoopTextMapPropagator, trace::Status, trace::TracerProvider as _, Value,
-};
-use opentelemetry_sdk::propagation::TraceContextPropagator;
+use axum::{body::Body, http::Request, http::StatusCode, response::Response, routing::get, Router};
+use opentelemetry::{trace::Status, trace::TracerProvider as _, Value};
 use opentelemetry_sdk::trace::{InMemorySpanExporter, SdkTracerProvider, SpanData};
 use tower::ServiceExt;
-use tower_http::trace::TraceLayer;
 use tracing_subscriber::layer::SubscriberExt;
 
-use super::telemetry::{record_response, request_span};
+use super::{error::ServiceError, request_span::trace_requests};
 
-async fn exported_request_span(request: Request<Body>) -> SpanData {
+pub(super) async fn exported_request_span(request: Request<Body>) -> SpanData {
+    exported_exchange(request).await.1
+}
+
+pub(super) async fn exported_exchange(request: Request<Body>) -> (Response, SpanData) {
     let exporter = InMemorySpanExporter::default();
     let provider = SdkTracerProvider::builder()
         .with_simple_exporter(exporter.clone())
@@ -19,21 +19,22 @@ async fn exported_request_span(request: Request<Body>) -> SpanData {
         .with(tracing_opentelemetry::layer().with_tracer(provider.tracer("test")));
     let _guard = tracing::subscriber::set_default(subscriber);
     let app = Router::new()
+        .route("/users/{id}", get(|| async { StatusCode::OK }))
         .route("/ok", get(|| async { StatusCode::OK }))
         .route("/fail", get(|| async { StatusCode::INTERNAL_SERVER_ERROR }))
-        .layer(
-            TraceLayer::new_for_http()
-                .make_span_with(request_span)
-                .on_response(record_response),
-        );
-    app.oneshot(request).await.unwrap();
+        .route("/gone", get(|| async { ServiceError::NotFound }));
+    let response = trace_requests(app).oneshot(request).await.unwrap();
+    // The response body keeps the span open, so read it before the export.
+    let (parts, body) = response.into_parts();
+    let body = axum::body::to_bytes(body, usize::MAX).await.unwrap();
+    let response = Response::from_parts(parts, Body::from(body));
     provider.force_flush().unwrap();
     let mut spans = exporter.get_finished_spans().unwrap();
     assert_eq!(spans.len(), 1);
-    spans.remove(0)
+    (response, spans.remove(0))
 }
 
-fn attribute(span: &SpanData, key: &str) -> Option<Value> {
+pub(super) fn attribute(span: &SpanData, key: &str) -> Option<Value> {
     span.attributes
         .iter()
         .find(|kv| kv.key.as_str() == key)
@@ -73,28 +74,4 @@ async fn client_error_leaves_request_span_status_unset() {
         attribute(&span, "http.route"),
         Some(Value::from("unmatched"))
     );
-}
-
-/// Restores the default no-op propagator, even when an assertion panics.
-struct PropagatorReset;
-
-impl Drop for PropagatorReset {
-    fn drop(&mut self) {
-        global::set_text_map_propagator(NoopTextMapPropagator::new());
-    }
-}
-
-#[tokio::test]
-async fn request_span_continues_the_traceparent_trace() {
-    let _reset = PropagatorReset;
-    global::set_text_map_propagator(TraceContextPropagator::new());
-    let trace_id = "4bf92f3577b34da6a3ce929d0e0e4736";
-    let parent_span_id = "00f067aa0ba902b7";
-    let request = Request::get("/ok")
-        .header("traceparent", format!("00-{trace_id}-{parent_span_id}-01"))
-        .body(Body::empty())
-        .unwrap();
-    let span = exported_request_span(request).await;
-    assert_eq!(span.span_context.trace_id().to_string(), trace_id);
-    assert_eq!(span.parent_span_id.to_string(), parent_span_id);
 }

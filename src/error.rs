@@ -3,11 +3,11 @@ use axum::{
     response::{IntoResponse, Response},
     Json,
 };
-use opentelemetry::trace::TraceContextExt;
 use serde::Serialize;
 use thiserror::Error;
 use tracing::error;
-use tracing_opentelemetry::OpenTelemetrySpanExt;
+
+use crate::{outbound::OutboundError, request_span::current_span_context};
 
 #[derive(Debug, Error)]
 pub enum ServiceError {
@@ -27,7 +27,7 @@ pub enum ServiceError {
     #[error(transparent)]
     Json(#[from] serde_json::Error),
     #[error(transparent)]
-    Http(#[from] reqwest::Error),
+    Http(#[from] OutboundError),
     #[error(transparent)]
     Database(#[from] sqlx::Error),
     #[error(transparent)]
@@ -45,14 +45,6 @@ struct ErrorResponse {
     trace_id: Option<String>,
 }
 
-fn current_trace_id() -> Option<String> {
-    let context = tracing::Span::current().context();
-    let span_context = context.span().span_context().clone();
-    span_context
-        .is_valid()
-        .then(|| span_context.trace_id().to_string())
-}
-
 impl IntoResponse for ServiceError {
     fn into_response(self) -> Response {
         let unauthorized = matches!(&self, Self::Unauthorized);
@@ -61,7 +53,11 @@ impl IntoResponse for ServiceError {
         let bad_request = matches!(&self, Self::BadRequest(_));
         let conflict = matches!(&self, Self::Conflict(_));
         if !unauthorized && !forbidden && !not_found && !bad_request && !conflict {
-            error!(error = %self, "auth service request failed");
+            let upstream = match &self {
+                Self::Http(error) => Some(error.upstream()),
+                _ => None,
+            };
+            error!(error = %self, upstream, "auth service request failed");
         }
         let (status, message, hint) = match self {
             Self::Unauthorized => (
@@ -79,15 +75,11 @@ impl IntoResponse for ServiceError {
                 Some("Retry later. If it repeats, contact support with the trace_id."),
             ),
         };
-        let trace_id = current_trace_id();
-        (
-            status,
-            Json(ErrorResponse {
-                error: message,
-                hint,
-                trace_id,
-            }),
-        )
-            .into_response()
+        let body = ErrorResponse {
+            error: message,
+            hint,
+            trace_id: current_span_context().map(|context| context.trace_id().to_string()),
+        };
+        (status, Json(body)).into_response()
     }
 }

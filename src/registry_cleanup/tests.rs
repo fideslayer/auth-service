@@ -1,4 +1,4 @@
-use std::time::Duration;
+use std::{sync::Arc, time::Duration};
 
 use axum::http::StatusCode;
 
@@ -18,7 +18,7 @@ async fn delete_sends_the_ordinary_registry_token_of_the_user_for_one_workspace(
 
     delete_with_settings(
         &reqwest::Client::new(),
-        &settings,
+        Arc::new(settings),
         USER,
         &[&workspace],
         Duration::ZERO,

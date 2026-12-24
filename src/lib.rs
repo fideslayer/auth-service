@@ -9,9 +9,17 @@ mod error;
 #[cfg(test)]
 mod error_tests;
 mod invitation_email;
+#[cfg(test)]
+mod log_buffer;
+mod outbound;
+#[cfg(test)]
+mod outbound_tests;
 mod registry_cleanup;
+mod request_span;
 
 mod telemetry;
+#[cfg(test)]
+mod telemetry_request_tests;
 #[cfg(test)]
 mod telemetry_tests;
 mod timestamps;
@@ -23,7 +31,6 @@ use std::{net::SocketAddr, sync::Arc};
 
 use config::Settings;
 use telemetry::init as init_telemetry;
-use tower_http::trace::TraceLayer;
 use workspaces::PostgresWorkspaceRepository;
 
 /// Serializes the `OpenAPI` contract generated from Auth Service route annotations.
@@ -52,16 +59,11 @@ pub async fn run() -> Result<(), Box<dyn std::error::Error>> {
     let user_capability_repository = Arc::new(
         user_capabilities::PostgresUserCapabilityRepository::new(workspace_repository.pool.clone()),
     );
-    let app = api::router(
+    let app = request_span::trace_requests(api::router(
         settings,
         client,
         workspace_repository,
         user_capability_repository,
-    )
-    .layer(
-        TraceLayer::new_for_http()
-            .make_span_with(telemetry::request_span)
-            .on_response(telemetry::record_response),
-    );
+    ));
     api::serve(app, bind_addr).await
 }
