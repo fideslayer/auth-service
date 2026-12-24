@@ -89,7 +89,11 @@ impl IntoResponse for ServiceError {
                 self.to_string(),
                 Some("Send the x-auth-service-key header with a machine token, or sign in as a person."),
             ),
-            Self::NotFound => (StatusCode::NOT_FOUND, "not found".to_string(), None),
+            Self::NotFound => (
+                StatusCode::NOT_FOUND,
+                "not found".to_string(),
+                Some("Check the path and the ids in it against the API contract."),
+            ),
             Self::MethodNotAllowed => (
                 StatusCode::METHOD_NOT_ALLOWED,
                 self.to_string(),

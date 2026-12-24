@@ -3,6 +3,7 @@ use axum::{body::to_bytes, response::IntoResponse};
 use super::error::ServiceError;
 
 const UNAUTHORIZED_HINT: &str = "Sign in again, or check the credentials you send, then retry.";
+const NOT_FOUND_HINT: &str = "Check the path and the ids in it against the API contract.";
 const INTERNAL_HINT: &str = "Retry later. If it repeats, contact support with the trace_id.";
 
 async fn error_response(error: ServiceError) -> (axum::http::StatusCode, serde_json::Value) {
@@ -58,10 +59,14 @@ async fn fixed_client_errors_preserve_their_public_contract() {
     ] {
         let (actual_status, body) = error_response(error).await;
         assert_eq!(actual_status, status);
-        let expected = if actual_status == axum::http::StatusCode::UNAUTHORIZED {
-            serde_json::json!({"error": message, "hint": UNAUTHORIZED_HINT})
-        } else {
-            serde_json::json!({"error": message})
+        let expected = match actual_status {
+            axum::http::StatusCode::UNAUTHORIZED => {
+                serde_json::json!({"error": message, "hint": UNAUTHORIZED_HINT})
+            }
+            axum::http::StatusCode::NOT_FOUND => {
+                serde_json::json!({"error": message, "hint": NOT_FOUND_HINT})
+            }
+            _ => serde_json::json!({"error": message}),
         };
         assert_eq!(body, expected);
     }

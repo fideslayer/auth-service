@@ -51,10 +51,24 @@
             "description": "Deletion accepted; the IdP user is deleted only when IDP_USER_DELETION=auth0"
           },
           "401": {
-            "description": "Missing or invalid credentials"
+            "description": "Missing or invalid credentials",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
           },
           "500": {
-            "description": "Account deletion service failure"
+            "description": "Account deletion service failure",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
           },
           "default": {
             "description": "Error with an optional hint and trace_id",
@@ -105,7 +119,14 @@
             }
           },
           "401": {
-            "description": "Missing or invalid credentials"
+            "description": "Missing or invalid credentials",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
           },
           "default": {
             "description": "Error with an optional hint and trace_id",
@@ -146,10 +167,24 @@
             }
           },
           "401": {
-            "description": "Missing or invalid service key or GitHub OIDC token"
+            "description": "Missing or invalid service key or GitHub OIDC token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
           },
           "500": {
-            "description": "Verification service failure"
+            "description": "Verification service failure",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
           },
           "default": {
             "description": "Error with an optional hint and trace_id",
@@ -191,7 +226,14 @@
             }
           },
           "401": {
-            "description": "Missing or invalid credentials"
+            "description": "Missing or invalid credentials",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
           },
           "default": {
             "description": "Error with an optional hint and trace_id",
@@ -238,13 +280,34 @@
             }
           },
           "400": {
-            "description": "Invalid request"
+            "description": "Invalid request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
           },
           "401": {
-            "description": "Missing or invalid credentials"
+            "description": "Missing or invalid credentials",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
           },
           "422": {
-            "description": "Request failed validation"
+            "description": "Request failed validation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
           },
           "default": {
             "description": "Error with an optional hint and trace_id",
@@ -316,7 +379,14 @@
             }
           },
           "401": {
-            "description": "Missing or invalid credentials"
+            "description": "Missing or invalid credentials",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
           },
           "default": {
             "description": "Error with an optional hint and trace_id",
@@ -405,10 +475,24 @@
             }
           },
           "401": {
-            "description": "Missing or invalid credentials"
+            "description": "Missing or invalid credentials",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
           },
           "500": {
-            "description": "Verification service failure"
+            "description": "Verification service failure",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
           },
           "default": {
             "description": "Error with an optional hint and trace_id",
@@ -459,7 +543,14 @@
             }
           },
           "401": {
-            "description": "Missing or invalid service key"
+            "description": "Missing or invalid service key",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
           },
           "default": {
             "description": "Error with an optional hint and trace_id",
@@ -663,10 +754,24 @@
             }
           },
           "403": {
-            "description": "Caller lacks access to this workspace"
+            "description": "Caller lacks access to this workspace",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
           },
           "404": {
-            "description": "Requested resource not found"
+            "description": "Requested resource not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
           },
           "default": {
             "description": "Error with an optional hint and trace_id",
@@ -898,7 +1003,14 @@
             }
           },
           "409": {
-            "description": "The caller would have no active Workspace remaining"
+            "description": "The caller would have no active Workspace remaining",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
           },
           "default": {
             "description": "Error with an optional hint and trace_id",
@@ -1228,10 +1340,24 @@
             }
           },
           "400": {
-            "description": "Exactly one of user_id or email is required, and email must be valid"
+            "description": "Exactly one of user_id or email is required, and email must be valid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
           },
           "403": {
-            "description": "Caller is not an owner of this workspace"
+            "description": "Caller is not an owner of this workspace",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
           },
           "default": {
             "description": "Error with an optional hint and trace_id",
@@ -1402,10 +1528,24 @@
             }
           },
           "403": {
-            "description": "Caller is not a member of this workspace"
+            "description": "Caller is not a member of this workspace",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
           },
           "404": {
-            "description": "Requested resource not found"
+            "description": "Requested resource not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
           },
           "default": {
             "description": "Error with an optional hint and trace_id",
@@ -1463,13 +1603,34 @@
             }
           },
           "400": {
-            "description": "registry_url must be an absolute https URL"
+            "description": "registry_url must be an absolute https URL",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
           },
           "403": {
-            "description": "Caller is not an owner of this workspace"
+            "description": "Caller is not an owner of this workspace",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
           },
           "404": {
-            "description": "Requested resource not found"
+            "description": "Requested resource not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
           },
           "default": {
             "description": "Error with an optional hint and trace_id",

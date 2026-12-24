@@ -10,7 +10,7 @@ use crate::{
 use utoipa::{
     openapi::{
         security::{ApiKey, ApiKeyValue, Http, HttpAuthScheme, SecurityScheme},
-        ContentBuilder, Ref, ResponseBuilder,
+        ContentBuilder, Ref, RefOr, ResponseBuilder,
     },
     OpenApi,
 };
@@ -34,14 +34,12 @@ impl ApiDoc {
             SecurityScheme::Http(Http::new(HttpAuthScheme::Bearer)),
         );
         // Every route answers its errors with ErrorResponse, so document that once here.
+        let body = ContentBuilder::new()
+            .schema(Some(Ref::from_schema_name("ErrorResponse")))
+            .build();
         let error = ResponseBuilder::new()
             .description("Error with an optional hint and trace_id")
-            .content(
-                "application/json",
-                ContentBuilder::new()
-                    .schema(Some(Ref::from_schema_name("ErrorResponse")))
-                    .build(),
-            )
+            .content("application/json", body.clone())
             .build();
         for item in document.paths.paths.values_mut() {
             for operation in [
@@ -54,9 +52,17 @@ impl ApiDoc {
             .into_iter()
             .flatten()
             {
-                operation
-                    .responses
-                    .responses
+                let responses = &mut operation.responses.responses;
+                for (status, response) in responses.iter_mut() {
+                    if let RefOr::T(response) = response {
+                        if status.starts_with(['4', '5']) && response.content.is_empty() {
+                            response
+                                .content
+                                .insert("application/json".to_string(), body.clone().into());
+                        }
+                    }
+                }
+                responses
                     .entry("default".to_string())
                     .or_insert_with(|| error.clone().into());
             }
