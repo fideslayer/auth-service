@@ -26,6 +26,12 @@ async fn an_archived_workspace_has_no_grant_routes() {
     let app = archived_app();
     let (status, _) = call(&app, Method::GET, GRANTS, "auth0|owner", None).await;
     assert_eq!(status, StatusCode::NOT_FOUND);
+    let delete = format!("{GRANTS}/some-row");
+    let (status, _) = call(&app, Method::DELETE, &delete, "auth0|owner", None).await;
+    assert_eq!(status, StatusCode::NOT_FOUND);
+    let reset = "/v1/workspaces/one/members/auth0%7Cother/reset-access";
+    let (status, _) = call(&app, Method::POST, reset, "auth0|owner", None).await;
+    assert_eq!(status, StatusCode::NOT_FOUND);
 }
 
 #[tokio::test]
