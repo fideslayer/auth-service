@@ -15,6 +15,7 @@ mod tests;
 
 use std::time::Duration;
 
+use futures_util::{stream, StreamExt};
 use reqwest::Client;
 use tracing::{error, info};
 
@@ -22,6 +23,8 @@ use crate::{api::registry_token::signing::RegistryTokenSettings, workspaces::Sol
 use hosted_delete::delete_hosted;
 
 const RETRY_DELAY: Duration = Duration::from_millis(500);
+/// Most workspace deletes that run at the same time.
+const MAX_CONCURRENT_DELETES: usize = 4;
 
 /// Deletes the hosted registry data of each workspace. A workspace that still fails after its
 /// retries is logged as `registry_delete_failed` with its id, so an operator can retry by hand,
@@ -68,7 +71,9 @@ pub(crate) async fn delete_registry_data(
     delete_with_settings(client, &settings, user_id, &hosted, RETRY_DELAY).await;
 }
 
-/// Runs the cleanup with the given settings and retry delay. Every workspace is tried.
+/// Runs the cleanup with the given settings and retry delay. Every workspace is tried, at most
+/// `MAX_CONCURRENT_DELETES` at a time. Returns only after every delete has ended. The deletes run
+/// in this task, not spawned, so the current trace span stays on their requests.
 async fn delete_with_settings(
     client: &Client,
     settings: &RegistryTokenSettings,
@@ -76,11 +81,13 @@ async fn delete_with_settings(
     hosted: &[&SoleOwnedWorkspace],
     retry_delay: Duration,
 ) {
-    for workspace in hosted {
-        if let Err(reason) =
-            delete_hosted(client, settings, user_id, &workspace.id, retry_delay).await
-        {
-            error!(workspace_id = %workspace.id, %reason, "registry_delete_failed");
-        }
-    }
+    stream::iter(hosted)
+        .for_each_concurrent(MAX_CONCURRENT_DELETES, |workspace| async move {
+            if let Err(reason) =
+                delete_hosted(client, settings, user_id, &workspace.id, retry_delay).await
+            {
+                error!(workspace_id = %workspace.id, %reason, "registry_delete_failed");
+            }
+        })
+        .await;
 }

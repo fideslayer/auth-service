@@ -1,12 +1,14 @@
-use std::time::Duration;
+use std::{sync::atomic::Ordering, time::Duration};
 
 use axum::http::StatusCode;
 
 use super::{
     delete_with_settings,
     hosted_delete::delete_hosted,
-    mock_registry::{hosted, settings, start_registry, verified_claims},
+    mock_registry::{hosted, settings, start_registry, start_slow_registry, verified_claims},
+    MAX_CONCURRENT_DELETES,
 };
+use crate::workspaces::SoleOwnedWorkspace;
 
 const USER: &str = "auth0|owner";
 
@@ -94,4 +96,34 @@ async fn a_permanent_server_failure_stops_after_three_attempts() {
 
     assert!(outcome.is_err());
     assert_eq!(registry.requests.lock().unwrap().len(), 3);
+}
+
+#[tokio::test]
+async fn workspace_deletes_overlap_but_never_exceed_the_limit() {
+    let workspaces: Vec<SoleOwnedWorkspace> =
+        (1..=6).map(|n| hosted(&format!("workspace_{n}"))).collect();
+    let refs: Vec<&SoleOwnedWorkspace> = workspaces.iter().collect();
+    let (base_url, registry) = start_slow_registry(&[], Duration::from_millis(100)).await;
+    let (settings, _) = settings(&base_url);
+
+    delete_with_settings(
+        &reqwest::Client::new(),
+        &settings,
+        USER,
+        &refs,
+        Duration::ZERO,
+    )
+    .await;
+
+    assert_eq!(
+        registry.requests.lock().unwrap().len(),
+        6,
+        "every workspace"
+    );
+    let peak = registry.peak.load(Ordering::SeqCst);
+    assert!(peak > 1, "the deletes overlap, peak {peak}");
+    assert!(
+        peak <= MAX_CONCURRENT_DELETES,
+        "the limit holds, peak {peak}"
+    );
 }

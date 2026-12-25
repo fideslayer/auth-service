@@ -2,7 +2,11 @@
 
 use std::{
     collections::VecDeque,
-    sync::{Arc, Mutex},
+    sync::{
+        atomic::{AtomicUsize, Ordering},
+        Arc, Mutex,
+    },
+    time::Duration,
 };
 
 use axum::{
@@ -39,6 +43,12 @@ pub(super) struct MockRegistry {
     /// Status codes to answer with, in order. Requests after the script get `204`.
     script: Arc<Mutex<VecDeque<StatusCode>>>,
     pub(super) requests: Arc<Mutex<Vec<Recorded>>>,
+    /// How long each request waits before it is answered.
+    delay: Duration,
+    /// Requests being answered right now.
+    in_flight: Arc<AtomicUsize>,
+    /// The most requests that were being answered at one time.
+    pub(super) peak: Arc<AtomicUsize>,
 }
 
 async fn answer(
@@ -56,6 +66,10 @@ async fn answer(
         path: uri.path().to_owned(),
         authorization,
     });
+    let now = registry.in_flight.fetch_add(1, Ordering::SeqCst) + 1;
+    registry.peak.fetch_max(now, Ordering::SeqCst);
+    tokio::time::sleep(registry.delay).await;
+    registry.in_flight.fetch_sub(1, Ordering::SeqCst);
     registry
         .script
         .lock()
@@ -66,9 +80,20 @@ async fn answer(
 
 /// Starts a local stand-in registry. Returns its base URL and its request log.
 pub(super) async fn start_registry(script: &[StatusCode]) -> (String, MockRegistry) {
+    start_slow_registry(script, Duration::ZERO).await
+}
+
+/// Like `start_registry`, but each request waits `delay` before it is answered.
+pub(super) async fn start_slow_registry(
+    script: &[StatusCode],
+    delay: Duration,
+) -> (String, MockRegistry) {
     let registry = MockRegistry {
         script: Arc::new(Mutex::new(script.iter().copied().collect())),
         requests: Arc::default(),
+        delay,
+        in_flight: Arc::default(),
+        peak: Arc::default(),
     };
     let app = Router::new().fallback(answer).with_state(registry.clone());
     let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
