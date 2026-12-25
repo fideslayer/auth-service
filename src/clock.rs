@@ -81,3 +81,7 @@ pub(crate) mod option_rfc3339 {
 #[cfg(test)]
 #[path = "clock_tests.rs"]
 mod tests;
+
+#[cfg(test)]
+#[path = "clock_input_tests.rs"]
+mod input_tests;
