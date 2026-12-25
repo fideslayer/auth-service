@@ -20,7 +20,7 @@ use crate::{
 
 const WEB_ORIGIN: &str = "https://app.example.test";
 
-fn app() -> axum::Router {
+pub(super) fn app() -> axum::Router {
     let repository = Arc::new(InMemoryWorkspaceRepository::new());
     let now = jiff::Timestamp::now();
     repository.seed_workspace(Workspace {
@@ -50,7 +50,12 @@ fn app() -> axum::Router {
     )
 }
 
-fn browser(method: Method, uri: &str, subject: &str, body: Option<Value>) -> Request<Body> {
+pub(super) fn browser(
+    method: Method,
+    uri: &str,
+    subject: &str,
+    body: Option<Value>,
+) -> Request<Body> {
     let mut claims = valid_claims();
     claims["sub"] = json!(subject);
     let builder = Request::builder()
