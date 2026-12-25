@@ -46,7 +46,7 @@ subtle = "2"
 thiserror = "2"
 tracing = "0.1"
 tracing-subscriber = { version = "0.3", features = ["env-filter", "fmt"] }
-tokio = { version = "1", features = ["macros", "rt-multi-thread", "signal"] }
+tokio = { version = "1", features = ["macros", "rt-multi-thread", "signal", "sync", "time"] }
 tower-http = { version = "0.7", features = ["cors", "trace"] }
 opentelemetry = "0.33"
 opentelemetry-http = "0.33"
