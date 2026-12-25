@@ -2566,14 +2566,6 @@
           "preview"
         ]
       },
-      "EnvironmentName": {
-        "type": "string",
-        "enum": [
-          "production",
-          "staging",
-          "preview"
-        ]
-      },
       "ErrorResponse": {
         "type": "object",
         "description": "Body of every `ServiceError` response.",
@@ -2681,7 +2673,7 @@
           "environments": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/EnvironmentName"
+              "$ref": "#/components/schemas/Environment"
             },
             "description": "Some of `production`, `staging` and `preview`."
           },
