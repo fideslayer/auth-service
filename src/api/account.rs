@@ -100,7 +100,6 @@ pub(crate) async fn delete_account(
     let token = state
         .client
         .post(token_url)
-        .headers(crate::outbound_trace::trace_headers())
         .form(&[
             ("grant_type", "client_credentials"),
             ("client_id", client_id),
@@ -120,7 +119,6 @@ pub(crate) async fn delete_account(
     let response = state
         .client
         .delete(user_url)
-        .headers(crate::outbound_trace::trace_headers())
         .bearer_auth(token.access_token)
         .send()
         .await?;

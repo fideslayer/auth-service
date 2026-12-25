@@ -2,9 +2,12 @@
 
 use std::time::Duration;
 
+use opentelemetry::global;
+use opentelemetry_http::HeaderInjector;
 use percent_encoding::{utf8_percent_encode, AsciiSet, NON_ALPHANUMERIC};
 use reqwest::{Client, StatusCode};
 use tracing::{info, warn};
+use tracing_opentelemetry::OpenTelemetrySpanExt;
 
 use crate::api::registry_token::signing::{sign, RegistryTokenSettings};
 
@@ -78,7 +81,11 @@ async fn attempt_delete(
         reason: "token signing failed".to_string(),
         retryable: false,
     })?;
-    let headers = crate::outbound_trace::trace_headers();
+    let mut headers = reqwest::header::HeaderMap::new();
+    let context = tracing::Span::current().context();
+    global::get_text_map_propagator(|propagator| {
+        propagator.inject_context(&context, &mut HeaderInjector(&mut headers));
+    });
     let response = client
         .delete(url)
         .headers(headers)

@@ -2,10 +2,7 @@
 
 use std::{
     collections::VecDeque,
-    sync::{
-        atomic::{AtomicUsize, Ordering},
-        Arc, Mutex,
-    },
+    sync::{Arc, Mutex},
 };
 
 use axum::{
@@ -23,7 +20,7 @@ use ring::{
     signature::{Ed25519KeyPair, KeyPair},
 };
 use serde_json::Value;
-use tokio::{net::TcpListener, sync::Barrier};
+use tokio::net::TcpListener;
 
 use crate::{api::registry_token::signing::RegistryTokenSettings, workspaces::SoleOwnedWorkspace};
 
@@ -35,8 +32,6 @@ pub(super) struct Recorded {
     pub(super) method: String,
     pub(super) path: String,
     pub(super) authorization: Option<String>,
-    pub(super) traceparent: Option<String>,
-    pub(super) tracestate: Option<String>,
 }
 
 #[derive(Clone)]
@@ -44,19 +39,6 @@ pub(super) struct MockRegistry {
     /// Status codes to answer with, in order. Requests after the script get `204`.
     script: Arc<Mutex<VecDeque<StatusCode>>>,
     pub(super) requests: Arc<Mutex<Vec<Recorded>>>,
-    /// When set, each request waits here until the given number of requests have arrived.
-    gate: Option<Arc<Barrier>>,
-    /// Requests being answered right now.
-    in_flight: Arc<AtomicUsize>,
-    /// The most requests that were being answered at one time.
-    pub(super) peak: Arc<AtomicUsize>,
-}
-
-fn header(headers: &HeaderMap, name: &str) -> Option<String> {
-    headers
-        .get(name)
-        .and_then(|value| value.to_str().ok())
-        .map(str::to_owned)
 }
 
 async fn answer(
@@ -65,19 +47,15 @@ async fn answer(
     uri: Uri,
     headers: HeaderMap,
 ) -> StatusCode {
+    let authorization = headers
+        .get(AUTHORIZATION)
+        .and_then(|value| value.to_str().ok())
+        .map(str::to_owned);
     registry.requests.lock().unwrap().push(Recorded {
         method: method.to_string(),
         path: uri.path().to_owned(),
-        authorization: header(&headers, AUTHORIZATION.as_str()),
-        traceparent: header(&headers, "traceparent"),
-        tracestate: header(&headers, "tracestate"),
+        authorization,
     });
-    let now = registry.in_flight.fetch_add(1, Ordering::SeqCst) + 1;
-    registry.peak.fetch_max(now, Ordering::SeqCst);
-    if let Some(gate) = &registry.gate {
-        gate.wait().await;
-    }
-    registry.in_flight.fetch_sub(1, Ordering::SeqCst);
     registry
         .script
         .lock()
@@ -88,22 +66,9 @@ async fn answer(
 
 /// Starts a local stand-in registry. Returns its base URL and its request log.
 pub(super) async fn start_registry(script: &[StatusCode]) -> (String, MockRegistry) {
-    start_with(script, None).await
-}
-
-/// Starts a stand-in that holds each request until `parties` requests are waiting together.
-/// A registry that serves one request at a time never gathers them, so such a test never ends.
-pub(super) async fn start_gated_registry(parties: usize) -> (String, MockRegistry) {
-    start_with(&[], Some(Arc::new(Barrier::new(parties)))).await
-}
-
-async fn start_with(script: &[StatusCode], gate: Option<Arc<Barrier>>) -> (String, MockRegistry) {
     let registry = MockRegistry {
         script: Arc::new(Mutex::new(script.iter().copied().collect())),
         requests: Arc::default(),
-        gate,
-        in_flight: Arc::default(),
-        peak: Arc::default(),
     };
     let app = Router::new().fallback(answer).with_state(registry.clone());
     let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();

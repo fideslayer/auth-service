@@ -2,4 +2,4 @@
 "auth-service": patch
 ---
 
-Propagate the W3C traceparent header on outgoing Auth0 JWKS and management API requests. `DELETE /v1/account` now runs the hosted registry deletes of the user's workspaces at the same time, at most four at once, so one slow registry call no longer delays the others.
+Send the W3C traceparent header on outgoing Auth0 JWKS requests and on invitation email requests. Invitation emails no longer send tracestate, because they go to an outside service.
