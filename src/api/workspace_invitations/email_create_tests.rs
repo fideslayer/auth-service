@@ -105,3 +105,26 @@ async fn resend_error_keeps_the_invite_and_reports_failed() {
     assert_eq!(response_body(response).await["email_delivery"], "failed");
     assert_eq!(fake.requests.lock().unwrap().len(), 1);
 }
+
+#[tokio::test]
+async fn the_invitation_email_request_carries_traceparent_and_no_tracestate() {
+    let (base_url, fake) = start_fake_resend(StatusCode::OK).await;
+    let app = app_with_resend(&base_url, Some("re_test_key"));
+
+    let _ = crate::outbound_trace::test_support::in_upstream_trace(
+        app.oneshot(invite_request("Invitee@Example.com")),
+    )
+    .await
+    .unwrap();
+
+    let trace = fake.trace.lock().unwrap();
+    assert_eq!(trace.len(), 1);
+    let (traceparent, tracestate) = &trace[0];
+    assert!(
+        traceparent
+            .as_deref()
+            .is_some_and(|value| value.starts_with("00-4bf92f3577b34da6a3ce929d0e0e4736-")),
+        "traceparent: {traceparent:?}"
+    );
+    assert_eq!(tracestate, &None);
+}

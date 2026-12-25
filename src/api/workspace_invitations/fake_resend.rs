@@ -9,11 +9,21 @@ use axum::{
 use serde_json::Value;
 
 pub(super) type Received = Arc<Mutex<Vec<(Option<String>, Value)>>>;
+/// The `traceparent` and `tracestate` header of each request, in arrival order.
+pub(super) type TraceHeaders = Arc<Mutex<Vec<(Option<String>, Option<String>)>>>;
 
 #[derive(Clone)]
 pub(super) struct FakeResend {
     status: StatusCode,
     pub(super) requests: Received,
+    pub(super) trace: TraceHeaders,
+}
+
+fn header(headers: &HeaderMap, name: &str) -> Option<String> {
+    headers
+        .get(name)
+        .and_then(|value| value.to_str().ok())
+        .map(str::to_owned)
 }
 
 async fn record(
@@ -21,11 +31,14 @@ async fn record(
     headers: HeaderMap,
     Json(body): Json<Value>,
 ) -> StatusCode {
-    let auth = headers
-        .get("authorization")
-        .and_then(|value| value.to_str().ok())
-        .map(str::to_owned);
-    fake.requests.lock().unwrap().push((auth, body));
+    fake.requests
+        .lock()
+        .unwrap()
+        .push((header(&headers, "authorization"), body));
+    fake.trace.lock().unwrap().push((
+        header(&headers, "traceparent"),
+        header(&headers, "tracestate"),
+    ));
     fake.status
 }
 
@@ -34,6 +47,7 @@ pub(super) async fn start_fake_resend(status: StatusCode) -> (String, FakeResend
     let fake = FakeResend {
         status,
         requests: Arc::default(),
+        trace: Arc::default(),
     };
     let app = Router::new()
         .route("/emails", post(record))

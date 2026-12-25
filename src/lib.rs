@@ -12,6 +12,7 @@ mod error_tests;
 #[cfg(test)]
 mod error_trace_tests;
 mod invitation_email;
+mod outbound_trace;
 mod registry_cleanup;
 
 mod telemetry;
