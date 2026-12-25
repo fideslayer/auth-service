@@ -24,10 +24,13 @@ pub struct Workspace {
     pub name: String,
     pub created_by: String,
     #[serde(default, with = "crate::clock::option_rfc3339")]
+    #[schema(value_type = Option<String>, format = DateTime)]
     pub archived_at: Option<Timestamp>,
     #[serde(with = "crate::clock::rfc3339")]
+    #[schema(value_type = String, format = DateTime)]
     pub created_at: Timestamp,
     #[serde(with = "crate::clock::rfc3339")]
+    #[schema(value_type = String, format = DateTime)]
     pub updated_at: Timestamp,
     /// Registry this workspace uses. `None` means the hosted default registry.
     #[serde(default)]
