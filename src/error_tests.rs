@@ -46,6 +46,12 @@ async fn fixed_client_errors_preserve_their_public_contract() {
             axum::http::StatusCode::UNAUTHORIZED,
             "unauthorized",
         ),
+        // The refusal reason reaches the log only; the body is the plain 401.
+        (
+            ServiceError::TokenRejected("bad header"),
+            axum::http::StatusCode::UNAUTHORIZED,
+            "unauthorized",
+        ),
         (
             ServiceError::Forbidden,
             axum::http::StatusCode::FORBIDDEN,
