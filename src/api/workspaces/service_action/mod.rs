@@ -11,6 +11,7 @@
 //! `/v1/authorize` uses the same decision with its request resource.
 
 use crate::{
+    api::json_body::JsonBody,
     api::state::AppState,
     auth,
     authorization::{self, WorkspaceAction},
@@ -44,9 +45,10 @@ pub(crate) struct WorkspaceActionDecision {
 pub(super) async fn check_workspace_action(
     State(state): State<AppState>,
     headers: HeaderMap,
-    Json(request): Json<CheckWorkspaceActionRequest>,
+    body: Result<JsonBody<CheckWorkspaceActionRequest>, ServiceError>,
 ) -> Result<Json<WorkspaceActionDecision>, ServiceError> {
     auth::require_service_key(&headers, &state.settings)?;
+    let JsonBody(request) = body?;
     let workspace = state
         .workspace_repository
         .get_workspace(&request.workspace_id)

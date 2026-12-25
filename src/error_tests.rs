@@ -2,6 +2,10 @@ use axum::{body::to_bytes, response::IntoResponse};
 
 use super::error::ServiceError;
 
+const UNAUTHORIZED_HINT: &str = "Sign in again, or check the credentials you send, then retry.";
+const NOT_FOUND_HINT: &str = "Check the path and the ids in it against the API contract.";
+const INTERNAL_HINT: &str = "Retry later. If it repeats, contact support with the trace_id.";
+
 async fn error_response(error: ServiceError) -> (axum::http::StatusCode, serde_json::Value) {
     let label = format!("{error:?}");
     let response = error.into_response();
@@ -13,11 +17,9 @@ async fn error_response(error: ServiceError) -> (axum::http::StatusCode, serde_j
     let status = response.status();
     let body = to_bytes(response.into_body(), usize::MAX).await.unwrap();
     let mut body: serde_json::Value = serde_json::from_slice(&body).unwrap();
+    // With no recording trace, every error still carries a random trace code.
     let trace_id = body.as_object_mut().unwrap().remove("trace_id");
-    assert!(
-        trace_id.is_some(),
-        "error case {label} must carry a trace_id"
-    );
+    assert!(trace_id.and_then(|id| id.as_str().map(|id| id.len() == 32)) == Some(true));
     (status, body)
 }
 
@@ -28,42 +30,45 @@ async fn client_errors_preserve_their_public_contract() {
     assert_eq!(status, axum::http::StatusCode::BAD_REQUEST);
     assert_eq!(
         body,
-        serde_json::json!({"error": "invalid filter", "code": "bad_request"})
+        serde_json::json!({"error": "invalid filter", "hint": "Fix the request as the error says, then retry."})
     );
 
     let (status, body) = error_response(ServiceError::Conflict("already exists".to_string())).await;
     assert_eq!(status, axum::http::StatusCode::CONFLICT);
-    assert_eq!(
-        body,
-        serde_json::json!({"error": "already exists", "code": "conflict"})
-    );
+    assert_eq!(body, serde_json::json!({"error": "already exists"}));
 }
 
 #[tokio::test]
 async fn fixed_client_errors_preserve_their_public_contract() {
-    for (error, status, message, code) in [
+    for (error, status, message) in [
         (
             ServiceError::Unauthorized,
             axum::http::StatusCode::UNAUTHORIZED,
-            "unauthorized",
             "unauthorized",
         ),
         (
             ServiceError::Forbidden,
             axum::http::StatusCode::FORBIDDEN,
             "forbidden",
-            "forbidden",
         ),
         (
             ServiceError::NotFound,
             axum::http::StatusCode::NOT_FOUND,
             "not found",
-            "not_found",
         ),
     ] {
         let (actual_status, body) = error_response(error).await;
         assert_eq!(actual_status, status);
-        assert_eq!(body, serde_json::json!({"error": message, "code": code}));
+        let expected = match actual_status {
+            axum::http::StatusCode::UNAUTHORIZED => {
+                serde_json::json!({"error": message, "hint": UNAUTHORIZED_HINT})
+            }
+            axum::http::StatusCode::NOT_FOUND => {
+                serde_json::json!({"error": message, "hint": NOT_FOUND_HINT})
+            }
+            _ => serde_json::json!({"error": message}),
+        };
+        assert_eq!(body, expected);
     }
 }
 
@@ -75,7 +80,7 @@ async fn internal_errors_are_redacted_from_public_responses() {
     assert_eq!(status, axum::http::StatusCode::INTERNAL_SERVER_ERROR);
     assert_eq!(
         body,
-        serde_json::json!({"error": "internal server error", "code": "internal"})
+        serde_json::json!({"error": "internal server error", "hint": INTERNAL_HINT})
     );
 }
 
@@ -87,7 +92,7 @@ async fn json_errors_are_redacted_from_public_responses() {
     assert_eq!(status, axum::http::StatusCode::INTERNAL_SERVER_ERROR);
     assert_eq!(
         body,
-        serde_json::json!({"error": "internal server error", "code": "internal"})
+        serde_json::json!({"error": "internal server error", "hint": INTERNAL_HINT})
     );
 }
 
@@ -98,7 +103,7 @@ async fn database_errors_are_redacted_from_public_responses() {
     assert_eq!(status, axum::http::StatusCode::INTERNAL_SERVER_ERROR);
     assert_eq!(
         body,
-        serde_json::json!({"error": "internal server error", "code": "internal"})
+        serde_json::json!({"error": "internal server error", "hint": INTERNAL_HINT})
     );
 }
 
@@ -110,6 +115,6 @@ async fn migration_errors_are_redacted_from_public_responses() {
     assert_eq!(status, axum::http::StatusCode::INTERNAL_SERVER_ERROR);
     assert_eq!(
         body,
-        serde_json::json!({"error": "internal server error", "code": "internal"})
+        serde_json::json!({"error": "internal server error", "hint": INTERNAL_HINT})
     );
 }

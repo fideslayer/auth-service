@@ -42,6 +42,7 @@ pub(crate) fn request_span<B>(request: &Request<B>) -> Span {
     let span = info_span!(
         "request",
         method = %request.method(),
+        uri = %request.uri(),
         version = ?request.version(),
         http.route = request.extensions().get::<MatchedPath>().map_or("unmatched", MatchedPath::as_str),
         http.response.status_code = Empty,

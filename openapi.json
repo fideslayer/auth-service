@@ -28,7 +28,7 @@
             }
           },
           "default": {
-            "description": "Any other error",
+            "description": "Error with an optional hint and trace_id",
             "content": {
               "application/json": {
                 "schema": {
@@ -71,7 +71,7 @@
             }
           },
           "default": {
-            "description": "Any other error",
+            "description": "Error with an optional hint and trace_id",
             "content": {
               "application/json": {
                 "schema": {
@@ -118,6 +118,16 @@
               }
             }
           },
+          "400": {
+            "description": "Error with an optional hint and trace_id",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "401": {
             "description": "Missing or invalid credentials",
             "content": {
@@ -128,8 +138,38 @@
               }
             }
           },
+          "413": {
+            "description": "Error with an optional hint and trace_id",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Error with an optional hint and trace_id",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Error with an optional hint and trace_id",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "default": {
-            "description": "Any other error",
+            "description": "Error with an optional hint and trace_id",
             "content": {
               "application/json": {
                 "schema": {
@@ -187,7 +227,7 @@
             }
           },
           "default": {
-            "description": "Any other error",
+            "description": "Error with an optional hint and trace_id",
             "content": {
               "application/json": {
                 "schema": {
@@ -236,7 +276,7 @@
             }
           },
           "default": {
-            "description": "Any other error",
+            "description": "Error with an optional hint and trace_id",
             "content": {
               "application/json": {
                 "schema": {
@@ -299,6 +339,26 @@
               }
             }
           },
+          "413": {
+            "description": "Error with an optional hint and trace_id",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Error with an optional hint and trace_id",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "422": {
             "description": "Request failed validation",
             "content": {
@@ -310,7 +370,7 @@
             }
           },
           "default": {
-            "description": "Any other error",
+            "description": "Error with an optional hint and trace_id",
             "content": {
               "application/json": {
                 "schema": {
@@ -339,7 +399,7 @@
             "description": "Public keys that verify registry tokens (JWK set)"
           },
           "default": {
-            "description": "Any other error",
+            "description": "Error with an optional hint and trace_id",
             "content": {
               "application/json": {
                 "schema": {
@@ -378,6 +438,16 @@
               }
             }
           },
+          "400": {
+            "description": "Error with an optional hint and trace_id",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "401": {
             "description": "Missing or invalid credentials",
             "content": {
@@ -388,8 +458,38 @@
               }
             }
           },
+          "413": {
+            "description": "Error with an optional hint and trace_id",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Error with an optional hint and trace_id",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Error with an optional hint and trace_id",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "default": {
-            "description": "Any other error",
+            "description": "Error with an optional hint and trace_id",
             "content": {
               "application/json": {
                 "schema": {
@@ -453,8 +553,38 @@
               }
             }
           },
+          "413": {
+            "description": "Error with an optional hint and trace_id",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Error with an optional hint and trace_id",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Error with an optional hint and trace_id",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "default": {
-            "description": "Any other error",
+            "description": "Error with an optional hint and trace_id",
             "content": {
               "application/json": {
                 "schema": {
@@ -509,7 +639,7 @@
             }
           },
           "default": {
-            "description": "Any other error",
+            "description": "Error with an optional hint and trace_id",
             "content": {
               "application/json": {
                 "schema": {
@@ -556,6 +686,16 @@
               }
             }
           },
+          "400": {
+            "description": "Error with an optional hint and trace_id",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "401": {
             "description": "Missing or invalid service key",
             "content": {
@@ -566,8 +706,38 @@
               }
             }
           },
+          "413": {
+            "description": "Error with an optional hint and trace_id",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Error with an optional hint and trace_id",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Error with an optional hint and trace_id",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "default": {
-            "description": "Any other error",
+            "description": "Error with an optional hint and trace_id",
             "content": {
               "application/json": {
                 "schema": {
@@ -605,7 +775,7 @@
             }
           },
           "default": {
-            "description": "Any other error",
+            "description": "Error with an optional hint and trace_id",
             "content": {
               "application/json": {
                 "schema": {
@@ -650,8 +820,68 @@
               }
             }
           },
+          "400": {
+            "description": "Malformed body, or workspace name is required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, expired or invalid bearer token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "account suspended, or service key required for a machine token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Request body too large",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Body is not Content-Type: application/json",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Body does not match CreateWorkspaceRequest",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "default": {
-            "description": "Any other error",
+            "description": "Error with an optional hint and trace_id",
             "content": {
               "application/json": {
                 "schema": {
@@ -663,10 +893,11 @@
         },
         "security": [
           {
-            "service_key": []
+            "bearer_auth": []
           },
           {
-            "bearer_auth": []
+            "bearer_auth": [],
+            "service_key": []
           }
         ]
       }
@@ -689,7 +920,7 @@
             }
           },
           "default": {
-            "description": "Any other error",
+            "description": "Error with an optional hint and trace_id",
             "content": {
               "application/json": {
                 "schema": {
@@ -757,7 +988,7 @@
             }
           },
           "default": {
-            "description": "Any other error",
+            "description": "Error with an optional hint and trace_id",
             "content": {
               "application/json": {
                 "schema": {
@@ -812,8 +1043,48 @@
               }
             }
           },
+          "400": {
+            "description": "Error with an optional hint and trace_id",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Error with an optional hint and trace_id",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Error with an optional hint and trace_id",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Error with an optional hint and trace_id",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "default": {
-            "description": "Any other error",
+            "description": "Error with an optional hint and trace_id",
             "content": {
               "application/json": {
                 "schema": {
@@ -918,8 +1189,38 @@
               }
             }
           },
+          "413": {
+            "description": "Error with an optional hint and trace_id",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Error with an optional hint and trace_id",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Error with an optional hint and trace_id",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "default": {
-            "description": "Any other error",
+            "description": "Error with an optional hint and trace_id",
             "content": {
               "application/json": {
                 "schema": {
@@ -983,7 +1284,7 @@
             }
           },
           "default": {
-            "description": "Any other error",
+            "description": "Error with an optional hint and trace_id",
             "content": {
               "application/json": {
                 "schema": {
@@ -1038,7 +1339,7 @@
             }
           },
           "default": {
-            "description": "Any other error",
+            "description": "Error with an optional hint and trace_id",
             "content": {
               "application/json": {
                 "schema": {
@@ -1106,7 +1407,7 @@
             }
           },
           "default": {
-            "description": "Any other error",
+            "description": "Error with an optional hint and trace_id",
             "content": {
               "application/json": {
                 "schema": {
@@ -1198,8 +1499,38 @@
               }
             }
           },
+          "413": {
+            "description": "Error with an optional hint and trace_id",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Error with an optional hint and trace_id",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Error with an optional hint and trace_id",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "default": {
-            "description": "Any other error",
+            "description": "Error with an optional hint and trace_id",
             "content": {
               "application/json": {
                 "schema": {
@@ -1265,7 +1596,7 @@
             }
           },
           "default": {
-            "description": "Any other error",
+            "description": "Error with an optional hint and trace_id",
             "content": {
               "application/json": {
                 "schema": {
@@ -1331,7 +1662,7 @@
             }
           },
           "default": {
-            "description": "Any other error",
+            "description": "Error with an optional hint and trace_id",
             "content": {
               "application/json": {
                 "schema": {
@@ -1379,7 +1710,7 @@
             }
           },
           "default": {
-            "description": "Any other error",
+            "description": "Error with an optional hint and trace_id",
             "content": {
               "application/json": {
                 "schema": {
@@ -1454,8 +1785,38 @@
               }
             }
           },
+          "413": {
+            "description": "Error with an optional hint and trace_id",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Error with an optional hint and trace_id",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Error with an optional hint and trace_id",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "default": {
-            "description": "Any other error",
+            "description": "Error with an optional hint and trace_id",
             "content": {
               "application/json": {
                 "schema": {
@@ -1511,7 +1872,7 @@
             }
           },
           "default": {
-            "description": "Any other error",
+            "description": "Error with an optional hint and trace_id",
             "content": {
               "application/json": {
                 "schema": {
@@ -1574,8 +1935,48 @@
               }
             }
           },
+          "400": {
+            "description": "Error with an optional hint and trace_id",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Error with an optional hint and trace_id",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Error with an optional hint and trace_id",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Error with an optional hint and trace_id",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "default": {
-            "description": "Any other error",
+            "description": "Error with an optional hint and trace_id",
             "content": {
               "application/json": {
                 "schema": {
@@ -1643,7 +2044,7 @@
             }
           },
           "default": {
-            "description": "Any other error",
+            "description": "Error with an optional hint and trace_id",
             "content": {
               "application/json": {
                 "schema": {
@@ -1727,8 +2128,38 @@
               }
             }
           },
+          "413": {
+            "description": "Error with an optional hint and trace_id",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Error with an optional hint and trace_id",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Error with an optional hint and trace_id",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "default": {
-            "description": "Any other error",
+            "description": "Error with an optional hint and trace_id",
             "content": {
               "application/json": {
                 "schema": {
@@ -2135,45 +2566,27 @@
           "preview"
         ]
       },
-      "EnvironmentName": {
-        "type": "string",
-        "enum": [
-          "production",
-          "staging",
-          "preview"
-        ]
-      },
-      "ErrorCode": {
-        "type": "string",
-        "description": "Stable, machine-readable kind of an error answer.",
-        "enum": [
-          "unauthorized",
-          "forbidden",
-          "not_found",
-          "bad_request",
-          "conflict",
-          "invalid_request",
-          "internal"
-        ]
-      },
       "ErrorResponse": {
         "type": "object",
-        "description": "Body of the error answers that the contract documents.",
+        "description": "Body of every `ServiceError` response.",
         "required": [
           "error",
-          "code",
           "trace_id"
         ],
         "properties": {
-          "code": {
-            "$ref": "#/components/schemas/ErrorCode"
-          },
           "error": {
             "type": "string"
           },
+          "hint": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Next step for the caller. Only the errors a person can act on carry one."
+          },
           "trace_id": {
             "type": "string",
-            "description": "Finds the log line of this error, and its trace when telemetry is on."
+            "description": "Finds the trace and logs of this request: the trace id, or a random code logged with the error."
           }
         }
       },
@@ -2260,7 +2673,7 @@
           "environments": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/EnvironmentName"
+              "$ref": "#/components/schemas/Environment"
             },
             "description": "Some of `production`, `staging` and `preview`."
           },
@@ -2352,7 +2765,6 @@
           "email",
           "role",
           "status",
-          "expires_at",
           "email_delivery"
         ],
         "properties": {
@@ -2361,11 +2773,6 @@
           },
           "email_delivery": {
             "$ref": "#/components/schemas/EmailDelivery"
-          },
-          "expires_at": {
-            "type": "string",
-            "format": "date-time",
-            "description": "When the invitation expires (7 days after it was made)."
           },
           "role": {
             "$ref": "#/components/schemas/WorkspaceRole"

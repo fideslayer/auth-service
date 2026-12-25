@@ -20,7 +20,7 @@ pub(super) fn token_without_sub() -> String {
             ..Header::default()
         },
         &claims,
-        &EncodingKey::from_secret(SECRET),
+        &EncodingKey::from_secret(SECRET).expect("test secret"),
     )
     .expect("integration JWT")
 }
@@ -33,7 +33,7 @@ pub(super) fn token_with_secret(claims: Value, secret: &[u8]) -> String {
             ..Header::default()
         },
         &with_defaults(claims),
-        &EncodingKey::from_secret(secret),
+        &EncodingKey::from_secret(secret).expect("test secret"),
     )
     .expect("integration JWT")
 }
@@ -44,7 +44,7 @@ pub(super) fn token_with_algorithm(claims: Value, algorithm: Algorithm) -> Strin
     encode(
         &header,
         &with_defaults(claims),
-        &EncodingKey::from_secret(SECRET),
+        &EncodingKey::from_secret(SECRET).expect("test secret"),
     )
     .expect("integration JWT")
 }

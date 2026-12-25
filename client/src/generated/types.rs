@@ -100,7 +100,7 @@ pub type ListMembershipsResponse = Vec<WorkspaceMembership>;
 pub struct GrantRequest {
     pub action: ActionName,
     ///Some of `production`, `staging` and `preview`.
-    pub environments: Vec<EnvironmentName>,
+    pub environments: Vec<Environment>,
     ///The user id of the member, the agent id, or the key id: the token subject.
     pub principal_id: String,
     pub principal_kind: PrincipalKindName,
@@ -112,7 +112,7 @@ impl GrantRequest {
     /// Construct this request with every required wire field.
     pub fn new(
         action: ActionName,
-        environments: Vec<EnvironmentName>,
+        environments: Vec<Environment>,
         principal_id: String,
         principal_kind: PrincipalKindName,
         resource_type: ResourceTypeName,
@@ -129,7 +129,7 @@ impl GrantRequest {
     /// Start a dependency-free builder with every required wire field.
     pub fn builder(
         action: ActionName,
-        environments: Vec<EnvironmentName>,
+        environments: Vec<Environment>,
         principal_id: String,
         principal_kind: PrincipalKindName,
         resource_type: ResourceTypeName,
@@ -153,7 +153,7 @@ impl GrantRequestBuilder {
     /// Start a builder with every required wire field.
     pub fn new(
         action: ActionName,
-        environments: Vec<EnvironmentName>,
+        environments: Vec<Environment>,
         principal_id: String,
         principal_kind: PrincipalKindName,
         resource_type: ResourceTypeName,
@@ -244,35 +244,6 @@ impl AsRef<str> for PrincipalKindName {
     }
 }
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize, Default)]
-pub enum EnvironmentName {
-    #[default]
-    #[serde(rename = "production")]
-    Production,
-    #[serde(rename = "staging")]
-    Staging,
-    #[serde(rename = "preview")]
-    Preview,
-}
-impl EnvironmentName {
-    pub fn as_str(&self) -> &'static str {
-        match self {
-            Self::Production => "production",
-            Self::Staging => "staging",
-            Self::Preview => "preview",
-        }
-    }
-}
-impl ::std::fmt::Display for EnvironmentName {
-    fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
-        f.write_str(self.as_str())
-    }
-}
-impl AsRef<str> for EnvironmentName {
-    fn as_ref(&self) -> &str {
-        self.as_str()
-    }
-}
-#[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize, Default)]
 pub enum ActionName {
     #[default]
     #[serde(rename = "view")]
@@ -329,56 +300,6 @@ pub struct AgentModeResponse {
     pub mode: String,
     pub person_user_id: String,
 }
-///Body of the error answers that the contract documents.
-#[derive(Debug, Clone, Deserialize, Serialize)]
-pub struct ErrorResponse {
-    pub code: ErrorCode,
-    pub error: String,
-    ///Finds the log line of this error, and its trace when telemetry is on.
-    pub trace_id: String,
-}
-///Stable, machine-readable kind of an error answer.
-#[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize, Default)]
-pub enum ErrorCode {
-    #[default]
-    #[serde(rename = "unauthorized")]
-    Unauthorized,
-    #[serde(rename = "forbidden")]
-    Forbidden,
-    #[serde(rename = "not_found")]
-    NotFound,
-    #[serde(rename = "bad_request")]
-    BadRequest,
-    #[serde(rename = "conflict")]
-    Conflict,
-    #[serde(rename = "invalid_request")]
-    InvalidRequest,
-    #[serde(rename = "internal")]
-    Internal,
-}
-impl ErrorCode {
-    pub fn as_str(&self) -> &'static str {
-        match self {
-            Self::Unauthorized => "unauthorized",
-            Self::Forbidden => "forbidden",
-            Self::NotFound => "not_found",
-            Self::BadRequest => "bad_request",
-            Self::Conflict => "conflict",
-            Self::InvalidRequest => "invalid_request",
-            Self::Internal => "internal",
-        }
-    }
-}
-impl ::std::fmt::Display for ErrorCode {
-    fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
-        f.write_str(self.as_str())
-    }
-}
-impl AsRef<str> for ErrorCode {
-    fn as_ref(&self) -> &str {
-        self.as_str()
-    }
-}
 #[derive(Debug, Clone, Deserialize, Serialize)]
 pub struct DefaultWorkspaceResponse {
     pub created: bool,
@@ -413,8 +334,6 @@ pub struct WorkspaceMembership {
 pub struct InvitationResponse {
     pub email: String,
     pub email_delivery: EmailDelivery,
-    ///When the invitation expires (7 days after it was made).
-    pub expires_at: chrono::DateTime<chrono::Utc>,
     pub role: WorkspaceRole,
     pub status: String,
     pub workspace_id: String,
@@ -865,6 +784,16 @@ pub struct AgentModeRequest {
 #[derive(Debug, Clone, Deserialize, Serialize)]
 pub struct CreateWorkspaceRequest {
     pub name: String,
+}
+///Body of every `ServiceError` response.
+#[derive(Debug, Clone, Deserialize, Serialize)]
+pub struct ErrorResponse {
+    pub error: String,
+    ///Next step for the caller. Only the errors a person can act on carry one.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub hint: Option<String>,
+    ///Finds the trace and logs of this request: the trace id, or a random code logged with the error.
+    pub trace_id: String,
 }
 ///Verified claims of a GitHub Actions OIDC ID token.
 #[derive(Debug, Clone, Deserialize, Serialize)]

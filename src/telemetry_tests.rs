@@ -10,21 +10,7 @@ use tracing_subscriber::layer::SubscriberExt;
 
 use super::telemetry::{record_response, request_span};
 
-pub(crate) async fn exported_request_span(request: Request<Body>) -> SpanData {
-    let app = Router::new()
-        .route("/ok", get(|| async { StatusCode::OK }))
-        .route("/users/{id}", get(|| async { StatusCode::OK }))
-        .route("/fail", get(|| async { StatusCode::INTERNAL_SERVER_ERROR }))
-        .layer(
-            TraceLayer::new_for_http()
-                .make_span_with(request_span)
-                .on_response(record_response),
-        );
-    exported_span(app, request).await
-}
-
-/// Sends `request` to `app` and returns the one span it exported.
-pub(crate) async fn exported_span(app: Router, request: Request<Body>) -> SpanData {
+async fn exported_request_span(request: Request<Body>) -> SpanData {
     let exporter = InMemorySpanExporter::default();
     let provider = SdkTracerProvider::builder()
         .with_simple_exporter(exporter.clone())
@@ -32,6 +18,14 @@ pub(crate) async fn exported_span(app: Router, request: Request<Body>) -> SpanDa
     let subscriber = tracing_subscriber::registry()
         .with(tracing_opentelemetry::layer().with_tracer(provider.tracer("test")));
     let _guard = tracing::subscriber::set_default(subscriber);
+    let app = Router::new()
+        .route("/ok", get(|| async { StatusCode::OK }))
+        .route("/fail", get(|| async { StatusCode::INTERNAL_SERVER_ERROR }))
+        .layer(
+            TraceLayer::new_for_http()
+                .make_span_with(request_span)
+                .on_response(record_response),
+        );
     app.oneshot(request).await.unwrap();
     provider.force_flush().unwrap();
     let mut spans = exporter.get_finished_spans().unwrap();
@@ -39,7 +33,7 @@ pub(crate) async fn exported_span(app: Router, request: Request<Body>) -> SpanDa
     spans.remove(0)
 }
 
-pub(crate) fn attribute(span: &SpanData, key: &str) -> Option<Value> {
+fn attribute(span: &SpanData, key: &str) -> Option<Value> {
     span.attributes
         .iter()
         .find(|kv| kv.key.as_str() == key)

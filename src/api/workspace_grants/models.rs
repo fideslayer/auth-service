@@ -1,5 +1,5 @@
 use super::agent_models::AgentModeResponse;
-use super::schema_enums::{ActionName, EnvironmentName, PrincipalKindName, ResourceTypeName};
+use super::schema_enums::{ActionName, PrincipalKindName, ResourceTypeName};
 use serde::{Deserialize, Serialize};
 use utoipa::ToSchema;
 
@@ -9,6 +9,7 @@ use crate::{
             Grant, GrantAction, GrantResource, SystemScope, ALL_ACTIONS, ALL_ENVIRONMENTS,
             ALL_RESOURCES,
         },
+        resource::Environment,
         stored_grant::{action_name, environment_name, resource_name, PrincipalKind, StoredGrant},
     },
     error::ServiceError,
@@ -30,7 +31,7 @@ pub(crate) struct GrantRequest {
     pub(crate) resource_type: String,
     pub(crate) systems: Option<Vec<String>>,
     /// Some of `production`, `staging` and `preview`.
-    #[schema(value_type = Vec<EnvironmentName>)]
+    #[schema(value_type = Vec<Environment>)]
     pub(crate) environments: Vec<String>,
 }
 
@@ -112,7 +113,12 @@ impl GrantRequest {
             Some(ids) if ids.is_empty() || ids.iter().any(|id| id.trim().is_empty()) => {
                 return Err(bad("systems must be absent or a list of System ids"));
             }
-            Some(ids) => SystemScope::Only(ids.iter().map(|id| id.trim().to_owned()).collect()),
+            Some(ids) => {
+                // Trim, then keep the first of each id: " a" and "a" store once.
+                let mut seen = std::collections::HashSet::new();
+                let ids = ids.iter().map(|id| id.trim()).filter(|id| seen.insert(*id));
+                SystemScope::Only(ids.map(str::to_owned).collect())
+            }
         };
         let environments: Vec<_> = self
             .environments

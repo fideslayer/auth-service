@@ -8,7 +8,7 @@ use jsonwebtoken::{
     DecodingKey,
 };
 
-use crate::{config::Settings, error::ServiceError};
+use crate::{config::Settings, error::ServiceError, outbound_trace::trace_headers};
 
 #[derive(Clone, Default)]
 pub(crate) struct JwksCache {
@@ -80,6 +80,7 @@ pub(crate) async fn load_jwks(
     }
     client
         .get(source.url)
+        .headers(trace_headers())
         .timeout(source.request_timeout)
         .send()
         .await?
@@ -115,7 +116,10 @@ pub(crate) async fn decoding_key_for_kid(
         }
         None => return Err(ServiceError::Unauthorized),
     };
-    DecodingKey::from_jwk(&jwk).map_err(|_| ServiceError::Unauthorized)
+    // The key comes from our own key source: a bad one is our fault, not the caller's.
+    DecodingKey::from_jwk(&jwk).map_err(|error| {
+        ServiceError::Configuration(format!("unusable signing key in the JWKS: {error}"))
+    })
 }
 
 fn jwk_by_key_id<'jwks>(jwks: &'jwks JwkSet, kid: &str) -> Option<&'jwks Jwk> {
@@ -123,3 +127,7 @@ fn jwk_by_key_id<'jwks>(jwks: &'jwks JwkSet, kid: &str) -> Option<&'jwks Jwk> {
         .iter()
         .find(|jwk| jwk.common.key_id.as_deref() == Some(kid))
 }
+
+#[cfg(test)]
+#[path = "jwks_tests.rs"]
+mod tests;

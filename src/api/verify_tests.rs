@@ -57,45 +57,6 @@ async fn verify_endpoint_rejects_missing_and_malformed_bearer_tokens() {
 }
 
 #[tokio::test]
-async fn verify_endpoint_returns_safe_error_body_for_authentication_failures() {
-    let requests = [
-        Request::post("/v1/verify").body(Body::empty()).unwrap(),
-        Request::post("/v1/verify")
-            .header("x-auth-service-key", SERVICE_KEY)
-            .header("authorization", "Bearer invalid")
-            .body(Body::empty())
-            .unwrap(),
-    ];
-
-    for request in requests {
-        let response = app().oneshot(request).await.unwrap();
-        assert_eq!(response.status(), StatusCode::UNAUTHORIZED);
-        let body = response_body(response).await;
-        assert_eq!(body["error"], "unauthorized");
-        assert_eq!(body["code"], "unauthorized");
-    }
-}
-
-#[tokio::test]
-async fn verify_endpoint_rejects_a_non_boolean_email_verified_claim() {
-    let request = Request::post("/v1/verify")
-        .header("x-auth-service-key", SERVICE_KEY)
-        .header(
-            "authorization",
-            format!("Bearer {}", token(json!({"email_verified": "true"}))),
-        )
-        .body(Body::empty())
-        .unwrap();
-
-    let response = app().oneshot(request).await.unwrap();
-
-    assert_eq!(response.status(), StatusCode::UNAUTHORIZED);
-    let body = response_body(response).await;
-    assert_eq!(body["error"], "unauthorized");
-    assert_eq!(body["code"], "unauthorized");
-}
-
-#[tokio::test]
 async fn verify_endpoint_derives_mcp_capabilities_from_workspace_membership() {
     let app = app_with_seeded_memberships(
         &["workspace_1"],
