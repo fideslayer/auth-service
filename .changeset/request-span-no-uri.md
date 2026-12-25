@@ -2,4 +2,4 @@
 "auth-service": patch
 ---
 
-Request spans no longer record the full URI. Logs keep the route template, so query strings and path ids stay out of the logs.
+Request spans never record the query string. A known route logs only its route template. An unknown route logs its path, without the query string.
