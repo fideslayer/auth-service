@@ -1,6 +1,6 @@
 {
   "name": "auth-service",
-  "version": "0.0.9",
+  "version": "0.0.10",
   "private": true,
   "devDependencies": {
     "@changesets/cli": "^3.1.0"
