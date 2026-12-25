@@ -6,6 +6,8 @@
 //! with its own registry URL belongs to the customer, so that registry is never called.
 
 #[cfg(test)]
+mod concurrency_tests;
+#[cfg(test)]
 mod failure_tests;
 mod hosted_delete;
 #[cfg(test)]
