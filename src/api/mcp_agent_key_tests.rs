@@ -2,7 +2,8 @@
 //! gives them no workspace of their own.
 
 use super::{
-    mcp_capability_tests::principal, verify_capabilities::derive_mcp_capabilities,
+    support_tests::{app_with_repository, response_body, valid_claims, SERVICE_KEY},
+    tokens_tests::token,
     workspace_access_api_tests::seed_workspace,
 };
 use crate::authorization::{
@@ -10,10 +11,15 @@ use crate::authorization::{
     grants::{Grant, GrantAction, SystemScope, ALL_ENVIRONMENTS, ALL_RESOURCES},
 };
 use crate::workspaces::{
-    ensure_workspace_membership::ensure_workspace_membership, DynWorkspaceRepository,
     GrantRepository, InMemoryWorkspaceRepository, WorkspaceMembership, WorkspaceRole,
 };
+use axum::{
+    body::Body,
+    http::{Request, StatusCode},
+};
+use serde_json::json;
 use std::sync::Arc;
+use tower::ServiceExt;
 
 fn rows(actions: &[GrantAction]) -> Vec<Grant> {
     actions
@@ -54,19 +60,29 @@ pub(super) fn repository() -> Arc<InMemoryWorkspaceRepository> {
     repository
 }
 
-/// What `/v1/verify` does for a subject: find its workspaces, then its capabilities.
+/// What `POST /v1/verify` returns for a subject: its workspaces, then its capabilities.
 async fn verify(
     repository: &Arc<InMemoryWorkspaceRepository>,
     subject: &str,
 ) -> (Vec<String>, Vec<String>) {
-    let dynamic: DynWorkspaceRepository = repository.clone();
-    let mut subject = principal(subject);
-    subject.workspace_ids.clear();
-    ensure_workspace_membership(&dynamic, &mut subject)
+    let mut claims = valid_claims();
+    claims["sub"] = json!(subject);
+    let response = app_with_repository(repository.clone())
+        .oneshot(
+            Request::post("/v1/verify")
+                .header("x-auth-service-key", SERVICE_KEY)
+                .header("authorization", format!("Bearer {}", token(claims)))
+                .body(Body::empty())
+                .unwrap(),
+        )
         .await
         .unwrap();
-    let capabilities = derive_mcp_capabilities(&dynamic, &subject).await.unwrap();
-    (subject.workspace_ids, capabilities)
+    assert_eq!(response.status(), StatusCode::OK);
+    let body = response_body(response).await;
+    (
+        serde_json::from_value::<Vec<String>>(body["workspace_ids"].clone()).unwrap(),
+        serde_json::from_value::<Vec<String>>(body["effective_capabilities"].clone()).unwrap(),
+    )
 }
 
 #[tokio::test]
