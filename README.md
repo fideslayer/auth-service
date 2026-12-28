@@ -131,7 +131,7 @@ It shares the JWKS cache TTL and request timeout above.
 
 ## Product integration
 
-The FidesLayer product API reaches this service through a private `AUTH_SERVICE_BASE_URL`
+The FidesLayer product API reaches this service through a private `AUTH_SERVICE_URL`
 and shares the internal `AUTH_SERVICE_API_KEY`. The browser integration remains in
 FidesLayer: it owns Auth0 Universal Login, the PKCE callback, token cache, and bearer-token
 attachment. Passwordless Email remains the configured passwordless login experience.
