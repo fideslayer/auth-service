@@ -6,12 +6,16 @@ mod authorization;
 mod clock;
 mod config;
 mod error;
+mod error_body;
 #[cfg(test)]
 mod error_tests;
+#[cfg(test)]
+mod error_trace_tests;
 mod invitation_email;
 #[cfg(test)]
 mod log_buffer;
 mod outbound;
+mod outbound_trace;
 #[cfg(test)]
 mod outbound_tests;
 mod registry_cleanup;
@@ -22,6 +26,8 @@ mod telemetry;
 mod telemetry_request_tests;
 #[cfg(test)]
 mod telemetry_tests;
+#[cfg(test)]
+mod telemetry_uri_tests;
 mod timestamps;
 mod user_capabilities;
 #[allow(dead_code)]

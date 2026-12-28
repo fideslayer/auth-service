@@ -99,3 +99,40 @@ async fn machine_token_cannot_create_a_workspace_without_the_service_key() {
         StatusCode::FORBIDDEN
     );
 }
+
+#[tokio::test]
+async fn malformed_body_gets_a_json_error_body() {
+    let mut request = browser(Method::POST, "/v1/workspaces", "auth0|stranger", None);
+    request
+        .headers_mut()
+        .insert(header::CONTENT_TYPE, "application/json".parse().unwrap());
+    *request.body_mut() = Body::from("{");
+    let response = app().oneshot(request).await.unwrap();
+    assert_eq!(response.status(), StatusCode::BAD_REQUEST);
+    assert!(response_body(response).await["error"].is_string());
+}
+
+#[tokio::test]
+async fn body_without_json_content_type_keeps_its_415() {
+    let mut request = browser(Method::POST, "/v1/workspaces", "auth0|stranger", None);
+    *request.body_mut() = Body::from(json!({ "name": "New workspace" }).to_string());
+    let response = app().oneshot(request).await.unwrap();
+    assert_eq!(response.status(), StatusCode::UNSUPPORTED_MEDIA_TYPE);
+    assert!(response_body(response).await["hint"].is_string());
+}
+
+#[tokio::test]
+async fn suspended_user_with_a_bad_body_still_learns_the_account_is_suspended() {
+    let mut claims = valid_claims();
+    claims["https://fideslayer.com/account_status"] = json!("suspended");
+    let request = Request::builder()
+        .method(Method::POST)
+        .uri("/v1/workspaces")
+        .header(header::AUTHORIZATION, format!("Bearer {}", token(claims)))
+        .header(header::CONTENT_TYPE, "application/json")
+        .body(Body::from("{"))
+        .unwrap();
+    let response = app().oneshot(request).await.unwrap();
+    assert_eq!(response.status(), StatusCode::FORBIDDEN);
+    assert_eq!(response_body(response).await["error"], "account suspended");
+}

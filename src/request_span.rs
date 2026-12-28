@@ -56,7 +56,7 @@ async fn add_traceresponse(mut response: axum::response::Response) -> axum::resp
 /// it is not the parent (it could write into another trace or switch off
 /// sampling). Its validated ids are kept as a span link and as `caller.trace_id`,
 /// without its free-form `tracestate`.
-fn request_span<B>(request: &Request<B>) -> Span {
+pub(crate) fn request_span<B>(request: &Request<B>) -> Span {
     let span = info_span!(
         "request",
         method = %request.method(),
@@ -89,7 +89,7 @@ fn request_span<B>(request: &Request<B>) -> Span {
 /// Records the response status on the request span; 5xx marks the span as an error.
 ///
 /// 4xx stays unset, following the OpenTelemetry HTTP server convention.
-fn record_response<B>(response: &Response<B>, latency: Duration, span: &Span) {
+pub(crate) fn record_response<B>(response: &Response<B>, latency: Duration, span: &Span) {
     let status = response.status();
     // i64, because tracing-opentelemetry exports u64 fields as strings.
     span.record("http.response.status_code", i64::from(status.as_u16()));

@@ -12,6 +12,7 @@ use crate::{
     config::Settings,
     error::ServiceError,
     outbound::{upstream, OutboundError},
+    outbound_trace::trace_headers,
 };
 
 #[derive(Clone, Default)]
@@ -89,6 +90,7 @@ pub(crate) async fn load_jwks(
     let failed = OutboundError::at(source.upstream);
     client
         .get(source.url)
+        .headers(trace_headers())
         .timeout(source.request_timeout)
         .send()
         .await

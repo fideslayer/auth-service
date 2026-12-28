@@ -33,7 +33,11 @@ async fn an_error_response_names_its_trace_in_the_body_and_header() {
     let body: serde_json::Value = serde_json::from_slice(&body).unwrap();
     assert_eq!(
         body,
-        serde_json::json!({"error": "not found", "trace_id": trace_id})
+        serde_json::json!({
+            "error": "not found",
+            "hint": "Check the path and the ids in it against the API contract.",
+            "trace_id": trace_id
+        })
     );
 }
 
