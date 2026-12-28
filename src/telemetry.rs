@@ -39,15 +39,20 @@ impl Drop for TelemetryGuard {
 
 /// Builds an inbound server span whose parent is the W3C context sent by the caller.
 pub(crate) fn request_span<B>(request: &Request<B>) -> Span {
+    let matched = request.extensions().get::<MatchedPath>();
     let span = info_span!(
         "request",
         method = %request.method(),
-        uri = %request.uri(),
         version = ?request.version(),
-        http.route = request.extensions().get::<MatchedPath>().map_or("unmatched", MatchedPath::as_str),
+        http.route = matched.map_or("unmatched", MatchedPath::as_str),
+        url.path = Empty,
         http.response.status_code = Empty,
         otel.status_code = Empty,
     );
+    if matched.is_none() {
+        // Unknown routes keep their path, without the query string, so the log shows what was asked.
+        span.record("url.path", request.uri().path());
+    }
     global::get_text_map_propagator(|propagator| {
         if span
             .set_parent(propagator.extract(&HeaderExtractor(request.headers())))

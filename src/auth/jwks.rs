@@ -8,7 +8,7 @@ use jsonwebtoken::{
     DecodingKey,
 };
 
-use crate::{config::Settings, error::ServiceError};
+use crate::{config::Settings, error::ServiceError, outbound_trace::trace_headers};
 
 #[derive(Clone, Default)]
 pub(crate) struct JwksCache {
@@ -80,6 +80,7 @@ pub(crate) async fn load_jwks(
     }
     client
         .get(source.url)
+        .headers(trace_headers())
         .timeout(source.request_timeout)
         .send()
         .await?

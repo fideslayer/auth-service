@@ -47,6 +47,7 @@ pub struct UserCapabilityProfile {
     pub requested_capabilities: Vec<CustomAgentCapability>,
     /// Timestamp of the most recent persisted profile update, when available.
     #[serde(default, with = "crate::clock::option_rfc3339")]
+    #[schema(value_type = Option<String>, format = DateTime)]
     pub updated_at: Option<Timestamp>,
 }
 
