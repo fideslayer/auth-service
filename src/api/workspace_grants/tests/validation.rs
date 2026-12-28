@@ -51,6 +51,17 @@ async fn system_ids_are_trimmed_and_environments_do_not_repeat() {
     assert_eq!(status, StatusCode::BAD_REQUEST);
 }
 
+#[tokio::test]
+async fn repeated_system_ids_are_stored_once_after_trimming() {
+    let app = app();
+    let mut row = grant("key", "key|dup", "view");
+    row["systems"] = json!([" sys-1", "sys-1 ", "sys-2"]);
+    let (status, _) = call(&app, Method::POST, GRANTS, "auth0|owner", Some(row)).await;
+    assert_eq!(status, StatusCode::CREATED);
+    let (_, listed) = call(&app, Method::GET, GRANTS, "auth0|owner", None).await;
+    assert_eq!(listed["grants"][0]["systems"], json!(["sys-1", "sys-2"]));
+}
+
 /// The sorted `enum` values of a component schema in the generated `OpenAPI` document.
 fn schema_values(name: &str) -> Vec<String> {
     let document = serde_json::to_value(ApiDoc::document()).expect("OpenAPI document");
@@ -92,7 +103,7 @@ fn enum_schemas_list_the_names_the_code_accepts() {
         names(&ALL_RESOURCES, |r: GrantResource| resource_name(r))
     );
     assert_eq!(
-        schema_values("EnvironmentName"),
+        schema_values("Environment"),
         names(&ALL_ENVIRONMENTS, |e: Environment| environment_name(e))
     );
 }
