@@ -33,7 +33,7 @@ base64 = "0.22"
 axum = "0.8"
 jiff = { version = "1.1", default-features = false, features = ["std"] }
 jsonwebtoken = { version = "12", features = ["aws_lc_rs"] }
-minijinja = "2"
+minijinja = "3"
 pem = "4"
 percent-encoding = "2"
 ring = "0.17"
