@@ -1,4 +1,4 @@
-use std::{sync::Arc, time::Duration};
+use std::sync::Arc;
 
 use axum::http::StatusCode;
 
@@ -22,14 +22,7 @@ async fn a_client_error_that_cannot_recover_is_not_retried() {
         let (base_url, registry) = start_registry(&[status, status, status]).await;
         let (settings, _) = settings(&base_url);
 
-        let outcome = delete_hosted(
-            &reqwest::Client::new(),
-            &settings,
-            USER,
-            "workspace_1",
-            Duration::ZERO,
-        )
-        .await;
+        let outcome = delete_hosted(&reqwest::Client::new(), &settings, USER, "workspace_1").await;
 
         assert!(outcome.is_err());
         assert_eq!(registry.requests.lock().unwrap().len(), 1, "{status}");
@@ -47,7 +40,6 @@ async fn a_failed_workspace_does_not_stop_the_next_one() {
         Arc::new(settings),
         USER,
         &[&first, &second],
-        Duration::ZERO,
     )
     .await;
 
@@ -70,11 +62,10 @@ async fn a_failed_cleanup_logs_the_workspace_and_registry_delete_failed_without_
         Arc::new(settings),
         USER,
         &[&workspace],
-        Duration::ZERO,
     )
     .await;
 
-    assert_eq!(registry.requests.lock().unwrap().len(), 3, "3 attempts");
+    assert_eq!(registry.requests.lock().unwrap().len(), 1, "1 attempt");
     let text = logs.text();
     let error_line = text
         .lines()
@@ -100,7 +91,6 @@ async fn an_unreachable_registry_logs_the_cause_and_upstream_without_the_url() {
         Arc::new(settings),
         USER,
         &[&workspace],
-        Duration::ZERO,
     )
     .await;
 
