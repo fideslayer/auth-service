@@ -100,7 +100,7 @@ pub type ListMembershipsResponse = Vec<WorkspaceMembership>;
 pub struct GrantRequest {
     pub action: ActionName,
     ///Some of `production`, `staging` and `preview`.
-    pub environments: Vec<EnvironmentName>,
+    pub environments: Vec<Environment>,
     ///The user id of the member, the agent id, or the key id: the token subject.
     pub principal_id: String,
     pub principal_kind: PrincipalKindName,
@@ -112,7 +112,7 @@ impl GrantRequest {
     /// Construct this request with every required wire field.
     pub fn new(
         action: ActionName,
-        environments: Vec<EnvironmentName>,
+        environments: Vec<Environment>,
         principal_id: String,
         principal_kind: PrincipalKindName,
         resource_type: ResourceTypeName,
@@ -129,7 +129,7 @@ impl GrantRequest {
     /// Start a dependency-free builder with every required wire field.
     pub fn builder(
         action: ActionName,
-        environments: Vec<EnvironmentName>,
+        environments: Vec<Environment>,
         principal_id: String,
         principal_kind: PrincipalKindName,
         resource_type: ResourceTypeName,
@@ -153,7 +153,7 @@ impl GrantRequestBuilder {
     /// Start a builder with every required wire field.
     pub fn new(
         action: ActionName,
-        environments: Vec<EnvironmentName>,
+        environments: Vec<Environment>,
         principal_id: String,
         principal_kind: PrincipalKindName,
         resource_type: ResourceTypeName,
@@ -239,35 +239,6 @@ impl ::std::fmt::Display for PrincipalKindName {
     }
 }
 impl AsRef<str> for PrincipalKindName {
-    fn as_ref(&self) -> &str {
-        self.as_str()
-    }
-}
-#[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize, Default)]
-pub enum EnvironmentName {
-    #[default]
-    #[serde(rename = "production")]
-    Production,
-    #[serde(rename = "staging")]
-    Staging,
-    #[serde(rename = "preview")]
-    Preview,
-}
-impl EnvironmentName {
-    pub fn as_str(&self) -> &'static str {
-        match self {
-            Self::Production => "production",
-            Self::Staging => "staging",
-            Self::Preview => "preview",
-        }
-    }
-}
-impl ::std::fmt::Display for EnvironmentName {
-    fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
-        f.write_str(self.as_str())
-    }
-}
-impl AsRef<str> for EnvironmentName {
     fn as_ref(&self) -> &str {
         self.as_str()
     }
