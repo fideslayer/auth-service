@@ -32,6 +32,9 @@ pub enum ServiceError {
     MethodNotAllowed,
     #[error("conflict: {0}")]
     Conflict(String),
+    /// The hosted registry did not delete the workspace data after the bounded retries.
+    #[error("hosted registry delete failed: {0}")]
+    HostedRegistryDelete(String),
 
     #[error(transparent)]
     Json(#[from] serde_json::Error),
