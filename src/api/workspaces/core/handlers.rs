@@ -1,25 +1,23 @@
 use crate::{
     api::{
+        json_body::{JsonBody, PathParam},
         state::AppState,
         workspaces::core::{
             helpers::{name, principal, registry_url, require_relation, user_principal},
             models::{CreateWorkspaceRequest, SetRegistryUrlRequest, UpdateWorkspaceRequest},
         },
     },
+    auth::{self, AccountStatus, CredentialType},
     error::ServiceError,
     workspaces::{
         ensure_workspace_membership::active_workspace_ids, CreateWorkspaceInput,
         UpdateWorkspaceInput, Workspace,
     },
 };
-use axum::{
-    extract::{Path, State},
-    http::HeaderMap,
-    Json,
-};
+use axum::{extract::State, http::HeaderMap, Json};
 pub(crate) async fn get_workspace(
     State(s): State<AppState>,
-    Path(id): Path<String>,
+    PathParam(id): PathParam<String>,
     h: HeaderMap,
 ) -> Result<Json<Workspace>, ServiceError> {
     let p = user_principal(&s, &h).await?;
@@ -28,9 +26,21 @@ pub(crate) async fn get_workspace(
 pub(crate) async fn create_workspace(
     State(s): State<AppState>,
     h: HeaderMap,
-    Json(r): Json<CreateWorkspaceRequest>,
+    body: Result<JsonBody<CreateWorkspaceRequest>, ServiceError>,
 ) -> Result<Json<Workspace>, ServiceError> {
-    let p = principal(&s, &h).await?;
+    let p = user_principal(&s, &h).await?;
+    // The service key no longer gates this route, so refuse a suspended account here.
+    if p.account_status != AccountStatus::Active {
+        return Err(ServiceError::AccountSuspended);
+    }
+    // A machine token gets no workspace of its own unless a service with the key creates it.
+    if p.credential_type == Some(CredentialType::ApiToken)
+        && auth::require_service_key(&h, &s.settings).is_err()
+    {
+        return Err(ServiceError::ServiceKeyRequired);
+    }
+    // Read the body after the caller checks, so a refused caller learns why first.
+    let JsonBody(r) = body?;
     Ok(Json(
         s.workspace_repository
             .create_workspace(CreateWorkspaceInput {
@@ -42,11 +52,12 @@ pub(crate) async fn create_workspace(
 }
 pub(crate) async fn update_workspace(
     State(s): State<AppState>,
-    Path(id): Path<String>,
+    PathParam(id): PathParam<String>,
     h: HeaderMap,
-    Json(r): Json<UpdateWorkspaceRequest>,
+    body: Result<JsonBody<UpdateWorkspaceRequest>, ServiceError>,
 ) -> Result<Json<Workspace>, ServiceError> {
     let p = principal(&s, &h).await?;
+    let JsonBody(r) = body?;
     require_relation(&s, &p.user_id, &id, "owner").await?;
     Ok(Json(
         s.workspace_repository
@@ -62,11 +73,12 @@ pub(crate) async fn update_workspace(
 }
 pub(crate) async fn set_registry_url(
     State(s): State<AppState>,
-    Path(id): Path<String>,
+    PathParam(id): PathParam<String>,
     h: HeaderMap,
-    Json(r): Json<SetRegistryUrlRequest>,
+    body: Result<JsonBody<SetRegistryUrlRequest>, ServiceError>,
 ) -> Result<Json<Workspace>, ServiceError> {
     let p = user_principal(&s, &h).await?;
+    let JsonBody(r) = body?;
     require_relation(&s, &p.user_id, &id, "owner").await?;
     Ok(Json(
         s.workspace_repository
@@ -78,7 +90,7 @@ pub(crate) async fn set_registry_url(
 
 pub(crate) async fn archive_workspace(
     State(s): State<AppState>,
-    Path(id): Path<String>,
+    PathParam(id): PathParam<String>,
     h: HeaderMap,
 ) -> Result<Json<Workspace>, ServiceError> {
     let p = principal(&s, &h).await?;

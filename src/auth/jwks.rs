@@ -7,8 +7,9 @@ use jsonwebtoken::{
     jwk::{Jwk, JwkSet},
     DecodingKey,
 };
+use tracing::warn;
 
-use crate::{config::Settings, error::ServiceError};
+use crate::{config::Settings, error::ServiceError, outbound_trace::trace_headers};
 
 #[derive(Clone, Default)]
 pub(crate) struct JwksCache {
@@ -69,29 +70,38 @@ pub(crate) async fn load_jwks(
         )));
     }
     if !force_refresh {
-        if let Ok(guard) = cache.value.read() {
-            if let Some(cached) = guard
-                .as_ref()
-                .filter(|entry| entry.loaded_at.elapsed() < source.cache_ttl)
-            {
-                return Ok(cached.value.clone());
+        match cache.value.read() {
+            Ok(guard) => {
+                if let Some(cached) = guard
+                    .as_ref()
+                    .filter(|entry| entry.loaded_at.elapsed() < source.cache_ttl)
+                {
+                    return Ok(cached.value.clone());
+                }
+            }
+            Err(err) => {
+                warn!(issuer = source.issuer, %err, "JWKS cache not read: fetching the keys");
             }
         }
     }
     client
         .get(source.url)
+        .headers(trace_headers())
         .timeout(source.request_timeout)
         .send()
         .await?
         .error_for_status()?
         .json::<JwkSet>()
         .await
-        .inspect(|value| {
-            if let Ok(mut guard) = cache.value.write() {
+        .inspect(|value| match cache.value.write() {
+            Ok(mut guard) => {
                 *guard = Some(CachedJwks {
                     loaded_at: Instant::now(),
                     value: value.clone(),
                 });
+            }
+            Err(err) => {
+                warn!(issuer = source.issuer, %err, "JWKS cache not updated");
             }
         })
         .map_err(ServiceError::from)

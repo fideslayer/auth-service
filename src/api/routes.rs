@@ -11,7 +11,7 @@ use super::{
     user_capabilities, verify_controller, web_cors, workspace_grants, workspace_roles, workspaces,
 };
 use crate::{
-    config::Settings, user_capabilities::DynUserCapabilityRepository,
+    config::Settings, error::ServiceError, user_capabilities::DynUserCapabilityRepository,
     workspaces::DynWorkspaceRepository,
 };
 
@@ -98,7 +98,10 @@ pub(crate) fn router(
             post(workspace_roles::list_workspace_roles),
         )
         .route("/v1/account", delete(account::delete_account))
-        .merge(openapi::ApiDoc::swagger());
+        .merge(openapi::ApiDoc::swagger())
+        // Unknown paths and methods answer with the JSON error body too.
+        .fallback(|| async { ServiceError::NotFound })
+        .method_not_allowed_fallback(|| async { ServiceError::MethodNotAllowed });
     web_cors::apply(routes, &settings.web_cors_allowed_origins).with_state(AppState {
         settings,
         client,

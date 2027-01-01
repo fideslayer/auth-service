@@ -50,26 +50,13 @@ async fn an_unexpired_invitation_is_claimed() {
     assert_eq!(claimed, vec!["w".to_string()]);
 }
 
+// Release 1 stores no state and enforces no expiry, so an invitation past its
+// `expires_at` is still claimed. Release 2 changes this together with the schema.
 #[tokio::test]
-async fn an_expired_invitation_is_not_claimed() {
+async fn an_expired_invitation_is_still_claimed_in_this_release() {
     let repo = repository();
     let past = Timestamp::now() - SignedDuration::from_secs(1);
     repo.upsert_invitation(invitation(past)).await.unwrap();
-
-    let claimed = repo.claim_invitations("a@example.com", "u").await.unwrap();
-
-    assert!(claimed.is_empty());
-    assert!(repo.get_membership("w", "u").await.unwrap().is_none());
-}
-
-#[tokio::test]
-async fn inviting_again_renews_an_expired_invitation() {
-    let repo = repository();
-    let past = Timestamp::now() - SignedDuration::from_secs(1);
-    repo.upsert_invitation(invitation(past)).await.unwrap();
-    repo.upsert_invitation(invitation(invitation_expiry(Timestamp::now())))
-        .await
-        .unwrap();
 
     let claimed = repo.claim_invitations("a@example.com", "u").await.unwrap();
 

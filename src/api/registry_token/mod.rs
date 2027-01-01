@@ -1,15 +1,15 @@
 pub(crate) mod signing;
 
-use axum::{
-    extract::{Path, State},
-    http::HeaderMap,
-    Json,
-};
+use axum::{extract::State, http::HeaderMap, Json};
 use serde::Serialize;
 use serde_json::{json, Value};
 use utoipa::ToSchema;
 
-use crate::{api::state::AppState, authorization, error::ServiceError};
+use crate::{
+    api::{json_body::PathParam, state::AppState},
+    authorization,
+    error::ServiceError,
+};
 use signing::{effective_registry_url, public_jwk, sign, RegistryTokenSettings, TOKEN_TTL_SECONDS};
 
 #[derive(Debug, Serialize, ToSchema)]
@@ -25,7 +25,7 @@ pub(crate) struct RegistryTokenResponse {
 #[utoipa::path(post,path="/v1/workspaces/{workspace_id}/registry-token",tag="workspaces",params(("workspace_id"=String,Path)),security(("bearer_auth"=[])),responses((status=200, description = "Registry token issued for the workspace registry", body=RegistryTokenResponse),(status=403, description = "Caller is not a member of this workspace"),(status=404, description = "Requested resource not found")))]
 pub(crate) async fn issue_registry_token(
     State(s): State<AppState>,
-    Path(workspace_id): Path<String>,
+    PathParam(workspace_id): PathParam<String>,
     h: HeaderMap,
 ) -> Result<Json<RegistryTokenResponse>, ServiceError> {
     let principal = s.authenticate(&h).await?;
