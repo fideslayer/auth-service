@@ -10,6 +10,7 @@ use tracing::{info, warn};
 use tracing_opentelemetry::OpenTelemetrySpanExt;
 
 use crate::api::registry_token::signing::{sign, RegistryTokenSettings};
+use crate::error::ServiceError;
 
 const ATTEMPTS: u32 = 3;
 const REQUEST_TIMEOUT: Duration = Duration::from_secs(5);
@@ -35,7 +36,7 @@ pub(super) async fn delete_hosted(
     user_id: &str,
     workspace_id: &str,
     retry_delay: Duration,
-) -> Result<(), String> {
+) -> Result<(), ServiceError> {
     let url = format!(
         "{}/api/v1/workspaces/{}",
         settings.hosted_registry_url,
@@ -60,7 +61,7 @@ pub(super) async fn delete_hosted(
             }
         }
     }
-    Err(last)
+    Err(ServiceError::HostedRegistryDelete(last))
 }
 
 /// One `DELETE` request. The token travels only in the `Authorization` header, never in logs.
