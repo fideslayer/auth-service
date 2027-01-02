@@ -20,7 +20,7 @@ jobs:
           set -euo pipefail
           version="$(sed -n 's/^version = "\(.*\)"$/\1/p' client/Cargo.toml | head -n 1)"
           if [ "auth-service-client-v$version" != "$GITHUB_REF_NAME" ]; then
-            echo "::error::Tag $GITHUB_REF_NAME does not match client/Cargo.toml version $version"
+            echo "::error::Tag $GITHUB_REF_NAME does not match client/Cargo.toml version $version (run $GITHUB_RUN_ID)"
             exit 1
           fi
       - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
@@ -42,6 +42,7 @@ jobs:
     # Only this job holds id-token: write. The test job stays read-only.
     needs: test
     runs-on: ubuntu-latest
+    environment: crates-io
     permissions:
       contents: read
       id-token: write  # crates.io trusted publishing (OIDC); no long-lived token
@@ -55,4 +56,6 @@ jobs:
       - name: Publish client package
         env:
           CARGO_REGISTRY_TOKEN: ${{ steps.crates-io-auth.outputs.token }}
-        run: cargo publish --manifest-path client/Cargo.toml --locked
+        run: |
+          echo "Publishing client package from run $GITHUB_RUN_ID"
+          cargo publish --manifest-path client/Cargo.toml --locked
