@@ -9,7 +9,12 @@ use jsonwebtoken::{
 };
 use tracing::warn;
 
-use crate::{config::Settings, error::ServiceError, outbound_trace::trace_headers};
+use crate::{
+    config::Settings,
+    error::ServiceError,
+    outbound::{upstream, OutboundError},
+    outbound_trace::trace_headers,
+};
 
 #[derive(Clone, Default)]
 pub(crate) struct JwksCache {
@@ -25,6 +30,8 @@ struct CachedJwks {
 pub(crate) struct JwksSource<'a> {
     pub(crate) issuer: &'a str,
     pub(crate) url: &'a str,
+    /// Label of the fetch in logs.
+    pub(crate) upstream: &'static str,
     /// Environment variable that sets `url`, named in the error when it is blank.
     pub(crate) url_setting: &'static str,
     pub(crate) json: Option<&'a str>,
@@ -36,6 +43,7 @@ pub(crate) fn auth0_source(settings: &Settings) -> JwksSource<'_> {
     JwksSource {
         issuer: &settings.issuer,
         url: &settings.jwks_url,
+        upstream: upstream::AUTH0_JWKS,
         url_setting: "AUTH0_JWKS_URL",
         json: settings.jwks_json.as_deref(),
         cache_ttl: settings.jwks_cache_ttl,
@@ -47,6 +55,7 @@ pub(crate) fn github_source(settings: &Settings) -> JwksSource<'_> {
     JwksSource {
         issuer: &settings.github_oidc.issuer,
         url: &settings.github_oidc.jwks_url,
+        upstream: upstream::GITHUB_JWKS,
         url_setting: "GITHUB_OIDC_JWKS_URL",
         json: settings.github_oidc.jwks_json.as_deref(),
         cache_ttl: settings.jwks_cache_ttl,
@@ -84,13 +93,16 @@ pub(crate) async fn load_jwks(
             }
         }
     }
+    let failed = OutboundError::at(source.upstream);
     client
         .get(source.url)
         .headers(trace_headers())
         .timeout(source.request_timeout)
         .send()
-        .await?
-        .error_for_status()?
+        .await
+        .map_err(failed)?
+        .error_for_status()
+        .map_err(failed)?
         .json::<JwkSet>()
         .await
         .inspect(|value| match cache.value.write() {
@@ -104,7 +116,7 @@ pub(crate) async fn load_jwks(
                 warn!(issuer = source.issuer, %err, "JWKS cache not updated");
             }
         })
-        .map_err(ServiceError::from)
+        .map_err(|error| failed(error).into())
 }
 
 /// Returns the signing key for `kid`, refetching the JWKS once on a miss.

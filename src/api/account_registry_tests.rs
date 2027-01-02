@@ -35,8 +35,8 @@ fn a_registry_failure_is_logged_and_the_account_is_still_deleted() {
         std::env::remove_var("REGISTRY_TOKEN_SIGNING_KEY");
 
         assert_eq!(status, StatusCode::NO_CONTENT);
-        // The client may open a second connection for one attempt, so count at least 3.
-        assert!(hosted_connections.load(Ordering::SeqCst) >= 3);
+        // One attempt, so no retry connections. The client may open a second connection for it.
+        assert!((1..=2).contains(&hosted_connections.load(Ordering::SeqCst)));
         assert_eq!(customer_connections.load(Ordering::SeqCst), 0);
         assert!(repo.get_workspace("solo").await.unwrap().is_none());
         assert!(repo.get_workspace("custom").await.unwrap().is_none());

@@ -1,4 +1,5 @@
 mod account;
+mod account_idp;
 #[cfg(test)]
 mod agent_key_access_api_tests;
 #[cfg(test)]

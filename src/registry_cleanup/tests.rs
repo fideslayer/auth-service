@@ -1,4 +1,4 @@
-use std::time::Duration;
+use std::sync::Arc;
 
 use axum::http::StatusCode;
 
@@ -18,10 +18,9 @@ async fn delete_sends_the_ordinary_registry_token_of_the_user_for_one_workspace(
 
     delete_with_settings(
         &reqwest::Client::new(),
-        &settings,
+        Arc::new(settings),
         USER,
         &[&workspace],
-        Duration::ZERO,
     )
     .await;
 
@@ -41,22 +40,16 @@ async fn delete_sends_the_ordinary_registry_token_of_the_user_for_one_workspace(
 }
 
 #[tokio::test]
-async fn a_transient_failure_is_retried_until_the_registry_answers() {
+async fn a_transient_failure_is_attempted_once_and_does_not_hold_the_request() {
+    // The second scripted answer is never used: a retry would send a second request.
     let (base_url, registry) =
         start_registry(&[StatusCode::INTERNAL_SERVER_ERROR, StatusCode::NO_CONTENT]).await;
     let (settings, _) = settings(&base_url);
 
-    let outcome = delete_hosted(
-        &reqwest::Client::new(),
-        &settings,
-        USER,
-        "workspace_1",
-        Duration::ZERO,
-    )
-    .await;
+    let outcome = delete_hosted(&reqwest::Client::new(), &settings, USER, "workspace_1").await;
 
-    assert!(outcome.is_ok());
-    assert_eq!(registry.requests.lock().unwrap().len(), 2);
+    assert!(outcome.is_err());
+    assert_eq!(registry.requests.lock().unwrap().len(), 1);
 }
 
 #[tokio::test]
@@ -64,34 +57,20 @@ async fn a_missing_workspace_on_the_registry_counts_as_deleted() {
     let (base_url, registry) = start_registry(&[StatusCode::NOT_FOUND]).await;
     let (settings, _) = settings(&base_url);
 
-    let outcome = delete_hosted(
-        &reqwest::Client::new(),
-        &settings,
-        USER,
-        "workspace_1",
-        Duration::ZERO,
-    )
-    .await;
+    let outcome = delete_hosted(&reqwest::Client::new(), &settings, USER, "workspace_1").await;
 
     assert!(outcome.is_ok());
     assert_eq!(registry.requests.lock().unwrap().len(), 1);
 }
 
 #[tokio::test]
-async fn a_permanent_server_failure_stops_after_three_attempts() {
+async fn a_permanent_server_failure_is_attempted_once() {
     let failing = StatusCode::INTERNAL_SERVER_ERROR;
     let (base_url, registry) = start_registry(&[failing, failing, failing, failing]).await;
     let (settings, _) = settings(&base_url);
 
-    let outcome = delete_hosted(
-        &reqwest::Client::new(),
-        &settings,
-        USER,
-        "workspace_1",
-        Duration::ZERO,
-    )
-    .await;
+    let outcome = delete_hosted(&reqwest::Client::new(), &settings, USER, "workspace_1").await;
 
     assert!(outcome.is_err());
-    assert_eq!(registry.requests.lock().unwrap().len(), 3);
+    assert_eq!(registry.requests.lock().unwrap().len(), 1);
 }

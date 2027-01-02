@@ -13,18 +13,23 @@ mod mock_registry;
 #[cfg(test)]
 mod tests;
 
-use std::time::Duration;
+use std::sync::Arc;
 
 use reqwest::Client;
-use tracing::{error, info};
+use tokio::task::JoinSet;
+use tracing::{error, info, Instrument};
 
-use crate::{api::registry_token::signing::RegistryTokenSettings, workspaces::SoleOwnedWorkspace};
+use crate::{
+    api::registry_token::signing::RegistryTokenSettings, outbound::upstream,
+    workspaces::SoleOwnedWorkspace,
+};
 use hosted_delete::delete_hosted;
 
-const RETRY_DELAY: Duration = Duration::from_millis(500);
+/// Workspaces deleted at once. Bounds the load on the hosted registry for a user with many workspaces.
+const MAX_PARALLEL_DELETES: usize = 8;
 
-/// Deletes the hosted registry data of each workspace. A workspace that still fails after its
-/// retries is logged as `registry_delete_failed` with its id, so an operator can retry by hand,
+/// Deletes the hosted registry data of each workspace, one attempt each. A workspace that fails
+/// is logged as `registry_delete_failed` with its id, so an operator can retry by hand,
 /// and the next workspace is tried. Nothing here can fail the account deletion: a registry outage
 /// must not block it.
 pub(crate) async fn delete_registry_data(
@@ -65,22 +70,38 @@ pub(crate) async fn delete_registry_data(
             return;
         }
     };
-    delete_with_settings(client, &settings, user_id, &hosted, RETRY_DELAY).await;
+    delete_with_settings(client, Arc::new(settings), user_id, &hosted).await;
 }
 
-/// Runs the cleanup with the given settings and retry delay. Every workspace is tried.
+/// Runs the cleanup with the given settings. Every workspace is tried once, up to
+/// `MAX_PARALLEL_DELETES` at once, so the request waits for one chunk, not for each workspace in turn.
 async fn delete_with_settings(
     client: &Client,
-    settings: &RegistryTokenSettings,
+    settings: Arc<RegistryTokenSettings>,
     user_id: &str,
     hosted: &[&SoleOwnedWorkspace],
-    retry_delay: Duration,
 ) {
-    for workspace in hosted {
-        if let Err(reason) =
-            delete_hosted(client, settings, user_id, &workspace.id, retry_delay).await
-        {
-            error!(workspace_id = %workspace.id, %reason, "registry_delete_failed");
+    for chunk in hosted.chunks(MAX_PARALLEL_DELETES) {
+        let mut tasks = JoinSet::new();
+        for workspace in chunk {
+            let (client, settings) = (client.clone(), settings.clone());
+            let (user_id, workspace_id) = (user_id.to_owned(), workspace.id.clone());
+            tasks.spawn(
+                async move {
+                    if let Err(reason) =
+                        delete_hosted(&client, &settings, &user_id, &workspace_id).await
+                    {
+                        error!(
+                            workspace_id = %workspace_id,
+                            upstream = upstream::REGISTRY_DELETE,
+                            %reason,
+                            "registry_delete_failed"
+                        );
+                    }
+                }
+                .instrument(tracing::Span::current()),
+            );
         }
+        while tasks.join_next().await.is_some() {}
     }
 }

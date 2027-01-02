@@ -24,10 +24,38 @@ pub(super) async fn send_or_skip(
     match deliver(smtp, settings, invite).await {
         Ok(()) => EmailDelivery::Sent,
         Err(error) => {
-            tracing::error!(error = %error, "invitation email over SMTP failed");
+            tracing::error!(error = %log_text(error.as_ref()), "invitation email over SMTP failed");
             tracing::Span::current().record("otel.status_code", "ERROR");
             EmailDelivery::Failed
         }
+    }
+}
+
+/// The error for the log. A server reply can quote the recipient, so a refused reply keeps
+/// only its code, and a reply that does not parse keeps only its kind.
+fn log_text(error: &(dyn std::error::Error + 'static)) -> String {
+    let Some(smtp) = error.downcast_ref::<lettre::transport::smtp::Error>() else {
+        return error.to_string();
+    };
+    match smtp.status() {
+        Some(code) => format!("SMTP status {code}"),
+        None if smtp.is_response() => "SMTP response error: unreadable relay reply".to_string(),
+        None => format!("SMTP {} error", smtp_kind(smtp)),
+    }
+}
+
+/// The kind of an SMTP error without its source text, which can quote the relay reply.
+fn smtp_kind(smtp: &lettre::transport::smtp::Error) -> &'static str {
+    if smtp.is_timeout() {
+        "timeout"
+    } else if smtp.is_tls() {
+        "tls"
+    } else if smtp.is_client() {
+        "client"
+    } else if smtp.is_transport_shutdown() {
+        "transport shutdown"
+    } else {
+        "connection"
     }
 }
 

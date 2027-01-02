@@ -62,6 +62,8 @@ flowchart LR
 - `src/config.rs` — environment-backed startup settings and validation, with its parts in `src/config/`.
 - `src/clock.rs` — stable serialization of API timestamps.
 - `src/telemetry.rs` — vendor-neutral OpenTelemetry setup.
+- `src/request_span.rs` — inbound HTTP request span, its response status and its `traceresponse` header.
+- `src/outbound.rs` — outbound HTTP error type and upstream labels.
 - `src/error.rs` — service errors and their HTTP response mapping.
 - `infra/` — deployment and Auth0 infrastructure contracts, separate from application code.
 

@@ -6,6 +6,8 @@ use axum::{
 use thiserror::Error;
 use tracing::{error, info, warn};
 
+use crate::outbound::OutboundError;
+
 #[derive(Debug, Error)]
 pub enum ServiceError {
     #[error("configuration error: {0}")]
@@ -36,15 +38,15 @@ pub enum ServiceError {
     #[error(transparent)]
     Json(#[from] serde_json::Error),
     #[error(transparent)]
-    Http(#[from] reqwest::Error),
+    Http(#[from] OutboundError),
     #[error(transparent)]
     Database(#[from] sqlx::Error),
     #[error(transparent)]
     Migration(#[from] sqlx::migrate::MigrateError),
 }
 
-use crate::error_body::current_trace_id;
 pub use crate::error_body::ErrorResponse;
+use crate::error_body::current_trace_id;
 
 impl IntoResponse for ServiceError {
     fn into_response(self) -> Response {
@@ -65,7 +67,11 @@ impl IntoResponse for ServiceError {
         let trace_id =
             current_trace_id().unwrap_or_else(|| uuid::Uuid::new_v4().simple().to_string());
         if !unauthorized && !forbidden && !not_found && !bad_request && !conflict {
-            error!(error = %self, trace_id = %trace_id, "auth service request failed");
+            let upstream = match &self {
+                Self::Http(error) => Some(error.upstream()),
+                _ => None,
+            };
+            error!(error = %self, trace_id = %trace_id, upstream, "auth service request failed");
         }
         if forbidden {
             warn!(error = %self, trace_id = %trace_id, "auth service request denied");

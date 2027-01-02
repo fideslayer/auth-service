@@ -5,7 +5,7 @@ use tower::ServiceExt;
 use tower_http::trace::TraceLayer;
 use tracing_subscriber::layer::SubscriberExt;
 
-use super::{error::ServiceError, telemetry::request_span};
+use super::{error::ServiceError, request_span::request_span};
 
 async fn deny() -> Result<(), ServiceError> {
     Err(ServiceError::AccountSuspended)

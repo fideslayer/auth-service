@@ -2,19 +2,11 @@ use axum::{
     extract::State,
     http::{HeaderMap, StatusCode},
 };
-use percent_encoding::{utf8_percent_encode, AsciiSet, NON_ALPHANUMERIC};
-use reqwest::Url;
-use serde::Deserialize;
 
-use super::state::AppState;
+use super::{account_idp::delete_idp_user, state::AppState};
 use crate::{
     auth::require_service_key, auth::verify_bearer, config::IdpUserDeletion, error::ServiceError,
 };
-
-#[derive(Debug, Deserialize)]
-struct ManagementToken {
-    access_token: String,
-}
 
 #[utoipa::path(
     delete,
@@ -65,84 +57,13 @@ pub(crate) async fn delete_account(
         );
     }
     if state.settings.idp_user_deletion == IdpUserDeletion::None {
+        // The only record that tells the identity-provider admin which login account to remove.
         tracing::warn!(
             subject = %principal.auth0_sub,
             "IdP user kept: IDP_USER_DELETION=none, the identity-provider admin removes it"
         );
         return Ok(StatusCode::NO_CONTENT);
     }
-    let client_id = state
-        .settings
-        .management_client_id
-        .as_deref()
-        .ok_or_else(|| {
-            ServiceError::Configuration("AUTH0_MANAGEMENT_CLIENT_ID is required".to_string())
-        })?;
-    let client_secret = state
-        .settings
-        .management_client_secret
-        .as_deref()
-        .ok_or_else(|| {
-            ServiceError::Configuration("AUTH0_MANAGEMENT_CLIENT_SECRET is required".to_string())
-        })?;
-    let issuer = Url::parse(&state.settings.issuer).map_err(|error| {
-        ServiceError::Configuration(format!("AUTH0_ISSUER is invalid: {error}"))
-    })?;
-    let domain = issuer.host_str().ok_or_else(|| {
-        ServiceError::Configuration("AUTH0_ISSUER must include a domain".to_string())
-    })?;
-    let audience = state
-        .settings
-        .management_audience
-        .clone()
-        .unwrap_or_else(|| format!("https://{domain}/api/v2/"));
-    let token_url = auth0_token_url(&state.settings.issuer);
-    let token = state
-        .client
-        .post(token_url)
-        .form(&[
-            ("grant_type", "client_credentials"),
-            ("client_id", client_id),
-            ("client_secret", client_secret),
-            ("audience", audience.as_str()),
-        ])
-        .send()
-        .await?
-        .error_for_status()?
-        .json::<ManagementToken>()
-        .await?;
-    let user_url = format!(
-        "{}/api/v2/users/{}",
-        state.settings.issuer.trim_end_matches('/'),
-        percent_encode(&principal.auth0_sub)
-    );
-    let response = state
-        .client
-        .delete(user_url)
-        .bearer_auth(token.access_token)
-        .send()
-        .await?;
-    if response.status() != reqwest::StatusCode::NOT_FOUND {
-        response.error_for_status()?;
-    }
+    delete_idp_user(&state, &principal.auth0_sub).await?;
     Ok(StatusCode::NO_CONTENT)
 }
-
-/// Everything except RFC 3986 unreserved characters (`A-Z a-z 0-9 - . _ ~`).
-const PATH_SEGMENT: &AsciiSet = &NON_ALPHANUMERIC
-    .remove(b'-')
-    .remove(b'.')
-    .remove(b'_')
-    .remove(b'~');
-
-fn percent_encode(value: &str) -> String {
-    utf8_percent_encode(value, PATH_SEGMENT).to_string()
-}
-
-fn auth0_token_url(issuer: &str) -> String {
-    format!("{}/oauth/token", issuer.trim_end_matches('/'))
-}
-
-#[cfg(test)]
-#[path = "account_tests.rs"]
-mod tests;

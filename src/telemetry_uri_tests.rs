@@ -9,7 +9,7 @@ use axum::{
 use tower::ServiceExt;
 use tower_http::trace::TraceLayer;
 
-use super::telemetry::request_span;
+use super::request_span::request_span;
 
 #[derive(Clone, Default)]
 struct Captured(Arc<Mutex<Vec<u8>>>);
@@ -64,7 +64,7 @@ async fn request_span_does_not_log_the_query_string() {
 }
 
 #[tokio::test]
-async fn unknown_route_logs_its_path_without_the_query_string() {
+async fn unknown_route_logs_unmatched_without_the_query_string() {
     let captured = Captured::default();
     let writer = captured.clone();
     let subscriber = tracing_subscriber::fmt()
@@ -88,6 +88,7 @@ async fn unknown_route_logs_its_path_without_the_query_string() {
 
     assert_eq!(response.status(), 404);
     let log = String::from_utf8(captured.0.lock().unwrap().clone()).unwrap();
-    assert!(log.contains("/no-such-route"), "path not logged: {log}");
+    assert!(log.contains("unmatched"), "unmatched route not logged: {log}");
     assert!(!log.contains("secret-value"), "query string logged: {log}");
+    assert!(!log.contains("/no-such-route"), "request path logged: {log}");
 }

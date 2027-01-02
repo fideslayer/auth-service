@@ -46,3 +46,30 @@ fn invite_email_html_holds_every_escaped_value() {
     assert!(!html.contains("<b>Acme</b>"));
     assert!(text.contains("<b>Acme</b>") && text.contains("this exact email address"));
 }
+
+#[tokio::test]
+async fn a_failed_resend_call_logs_the_cause_and_upstream_without_the_url() {
+    let settings = InviteEmailSettings {
+        resend_api_key: Some("key".to_string()),
+        resend_api_url: "http://127.0.0.1:1".to_string(),
+        ..InviteEmailSettings::default()
+    };
+    let invite = Invite {
+        to: "invitee@example.com",
+        workspace_name: "Team",
+        inviter: None,
+        role: "member",
+    };
+    let (logs, _guard) = crate::log_buffer::LogBuffer::capture();
+
+    let delivery = super::send(&reqwest::Client::new(), &settings, &invite).await;
+
+    assert_eq!(delivery, super::EmailDelivery::Failed);
+    let text = logs.text();
+    assert!(
+        text.contains(crate::outbound::upstream::RESEND_EMAILS),
+        "{text}"
+    );
+    assert!(text.contains("Connection refused"), "{text}");
+    assert!(!text.contains("127.0.0.1"), "{text}");
+}
