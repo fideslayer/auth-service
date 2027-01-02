@@ -2,7 +2,7 @@
 
 use std::sync::{Arc, Mutex};
 
-use rcgen::{BasicConstraints, CertificateParams, DnType, IsCa, KeyPair, SanType};
+use rcgen::{BasicConstraints, CertificateParams, CertifiedIssuer, DnType, IsCa, KeyPair, SanType};
 use tokio::net::TcpListener;
 use tokio_rustls::{
     rustls::{
@@ -31,15 +31,15 @@ fn private_ca() -> PrivateCa {
     ca_params
         .distinguished_name
         .push(DnType::CommonName, "Customer relay CA");
-    let ca = ca_params.self_signed(&ca_key).unwrap();
+    let ca = CertifiedIssuer::self_signed(ca_params, &ca_key).unwrap();
 
     let relay_key = KeyPair::generate().unwrap();
     let mut relay_params = CertificateParams::new(Vec::new()).unwrap();
     relay_params.subject_alt_names = vec![SanType::IpAddress("127.0.0.1".parse().unwrap())];
-    let relay = relay_params.signed_by(&relay_key, &ca, &ca_key).unwrap();
+    let relay = relay_params.signed_by(&relay_key, &ca).unwrap();
 
     PrivateCa {
-        ca_pem: ca.pem(),
+        ca_pem: ca.as_ref().pem(),
         relay_cert: relay.der().clone(),
         relay_key: PrivateKeyDer::Pkcs8(PrivatePkcs8KeyDer::from(relay_key.serialize_der())),
     }
