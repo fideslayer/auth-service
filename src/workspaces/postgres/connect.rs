@@ -118,6 +118,10 @@ mod tests {
             run_migrations(&pool).await.unwrap();
             record_applied_migration(&pool, LATER_RELEASE_VERSION, "later release").await;
 
+            // A parallel test without a subscriber can register the warning first, and tracing then
+            // caches it as disabled. Register it here, then rebuild the cache for this subscriber.
+            run_migrations(&pool).await.unwrap();
+            tracing::callsite::rebuild_interest_cache();
             run_migrations(&pool).await.unwrap();
         })
         .await;
