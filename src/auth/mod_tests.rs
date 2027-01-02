@@ -142,7 +142,8 @@ async fn tokens_with_unknown_key_id_or_wrong_audience_are_rejected() {
                 &JwksCache::default()
             )
             .await,
-            Err(ServiceError::Unauthorized)
+            // A refusal we can name carries the reason the log needs; a wrong audience does not.
+            Err(ServiceError::Unauthorized) | Err(ServiceError::TokenRejected(_))
         ));
     }
 }

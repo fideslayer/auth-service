@@ -74,11 +74,13 @@ pub async fn verify_bearer(
         );
     })?;
     let algorithm = settings.algorithm()?;
-    let token_header = decode_header(token).map_err(|_| ServiceError::Unauthorized)?;
+    let token_header = decode_header(token).map_err(|_| ServiceError::rejected("bad header"))?;
     if token_header.alg != algorithm {
-        return Err(ServiceError::Unauthorized);
+        return Err(ServiceError::rejected("algorithm not allowed"));
     }
-    let kid = token_header.kid.ok_or(ServiceError::Unauthorized)?;
+    let kid = token_header
+        .kid
+        .ok_or_else(|| ServiceError::rejected("no key id"))?;
     let key = decoding_key_for_kid(client, &auth0_source(settings), cache, &kid).await?;
     let mut validation = Validation::new(algorithm);
     validation.set_required_spec_claims(&["exp", "iss", "aud", "sub"]);

@@ -43,7 +43,7 @@ async fn token_with_unknown_kid_is_rejected() {
     let token = sign_with(&header, &claims());
     assert!(matches!(
         verify(&token).await,
-        Err(ServiceError::Unauthorized)
+        Err(ServiceError::TokenRejected("unknown key id"))
     ));
 }
 
