@@ -1,24 +1,19 @@
-//! The invitation store on both schemas.
+//! The invitation store on the schema every migration produced, including the ones
+//! this release adds.
 use crate::workspaces::postgres::{
-    connect::run_migrations,
-    invitations::test_support::{in_fresh_schema, record_applied_migration},
+    connect::run_migrations, invitations::test_support::in_fresh_schema,
     PostgresWorkspaceRepository,
 };
-use crate::workspaces::{WorkspaceInvitation, WorkspaceRepository, WorkspaceRole};
+use crate::workspaces::{
+    invitations::invitation_expiry, WorkspaceInvitation, WorkspaceRepository, WorkspaceRole,
+};
 use jiff::Timestamp;
 use sqlx::PgPool;
-
-// The 202612190001 migration, copied here because it is not under migrations/ in this release.
-const EXPAND_202612190001: &str = "ALTER TABLE workspace_invitations
-    ADD COLUMN state TEXT NOT NULL DEFAULT 'pending' CHECK (state IN ('pending', 'accepted', 'revoked')),
-    ADD COLUMN expires_at TIMESTAMPTZ NOT NULL DEFAULT NOW() + INTERVAL '7 days',
-    ADD COLUMN accepted_at TIMESTAMPTZ,
-    ADD COLUMN revoked_at TIMESTAMPTZ;";
 
 // Logs one row per statement that deletes invitations. Each row is one database call.
 const STATEMENT_LOG: &str = "CREATE TABLE statement_log (table_name TEXT NOT NULL);
 CREATE FUNCTION log_statement() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN INSERT INTO statement_log VALUES (TG_TABLE_NAME); RETURN NULL; END $$;
-CREATE TRIGGER log_invitation_delete AFTER DELETE ON workspace_invitations FOR EACH STATEMENT EXECUTE FUNCTION log_statement();";
+CREATE TRIGGER log_invitation_delete AFTER DELETE ON workspace_invitation_records FOR EACH STATEMENT EXECUTE FUNCTION log_statement();";
 
 async fn seed_workspace(pool: &PgPool, id: &str) {
     sqlx::query("INSERT INTO workspaces (id, name, created_by) VALUES ($1, 'W', 'owner')")
@@ -34,7 +29,7 @@ fn invitation(workspace_id: &str) -> WorkspaceInvitation {
         email: "a@example.com".into(),
         role: WorkspaceRole::Member,
         invited_by: "owner".into(),
-        expires_at: Timestamp::now(),
+        expires_at: invitation_expiry(Timestamp::now()),
     }
 }
 
@@ -49,25 +44,11 @@ async fn invites_and_claims(pool: PgPool) {
     assert!(repo.get_membership("w", "u").await.unwrap().is_some());
 }
 
+// Every migration ran, so this is the schema the service meets in production.
 #[tokio::test]
-async fn invites_and_claims_on_the_schema_without_the_expiry_columns() {
+async fn invites_and_claims_on_the_migrated_schema() {
     in_fresh_schema(|pool| async move {
         run_migrations(&pool).await.unwrap();
-        invites_and_claims(pool).await;
-    })
-    .await;
-}
-
-#[tokio::test]
-async fn invites_and_claims_on_the_schema_with_the_expiry_columns() {
-    in_fresh_schema(|pool| async move {
-        run_migrations(&pool).await.unwrap();
-        sqlx::raw_sql(EXPAND_202612190001)
-            .execute(&pool)
-            .await
-            .unwrap();
-        record_applied_migration(&pool, 202612190001, "workspace invitation state and expiry")
-            .await;
         invites_and_claims(pool).await;
     })
     .await;
@@ -79,7 +60,7 @@ async fn invites_and_claims_on_the_schema_with_the_expiry_columns() {
 async fn claims_a_hundred_and_twenty_invitations_in_one_call() {
     in_fresh_schema(|pool| async move {
         run_migrations(&pool).await.unwrap();
-        sqlx::query("WITH w AS (INSERT INTO workspaces (id, name, created_by) SELECT 'w' || g, 'W', 'owner' FROM generate_series(1, 120) AS g RETURNING id) INSERT INTO workspace_invitations (workspace_id, email, role, invited_by) SELECT id, 'a@example.com', 'member', 'owner' FROM w")
+        sqlx::query("WITH w AS (INSERT INTO workspaces (id, name, created_by) SELECT 'w' || g, 'W', 'owner' FROM generate_series(1, 120) AS g RETURNING id) INSERT INTO workspace_invitation_records (workspace_id, email, role, invited_by) SELECT id, 'a@example.com', 'member', 'owner' FROM w")
             .execute(&pool)
             .await
             .unwrap();

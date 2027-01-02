@@ -18,7 +18,8 @@ jobs:
   checks:
     runs-on: ubuntu-latest
     timeout-minutes: 45
-    # A throwaway database for the tests that run the invitation SQL against real schemas.
+    # A throwaway database for the tests that run the invitation SQL against real
+    # schemas and the previous version's SQL against the current schema.
     services:
       postgres:
         image: postgres:17-alpine
