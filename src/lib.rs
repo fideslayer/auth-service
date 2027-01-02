@@ -12,6 +12,8 @@ mod error_tests;
 #[cfg(test)]
 mod error_trace_tests;
 mod invitation_email;
+#[cfg(test)]
+mod log_capture;
 mod outbound_trace;
 mod registry_cleanup;
 
@@ -21,6 +23,7 @@ mod telemetry_tests;
 #[cfg(test)]
 mod telemetry_uri_tests;
 mod timestamps;
+mod trace_ids;
 mod user_capabilities;
 #[allow(dead_code)]
 mod workspaces;
